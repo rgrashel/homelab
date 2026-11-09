@@ -1,39 +1,69 @@
-# Home lab monitoring on tasmania: Prometheus + Grafana + node-exporter, Loki for logs (Alloy, in stacks/alloy, ships them).
+# Home lab monitoring: Prometheus + Grafana + Loki behind their own Tailscale node "monitoring", plus this host's
+# node-exporter. Alloy (stacks/alloy) ships logs from every host to Loki.
 # Apply with ../../apply.sh monitoring  (never edit the running copy by hand).
-# Grafana: https://tasmania.tail6fa71e.ts.net/ (tailscale serve, tailnet only). Login: user rick.
-# Prometheus: 127.0.0.1:9090 only. node-exporter: docker bridge address only. Loki: tailnet address only (Alloy on
-# each host pushes to it; no auth, tailnet is the boundary). Nothing listens on the LAN.
-# Images pinned by digest: the same images australia ran (Prometheus 3.15.0, Grafana 13.2.3, node-exporter 1.12.1).
+#
+# Portability: Prometheus, Grafana and Loki share the network of the "tailscale" container, so the stack has its own
+# tailnet name and address (monitoring.tail6fa71e.ts.net) that live in the tailscale-state volume, not on the host.
+# Moving the stack to another machine = restore the volumes there and apply; nothing on the other hosts changes.
+#
+# Grafana: https://monitoring.tail6fa71e.ts.net/ (tailnet only; served by the tailscale container). Login: user rick.
+# Loki: monitoring.tail6fa71e.ts.net:3100 (Alloy pushes; no auth, the tailnet is the boundary).
+# On this host: Prometheus 127.0.0.1:9090 and Grafana 127.0.0.1:3000. Nothing listens on the LAN.
+# Images pinned by digest.
 name: monitoring
 
 services:
+  tailscale:
+    container_name: monitoring-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: monitoring
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: monitoring
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"            # kernel networking: Prometheus scrapes other tailnet hosts through it
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"             # first start: log in with the URL in the logs; after that the state volume is the identity
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale/serve.json:/config/serve.json:ro
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    ports:
+      - "127.0.0.1:9090:9090"          # Prometheus, for apply.sh and local checks
+      - "127.0.0.1:3000:3000"          # Grafana, local
+    extra_hosts: ["host.docker.internal:host-gateway"]   # this host's node-exporter on the docker bridge address
+    mem_limit: 256m
+
   prometheus:
     container_name: prometheus
-    image: prom/prometheus@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
+    image: prom/prometheus@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e   # 3.15.0
     restart: unless-stopped
+    network_mode: service:tailscale
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=90d
-      - --web.enable-lifecycle          # lets apply.sh reload the config without a restart
+      - --web.enable-lifecycle          # apply.sh reloads the config without a restart
+      - --web.enable-admin-api          # backup.sh takes TSDB snapshots
     volumes:
       - ./prometheus:/etc/prometheus:ro
       - prometheus-data:/prometheus
-    ports:
-      - "127.0.0.1:9090:9090"
-    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on: [tailscale]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 2g
 
   grafana:
     container_name: grafana
-    image: grafana/grafana@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
+    image: grafana/grafana@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572   # 13.2.3
     restart: unless-stopped
+    network_mode: service:tailscale
     environment:
       GF_SECURITY_ADMIN_USER: rick
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
-      GF_SERVER_ROOT_URL: https://tasmania.tail6fa71e.ts.net/
+      GF_SERVER_ROOT_URL: https://monitoring.tail6fa71e.ts.net/
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/Home lab/overview.json
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
@@ -44,16 +74,29 @@ services:
       - grafana-data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
-    ports:
-      - "127.0.0.1:3000:3000"
-    depends_on: [prometheus, loki]
+    depends_on: [tailscale, prometheus, loki]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g
 
+  loki:
+    container_name: loki
+    image: grafana/loki@sha256:be040ec94865dabe4821ce1c0f109452bd4b5acb566ae376672696eb43caedb7   # 3.6.20
+    restart: unless-stopped
+    network_mode: service:tailscale
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    depends_on: [tailscale]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+
+  # This host's own metrics. It belongs to the machine, not the stack: host network, docker bridge address only.
   node-exporter:
     container_name: node-exporter
-    image: prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+    image: prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0   # 1.12.1
     restart: unless-stopped
     network_mode: host
     pid: host
@@ -66,25 +109,12 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
 
-  loki:
-    container_name: loki
-    image: grafana/loki@sha256:be040ec94865dabe4821ce1c0f109452bd4b5acb566ae376672696eb43caedb7   # 3.6.20
-    restart: unless-stopped
-    command: ["-config.file=/etc/loki/loki.yaml"]
-    volumes:
-      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
-      - loki-data:/loki
-    ports:
-      - "100.111.97.35:3100:3100"
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 2g
-
 secrets:
   grafana_admin_password:
     file: ./secrets/grafana-admin-password
 
 volumes:
+  tailscale-state: {}
   prometheus-data: {}
   grafana-data: {}
   loki-data: {}

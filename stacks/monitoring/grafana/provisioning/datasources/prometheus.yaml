@@ -4,6 +4,6 @@ datasources:
     uid: ddyfngn31dg5cf        # the uid the engine's bundled dashboard refers to
     type: prometheus
     access: proxy
-    url: http://prometheus:9090
+    url: http://localhost:9090
     isDefault: true
     editable: false
