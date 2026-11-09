@@ -129,10 +129,10 @@ def qvar(name, query, label=None, hide=0, multi=False, include_all=False, regex=
 
 HOST = qvar("host", "label_values(node_boot_time_seconds, instance)", label="server", current="australia")
 SECTION_VARS = [   # hidden: each holds $host when that server has the section, else nothing (row disappears)
-    qvar("has_engine", 'label_values(vllm:num_requests_running{%s}, instance)' % I, hide=2),
-    qvar("has_gpu", 'label_values(DCGM_FI_DEV_GPU_TEMP{%s}, instance)' % I, hide=2),
-    qvar("has_bmc", 'label_values(bmc_temperature_celsius{%s}, instance)' % I, hide=2),
-    qvar("has_ups", 'label_values(ups_status{%s}, instance)' % I, hide=2),
+    qvar("has_engine", 'label_values(vllm:num_requests_running{%s}, instance)' % I, hide=2, multi=True),
+    qvar("has_gpu", 'label_values(DCGM_FI_DEV_GPU_TEMP{%s}, instance)' % I, hide=2, multi=True),
+    qvar("has_bmc", 'label_values(bmc_temperature_celsius{%s}, instance)' % I, hide=2, multi=True),
+    qvar("has_ups", 'label_values(ups_status{%s}, instance)' % I, hide=2, multi=True),
 ]
 SIZE_VARS = [      # hidden: numbers for titles, read from the metrics
     qvar("gpu_cap", 'query_result(max(homelab:gpu_power_cap_watts{%s}))' % I, hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
@@ -252,7 +252,7 @@ LINKS = [{"title": "Servers", "type": "dashboards", "tags": ["homelab"], "asDrop
 def server(out):
     d = Dash()
     d.stats([(POWER_SOURCE, 3), (WALL, 3), (ENGINE, 3), (HOTTEST, 2), (CPU, 2), (RAM, 4), (DISK, 4), (UPTIME, 3)],
-            2, {"titleSize": 12, "valueSize": 20})
+            3, {"titleSize": 12, "valueSize": 22})
     d.row("Engine", repeat="has_engine"); d.charts(TOKENS, TTFT, REQUESTS, CACHE)
     d.row("GPUs", repeat="has_gpu"); d.charts(GPU_POWER, GPU_TEMP, GPU_UTIL, GPU_MEM)
     d.row("Host"); d.charts(CPU_MEM, CPU_TEMP, DRIVE_TEMP, NETWORK)
