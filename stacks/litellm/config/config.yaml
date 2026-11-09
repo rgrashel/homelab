@@ -1,15 +1,19 @@
 # LiteLLM models. Names are what clients ask for; each points at an engine's OpenAI-compatible API over the tailnet.
 model_list:
   # australia: DeepSeek V4.1 Flash 1017 (vLLM, 2x RTX PRO 6000), through australia's socket forwarder (allowlisted)
+  # Provider "deepseek/" so the harness's `thinking: {type: enabled|disabled}` reaches the engine (openai/ rejects it,
+  # hosted_vllm/ drops it); reasoning_effort (low|high|max) must be allowed explicitly or deepseek/ drops it.
+  # Tested 2026-11-09 with a capture server: both fields arrive unchanged.
   - model_name: deepseek-v4.1-flash
     litellm_params:
-      model: openai/deepseek-v4.1-flash
+      model: deepseek/deepseek-v4.1-flash
       api_base: http://100.86.175.2:30000/v1
       api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
       timeout: 1800
     model_info:
       max_input_tokens: 1048576
-  # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q)
+  # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q). openai/ passes chat_template_kwargs (the thinking level) unchanged.
   - model_name: qwen3.8-flash-next
     litellm_params:
       model: openai/qwen3.8-flash-next-fp8
