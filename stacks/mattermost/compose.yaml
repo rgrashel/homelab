@@ -56,6 +56,7 @@ services:
       TZ: UTC
       MM_SQLSETTINGS_DRIVERNAME: postgres
       MM_SERVICESETTINGS_SITEURL: https://mattermost.tail6fa71e.ts.net
+      MM_SERVICESETTINGS_ENABLELOCALMODE: "true"   # mmctl --local inside the container (admin tasks such as password resets); socket only, no network
     volumes:
       - config:/mattermost/config
       - data:/mattermost/data
