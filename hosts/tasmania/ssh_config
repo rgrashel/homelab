@@ -1,0 +1,12 @@
+# Used by apply.sh on tasmania (the control node) to reach the other hosts. Key: ~/.ssh/id_ed25519_homelab (not in git).
+Host australia
+  HostName 100.86.175.2
+Host greenland
+  HostName 100.105.211.44
+Host *
+  User rick
+  IdentityFile ~/.ssh/id_ed25519_homelab
+  IdentitiesOnly yes
+  BatchMode yes
+  UserKnownHostsFile ~/homelab/hosts/tasmania/known_hosts
+  StrictHostKeyChecking yes
