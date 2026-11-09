@@ -1,0 +1,14 @@
+{
+	"data": "ENC[AES256_GCM,data:SFjo48mTw86DWR+5Xvs41snKxmI8BL0x+WrQL75QOCqu9vzA0SOsLmMCV5qgYPKVqu82D8SR3I3vG64jWiTty+pX4B0SD5Bm2i0jyXX4NYAUmfUlb2ct71TEY6Vw3qCtlTR2boQc1ffoMKCqCqRafS/HOBI197PK0SnwE/34phaSzeeg4BOv2roDHiemNnHM9eKjxMlc4PpNVmdBwLNPmxp9n+xvxE/uaOtOPgoxICruggwbNkvBaHPqVHWqHz1t28buA8qu1kh6pmzfYUzX5fQTx9ppZAgdBxX5RiWopEDGrvbSjWmzpPTJWI7vFv2ZFVoxRmsLy2n4LXU1uUYup/o3EUWhgANVI2omrmzKEBxuMBbY3Uiip83PpWF5CqAl3nqanHKhkMaYV74wU1gz+ymnkkvJ9/FhQkZAG4MGs8I5/aN3FixILTq/v9OCvEXNo3DlE7X67CapSKd/e5GeKmrKtXGUMpZgfcWR/BXFz8N2iBnAclSSnEeaaDmIyOJz00zrF5ircp88EEL54Zy5bRlnJZenUCteYvs0kzuRFGXb4io=,iv:gSnvtuYZGpEmFV00+LGz9hO23dt4TlLWSlkj187Lo/g=,tag:WAF6kO2zTkotGKs4nqtZdw==,type:str]",
+	"sops": {
+		"age": [
+			{
+				"enc": "-----BEGIN AGE ENCRYPTED FILE-----\nYWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBhNUgrY2hxUVpzcHduSkwv\nUjg0cWxkaWMreHlML0oyM3piMGxOMmRWTXdFCk56cVlua2RpRU1VbTk5VTkxRXpw\nbDdZYTkyeW1OTHpCcjRRZHl5ZWtWUWsKLS0tIEJld2JRZmwrUC93bU1YZ00vUkti\nemFSajFhNHBOTncrUXZhTXF6cS9ydTAKhXAPsyZbZaUPOtUsC/Du90bCmXF1zsZ0\n7AMS1tbm8Itl0QT59lIlyn9jGSxzUBZSC2M0IX39XEQhh5+SEgoguA==\n-----END AGE ENCRYPTED FILE-----\n",
+				"recipient": "age1r8de85uer0pwk7p6mfewhh2qmmmvll7z7vt5de4shxynzy5gmsxqwfx5ql"
+			}
+		],
+		"lastmodified": "2026-11-09T22:32:39Z",
+		"mac": "ENC[AES256_GCM,data:kkGwJ5dn9MQ97vuqH41wwevXHNdzDQTpdiQzkMBOwkVxycNu8u7jA7+Jgk72js0ssNY8kE8DaiqXp11oKouCVUV1WcD47WXo0wmVK+Mm1Z8F1HRYtTqrfk1bW4+ondLNMsqXfaqQP3yhM49Ui52eOCTMuGIpxm3ppl035YgoCWk=,iv:dBKfTpLhlqbw8qkrWa1AayCf2egDwaDYCNmQHzAwahA=,tag:5wkv5JvJo9/i18WvsEtqbw==,type:str]",
+		"version": "3.13.3"
+	}
+}

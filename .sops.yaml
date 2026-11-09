@@ -1,0 +1,5 @@
+# sops encrypts the files matching these rules for the home lab age key. The private key lives only in
+# ~/.config/sops/age/keys.txt on the control node and in Rick's password manager; never in git.
+creation_rules:
+  - path_regex: \.sops(\.yaml)?$
+    age: age1r8de85uer0pwk7p6mfewhh2qmmmvll7z7vt5de4shxynzy5gmsxqwfx5ql

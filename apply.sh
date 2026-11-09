@@ -17,7 +17,9 @@ apply_local() {
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" config -q
   case $stack in
     monitoring)
-      [ -s "$dir/secrets/grafana-admin-password" ] || { echo "missing $dir/secrets/grafana-admin-password (mode 600, not in git)"; exit 1; }
+      # Secrets: decrypted from the sops file in git (age key in ~/.config/sops/age/keys.txt) into secrets/ (git-ignored).
+      install -d -m 700 "$dir/secrets"
+      (umask 077; sops decrypt --extract '["grafana_admin_password"]' "$dir/secrets.sops.yaml" > "$dir/secrets/grafana-admin-password")
       docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
         "$(docker compose -f "$dir/compose.yaml" config --images | grep prometheus)" check config /etc/prometheus/prometheus.yml
       # The generated dashboards must match their generator.
@@ -32,7 +34,10 @@ apply_local() {
       h=$(find "$dir/grafana" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
       if [ "$(cat "$dir/.grafana-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart grafana; echo "$h" > "$dir/.grafana-applied"; fi
       curl -fsS -X POST 127.0.0.1:9090/-/reload >/dev/null 2>&1 || true
-      sudo tailscale serve --bg --https=443 http://127.0.0.1:3000 >/dev/null
+      # Nightly backup to greenland: the timer units come from the repo.
+      for u in "$dir"/systemd/*; do sudo install -m 0644 "$u" /etc/systemd/system/; done
+      sudo systemctl daemon-reload
+      sudo systemctl enable --now homelab-backup-monitoring.timer >/dev/null 2>&1
       ;;
     *) HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans ;;
   esac
