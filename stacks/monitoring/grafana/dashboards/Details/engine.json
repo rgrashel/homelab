@@ -1,0 +1,336 @@
+{
+ "uid": "engine",
+ "title": "vLLM engine",
+ "tags": [
+  "homelab"
+ ],
+ "timezone": "browser",
+ "refresh": "10s",
+ "time": {
+  "from": "now-3h",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "editable": false,
+ "templating": {
+  "list": [
+   {
+    "name": "host",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(vllm:num_requests_running, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(vllm:num_requests_running, instance)",
+    "refresh": 2,
+    "hide": 0,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": [],
+    "label": "server",
+    "current": {
+     "text": "australia",
+     "value": "australia"
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "timeseries",
+   "title": "Tokens per second",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "whole engine"
+    },
+    {
+     "refId": "B",
+     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "one stream (typical)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Time to first token",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "typical"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "slowest 5%"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "type": "timeseries",
+   "title": "Requests running and waiting",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(vllm:num_requests_running{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "running"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(vllm:num_requests_waiting{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "waiting"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Cache",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 8,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(vllm:kv_cache_usage_perc{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "KV cache used"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate(vllm:prefix_cache_hits_total{instance=\"$host\"}[1m])) / sum(rate(vllm:prefix_cache_queries_total{instance=\"$host\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "prompt reuse"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "min": 0,
+     "max": 1
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Prompt tokens per second",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(vllm:prompt_tokens_total{instance=\"$host\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "prompt"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Request time (end to end)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{instance=\"$host\"}[5m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "typical"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{instance=\"$host\"}[5m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "slowest 5%"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "Requests finished",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 16,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (finished_reason) (increase(vllm:request_success_total{instance=\"$host\"}[5m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{finished_reason}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none"
+    },
+    "overrides": []
+   },
+   "description": "Per 5 minutes, by how they ended."
+  }
+ ],
+ "links": [
+  {
+   "title": "Servers",
+   "type": "dashboards",
+   "tags": [
+    "homelab"
+   ],
+   "asDropdown": true,
+   "includeVars": true,
+   "keepTime": true
+  }
+ ]
+}

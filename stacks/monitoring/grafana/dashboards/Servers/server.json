@@ -1,8 +1,8 @@
 {
- "uid": "australia-home",
- "title": "australia",
+ "uid": "server",
+ "title": "Server",
  "tags": [
-  "home"
+  "homelab"
  ],
  "timezone": "browser",
  "refresh": "30s",
@@ -11,6 +11,176 @@
   "to": "now"
  },
  "schemaVersion": 39,
+ "editable": false,
+ "templating": {
+  "list": [
+   {
+    "name": "host",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(node_boot_time_seconds, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(node_boot_time_seconds, instance)",
+    "refresh": 2,
+    "hide": 0,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": [],
+    "label": "server",
+    "current": {
+     "text": "australia",
+     "value": "australia"
+    }
+   },
+   {
+    "name": "has_engine",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(vllm:num_requests_running{instance=\"$host\"}, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(vllm:num_requests_running{instance=\"$host\"}, instance)",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "has_gpu",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}, instance)",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "has_bmc",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(bmc_temperature_celsius{instance=\"$host\"}, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(bmc_temperature_celsius{instance=\"$host\"}, instance)",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "has_ups",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "label_values(ups_status{instance=\"$host\"}, instance)",
+     "refId": "v"
+    },
+    "definition": "label_values(ups_status{instance=\"$host\"}, instance)",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "ram_gib",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "query_result(round(node_memory_MemTotal_bytes{instance=\"$host\"} / 2^30))",
+     "refId": "v"
+    },
+    "definition": "query_result(round(node_memory_MemTotal_bytes{instance=\"$host\"} / 2^30))",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "/.* ([0-9.]+) [0-9]+$/",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "disk_tib",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "query_result(round(max(node_filesystem_size_bytes{instance=\"$host\",mountpoint=\"/\"}) / 2^40, 0.1))",
+     "refId": "v"
+    },
+    "definition": "query_result(round(max(node_filesystem_size_bytes{instance=\"$host\",mountpoint=\"/\"}) / 2^40, 0.1))",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "/.* ([0-9.]+) [0-9]+$/",
+    "sort": 1,
+    "options": []
+   },
+   {
+    "name": "gpu_cap",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "ddyfngn31dg5cf"
+    },
+    "query": {
+     "query": "query_result(max(homelab:gpu_power_cap_watts{instance=\"$host\"}))",
+     "refId": "v"
+    },
+    "definition": "query_result(max(homelab:gpu_power_cap_watts{instance=\"$host\"}))",
+    "refresh": 2,
+    "hide": 2,
+    "multi": false,
+    "includeAll": false,
+    "regex": "/.* ([0-9.]+) [0-9]+$/",
+    "sort": 1,
+    "options": []
+   }
+  ]
+ },
  "panels": [
   {
    "id": 1,
@@ -29,11 +199,16 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(ups_status{flag=\"OB\"}) or vector(0)"
+     "expr": "max(ups_status{instance=\"$host\",flag=\"OB\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     }
     }
    ],
    "fieldConfig": {
     "defaults": {
+     "noValue": "no UPS data",
      "mappings": [
       {
        "type": "value",
@@ -72,23 +247,33 @@
    "gridPos": {
     "x": 3,
     "y": 0,
-    "w": 4,
+    "w": 3,
     "h": 2
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "ups_input_volts",
+     "expr": "ups_input_volts{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "voltage"
     },
     {
      "refId": "B",
-     "expr": "ups_load_watts",
+     "expr": "ups_load_watts{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "draw"
     }
    ],
    "fieldConfig": {
-    "defaults": {},
+    "defaults": {
+     "noValue": "\u2013"
+    },
     "overrides": [
      {
       "matcher": {
@@ -184,25 +369,35 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 7,
+    "x": 6,
     "y": 0,
-    "w": 4,
+    "w": 3,
     "h": 2
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "max(up{job=\"sglang\"}) or vector(0)",
+     "expr": "max(up{job=~\"engine|sglang\",instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "status"
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:generation_tokens_total[20s])) or vector(0)",
+     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "speed"
     }
    ],
    "fieldConfig": {
-    "defaults": {},
+    "defaults": {
+     "noValue": "no engine"
+    },
     "overrides": [
      {
       "matcher": {
@@ -289,6 +484,63 @@
   {
    "id": 4,
    "type": "stat",
+   "title": "Hottest GPU",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 0,
+    "w": 2,
+    "h": 2
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "decimals": 0,
+     "noValue": "no GPUs",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 80
+       },
+       {
+        "color": "red",
+        "value": 85
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "graphMode": "none",
+    "text": {
+     "titleSize": 12,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
    "title": "CPU",
    "datasource": {
     "type": "prometheus",
@@ -303,7 +555,11 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "1 - avg(rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[30s]))"
+     "expr": "1 - avg(rate(node_cpu_seconds_total{instance=\"$host\",mode=\"idle\"}[30s]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     }
     }
    ],
    "fieldConfig": {
@@ -339,9 +595,9 @@
    }
   },
   {
-   "id": 5,
+   "id": 6,
    "type": "stat",
-   "title": "RAM used (499 GiB)",
+   "title": "RAM used ($ram_gib GiB)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -355,12 +611,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "(node_memory_MemTotal_bytes{job=\"node\"} - node_memory_MemAvailable_bytes{job=\"node\"}) / 1073741824",
+     "expr": "(node_memory_MemTotal_bytes{instance=\"$host\"} - node_memory_MemAvailable_bytes{instance=\"$host\"}) / 2^30",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "used"
     },
     {
      "refId": "B",
-     "expr": "1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"}",
+     "expr": "1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "percent"
     }
    ],
@@ -445,9 +709,9 @@
    }
   },
   {
-   "id": 6,
+   "id": 7,
    "type": "stat",
-   "title": "Disk used (1.8 TiB)",
+   "title": "Disk used ($disk_tib TiB)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -461,12 +725,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\"} - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\"}) / 1073741824",
+     "expr": "max(node_filesystem_size_bytes{instance=\"$host\",mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=\"$host\",mountpoint=\"/\"}) / 2^30",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "used"
     },
     {
      "refId": "B",
-     "expr": "max(1 - node_filesystem_avail_bytes{job=\"node\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"node\",mountpoint=\"/\"})",
+     "expr": "max(1 - node_filesystem_avail_bytes{instance=\"$host\",mountpoint=\"/\"} / node_filesystem_size_bytes{instance=\"$host\",mountpoint=\"/\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "percent"
     }
    ],
@@ -551,7 +823,7 @@
    }
   },
   {
-   "id": 7,
+   "id": 8,
    "type": "stat",
    "title": "Uptime",
    "datasource": {
@@ -567,7 +839,11 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "time() - node_boot_time_seconds{job=\"node\"}"
+     "expr": "time() - node_boot_time_seconds{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     }
     }
    ],
    "fieldConfig": {
@@ -594,7 +870,7 @@
    }
   },
   {
-   "id": 8,
+   "id": 9,
    "type": "row",
    "title": "Engine",
    "collapsed": false,
@@ -604,10 +880,11 @@
     "w": 24,
     "h": 1
    },
-   "panels": []
+   "panels": [],
+   "repeat": "has_engine"
   },
   {
-   "id": 9,
+   "id": 10,
    "type": "timeseries",
    "title": "Tokens per second",
    "datasource": {
@@ -623,12 +900,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:generation_tokens_total[20s]))",
+     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "whole engine"
     },
     {
      "refId": "B",
-     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket[1m])))",
+     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "one stream (typical)"
     }
    ],
@@ -643,7 +928,7 @@
    }
   },
   {
-   "id": 10,
+   "id": 11,
    "type": "timeseries",
    "title": "Time to first token",
    "datasource": {
@@ -659,12 +944,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "typical"
     },
     {
      "refId": "B",
-     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket[1m])))",
+     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "slowest 5%"
     }
    ],
@@ -676,7 +969,7 @@
    }
   },
   {
-   "id": 11,
+   "id": 12,
    "type": "timeseries",
    "title": "Requests running and waiting",
    "datasource": {
@@ -692,12 +985,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(vllm:num_requests_running)",
+     "expr": "sum(vllm:num_requests_running{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "running"
     },
     {
      "refId": "B",
-     "expr": "sum(vllm:num_requests_waiting)",
+     "expr": "sum(vllm:num_requests_waiting{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "waiting"
     }
    ],
@@ -709,7 +1010,7 @@
    }
   },
   {
-   "id": 12,
+   "id": 13,
    "type": "timeseries",
    "title": "Cache",
    "datasource": {
@@ -725,12 +1026,20 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(vllm:kv_cache_usage_perc)",
+     "expr": "max(vllm:kv_cache_usage_perc{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "KV cache used"
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:prefix_cache_hits_total[1m])) / sum(rate(vllm:prefix_cache_queries_total[1m]))",
+     "expr": "sum(rate(vllm:prefix_cache_hits_total{instance=\"$host\"}[1m])) / sum(rate(vllm:prefix_cache_queries_total{instance=\"$host\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "prompt reuse"
     }
    ],
@@ -744,7 +1053,7 @@
    }
   },
   {
-   "id": 13,
+   "id": 14,
    "type": "row",
    "title": "GPUs",
    "collapsed": false,
@@ -754,12 +1063,13 @@
     "w": 24,
     "h": 1
    },
-   "panels": []
+   "panels": [],
+   "repeat": "has_gpu"
   },
   {
-   "id": 14,
+   "id": 15,
    "type": "timeseries",
-   "title": "GPU power (cap 400 W)",
+   "title": "GPU power (cap $gpu_cap W)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -773,42 +1083,61 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_POWER_USAGE{gpu=\"0\"}",
-     "legendFormat": "card 0"
+     "expr": "DCGM_FI_DEV_POWER_USAGE{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "card {{gpu}}"
     },
     {
      "refId": "B",
-     "expr": "DCGM_FI_DEV_POWER_USAGE{gpu=\"1\"}",
-     "legendFormat": "card 1"
+     "expr": "max(homelab:gpu_power_cap_watts{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "cap"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "watt",
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "transparent",
-        "value": null
-       },
-       {
-        "color": "red",
-        "value": 400
-       }
-      ]
-     },
      "custom": {
-      "thresholdsStyle": {
-       "mode": "line"
-      }
+      "axisSoftMin": 0
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "cap"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "red"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       }
+      ]
+     }
+    ]
    }
   },
   {
-   "id": 15,
+   "id": 16,
    "type": "timeseries",
    "title": "GPU temperature",
    "datasource": {
@@ -824,13 +1153,12 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_GPU_TEMP{gpu=\"0\"}",
-     "legendFormat": "card 0"
-    },
-    {
-     "refId": "B",
-     "expr": "DCGM_FI_DEV_GPU_TEMP{gpu=\"1\"}",
-     "legendFormat": "card 1"
+     "expr": "DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "card {{gpu}}"
     }
    ],
    "fieldConfig": {
@@ -859,7 +1187,7 @@
    }
   },
   {
-   "id": 16,
+   "id": 17,
    "type": "timeseries",
    "title": "GPU utilization",
    "datasource": {
@@ -875,13 +1203,12 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_GPU_UTIL{gpu=\"0\"}",
-     "legendFormat": "card 0"
-    },
-    {
-     "refId": "B",
-     "expr": "DCGM_FI_DEV_GPU_UTIL{gpu=\"1\"}",
-     "legendFormat": "card 1"
+     "expr": "DCGM_FI_DEV_GPU_UTIL{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "card {{gpu}}"
     }
    ],
    "fieldConfig": {
@@ -894,7 +1221,7 @@
    }
   },
   {
-   "id": 17,
+   "id": 18,
    "type": "timeseries",
    "title": "GPU memory used",
    "datasource": {
@@ -910,13 +1237,12 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_FB_USED{gpu=\"0\"} * 1048576",
-     "legendFormat": "card 0"
-    },
-    {
-     "refId": "B",
-     "expr": "DCGM_FI_DEV_FB_USED{gpu=\"1\"} * 1048576",
-     "legendFormat": "card 1"
+     "expr": "DCGM_FI_DEV_FB_USED{instance=\"$host\"} * 2^20",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "card {{gpu}}"
     }
    ],
    "fieldConfig": {
@@ -927,7 +1253,7 @@
    }
   },
   {
-   "id": 18,
+   "id": 19,
    "type": "row",
    "title": "Host",
    "collapsed": false,
@@ -940,7 +1266,7 @@
    "panels": []
   },
   {
-   "id": 19,
+   "id": 20,
    "type": "timeseries",
    "title": "CPU and memory busy",
    "datasource": {
@@ -950,18 +1276,26 @@
    "gridPos": {
     "x": 0,
     "y": 15,
-    "w": 4,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "1 - avg(rate(node_cpu_seconds_total{job=\"node\",mode=\"idle\"}[30s]))",
+     "expr": "1 - avg(rate(node_cpu_seconds_total{instance=\"$host\",mode=\"idle\"}[30s]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "CPU"
     },
     {
      "refId": "B",
-     "expr": "1 - node_memory_MemAvailable_bytes{job=\"node\"} / node_memory_MemTotal_bytes{job=\"node\"}",
+     "expr": "1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "memory"
     }
    ],
@@ -975,7 +1309,7 @@
    }
   },
   {
-   "id": 20,
+   "id": 21,
    "type": "timeseries",
    "title": "CPU temperature",
    "datasource": {
@@ -983,15 +1317,19 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 4,
+    "x": 6,
     "y": 15,
-    "w": 4,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "node_hwmon_temp_celsius{chip=\"pci0000:00_0000:00:18_3\",sensor=\"temp1\"}",
+     "expr": "max(node_hwmon_temp_celsius{instance=\"$host\",sensor=\"temp1\"} * on (instance, chip) group_left node_hwmon_chip_names{chip_name=\"k10temp\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "Tctl"
     }
    ],
@@ -1019,10 +1357,98 @@
     },
     "overrides": []
    },
-   "description": "Red line: 95 C, the processor's maximum."
+   "description": "AMD Tctl. Red line: 95 C, the processor's maximum."
   },
   {
-   "id": 21,
+   "id": 22,
+   "type": "timeseries",
+   "title": "Drive temperatures",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 6,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (model) (label_replace(node_hwmon_temp_celsius{instance=\"$host\",chip=~\"nvme_nvme[0-9]+\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on (instance, device) group_left (model) (topk by (instance, device) (1, timestamp(node_nvme_info{instance=\"$host\"})) * 0 + 1))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{model}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius"
+    },
+    "overrides": []
+   },
+   "description": "Named by model: nvme0/nvme1 numbering can swap between boots."
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "Network (wired)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 15,
+    "w": 6,
+    "h": 5
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(node_network_receive_bytes_total{instance=\"$host\",device=~\"enp.*\"}[30s])) * 8",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "in"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate(node_network_transmit_bytes_total{instance=\"$host\",device=~\"enp.*\"}[30s])) * 8",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "out"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bps"
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 24,
+   "type": "row",
+   "title": "Board (BMC)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 24,
+    "h": 1
+   },
+   "panels": [],
+   "repeat": "has_bmc"
+  },
+  {
+   "id": 25,
    "type": "timeseries",
    "title": "Memory temperature",
    "datasource": {
@@ -1030,15 +1456,19 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 8,
-    "y": 15,
-    "w": 4,
+    "x": 0,
+    "y": 21,
+    "w": 12,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "label_replace(bmc_temperature_celsius{sensor=~\"DIMM.*\"}, \"module\", \"$1\", \"sensor\", \"DIMM(.*)_Temp\")",
+     "expr": "label_replace(bmc_temperature_celsius{instance=\"$host\",sensor=~\"DIMM.*\"}, \"module\", \"$1\", \"sensor\", \"DIMM(.*)_Temp\")",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "{{module}}"
     }
    ],
@@ -1069,7 +1499,7 @@
    "description": "Each memory module, from the BMC. Red line: 85 C, where DDR5 starts slowing itself down."
   },
   {
-   "id": 22,
+   "id": 26,
    "type": "timeseries",
    "title": "Fan speeds",
    "datasource": {
@@ -1078,14 +1508,18 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 15,
-    "w": 4,
+    "y": 21,
+    "w": 12,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "bmc_fan_rpm{sensor=~\"CPU_FAN|CPU_OPT|CHA_FAN.*\"} > 0",
+     "expr": "bmc_fan_rpm{instance=\"$host\",sensor=~\"CPU_FAN|CPU_OPT|CHA_FAN.*\"} > 0",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "{{sensor}}"
     }
    ],
@@ -1098,84 +1532,24 @@
     },
     "overrides": []
    },
-   "description": "Each fan header, from the BMC. The BMC sets them from CPU temperature."
+   "description": "Fan headers with a fan on them, from the BMC."
   },
   {
-   "id": 23,
-   "type": "timeseries",
-   "title": "Drive temperatures",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "ddyfngn31dg5cf"
-   },
-   "gridPos": {
-    "x": 16,
-    "y": 15,
-    "w": 4,
-    "h": 5
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max by (model) (label_replace(node_hwmon_temp_celsius{chip=~\"nvme_nvme[0-9]+\",sensor=\"temp1\"}, \"device\", \"$1\", \"chip\", \"nvme_(nvme[0-9]+)\") * on (device) group_left (model) (topk by (device) (1, timestamp(node_nvme_info)) * 0 + 1))",
-     "legendFormat": "{{model}}"
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "celsius"
-    },
-    "overrides": []
-   }
-  },
-  {
-   "id": 24,
-   "type": "timeseries",
-   "title": "Network (wired)",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "ddyfngn31dg5cf"
-   },
-   "gridPos": {
-    "x": 20,
-    "y": 15,
-    "w": 4,
-    "h": 5
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "rate(node_network_receive_bytes_total{device=\"enp209s0f0np0\"}[30s]) * 8",
-     "legendFormat": "in"
-    },
-    {
-     "refId": "B",
-     "expr": "rate(node_network_transmit_bytes_total{device=\"enp209s0f0np0\"}[30s]) * 8",
-     "legendFormat": "out"
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "bps"
-    },
-    "overrides": []
-   }
-  },
-  {
-   "id": 25,
+   "id": 27,
    "type": "row",
    "title": "Power",
    "collapsed": false,
    "gridPos": {
     "x": 0,
-    "y": 20,
+    "y": 26,
     "w": 24,
     "h": 1
    },
-   "panels": []
+   "panels": [],
+   "repeat": "has_ups"
   },
   {
-   "id": 26,
+   "id": 28,
    "type": "timeseries",
    "title": "Wall voltage",
    "datasource": {
@@ -1184,14 +1558,18 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 21,
-    "w": 5,
+    "y": 27,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "ups_input_volts",
+     "expr": "ups_input_volts{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "wall"
     }
    ],
@@ -1207,7 +1585,7 @@
    }
   },
   {
-   "id": 27,
+   "id": 29,
    "type": "timeseries",
    "title": "Wall, supply, GPUs",
    "datasource": {
@@ -1215,37 +1593,53 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 5,
-    "y": 21,
-    "w": 5,
+    "x": 6,
+    "y": 27,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "ups_load_watts",
+     "expr": "ups_load_watts{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "wall"
     },
     {
      "refId": "B",
-     "expr": "max(node_hwmon_power_watt{chip=~\".*1b1c:1c1f.*\",sensor=\"power1\"})",
+     "expr": "max(node_hwmon_power_watt{instance=\"$host\",chip=~\".*1b1c:1c1f.*\",sensor=\"power1\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "supply"
     },
     {
      "refId": "C",
-     "expr": "sum(DCGM_FI_DEV_POWER_USAGE)",
+     "expr": "sum(DCGM_FI_DEV_POWER_USAGE{instance=\"$host\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "GPUs"
     }
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "watt"
+     "unit": "watt",
+     "custom": {
+      "axisSoftMin": 0
+     }
     },
     "overrides": []
-   }
+   },
+   "description": "Wall: the UPS's load reading. Supply: the Corsair supply's own output reading. Only the lines a server reports are drawn."
   },
   {
-   "id": 28,
+   "id": 30,
    "type": "timeseries",
    "title": "12 V rail",
    "datasource": {
@@ -1253,15 +1647,19 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 10,
-    "y": 21,
-    "w": 5,
+    "x": 12,
+    "y": 27,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_hwmon_in_volts{chip=~\".*1b1c:1c1f.*\",sensor=\"in1\"})",
+     "expr": "max(node_hwmon_in_volts{instance=\"$host\",chip=~\".*1b1c:1c1f.*\",sensor=\"in1\"})",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "12 V"
     }
    ],
@@ -1278,57 +1676,7 @@
    }
   },
   {
-   "id": 29,
-   "type": "timeseries",
-   "title": "Supply temp & fan",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "ddyfngn31dg5cf"
-   },
-   "gridPos": {
-    "x": 15,
-    "y": 21,
-    "w": 5,
-    "h": 5
-   },
-   "targets": [
-    {
-     "refId": "A",
-     "expr": "max(node_hwmon_temp_celsius{chip=~\".*1b1c:1c1f.*\",sensor=\"temp1\"})",
-     "legendFormat": "temp"
-    },
-    {
-     "refId": "B",
-     "expr": "max(node_hwmon_fan_rpm{chip=~\".*1b1c:1c1f.*\"})",
-     "legendFormat": "fan"
-    }
-   ],
-   "fieldConfig": {
-    "defaults": {
-     "unit": "celsius"
-    },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "fan"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "rpm"
-       },
-       {
-        "id": "custom.axisPlacement",
-        "value": "right"
-       }
-      ]
-     }
-    ]
-   }
-  },
-  {
-   "id": 30,
+   "id": 31,
    "type": "timeseries",
    "title": "UPS runtime",
    "datasource": {
@@ -1336,15 +1684,19 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 20,
-    "y": 21,
-    "w": 4,
+    "x": 18,
+    "y": 27,
+    "w": 6,
     "h": 5
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "ups_battery_runtime_seconds",
+     "expr": "ups_battery_runtime_seconds{instance=\"$host\"}",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
      "legendFormat": "runtime"
     }
    ],
@@ -1358,6 +1710,18 @@
     "overrides": []
    },
    "description": "How long the battery would last at the current load."
+  }
+ ],
+ "links": [
+  {
+   "title": "Servers",
+   "type": "dashboards",
+   "tags": [
+    "homelab"
+   ],
+   "asDropdown": true,
+   "includeVars": true,
+   "keepTime": true
   }
  ]
 }

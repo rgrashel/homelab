@@ -1,0 +1,10 @@
+# Constants the dashboards need that no exporter reports.
+groups:
+  - name: homelab-constants
+    interval: 1m
+    rules:
+      # GPU power limit per card (nvidia-smi power.limit, 2026-11-09). Update when a cap is changed.
+      - record: homelab:gpu_power_cap_watts
+        expr: label_replace(vector(350), "instance", "australia", "", "")
+      - record: homelab:gpu_power_cap_watts
+        expr: label_replace(vector(300), "instance", "greenland", "", "")

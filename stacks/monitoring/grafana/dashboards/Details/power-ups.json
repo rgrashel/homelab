@@ -1,0 +1,285 @@
+{
+ "uid": "power-ups",
+ "title": "Power and UPS (australia)",
+ "tags": [
+  "homelab"
+ ],
+ "timezone": "browser",
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Wall voltage (UPS)",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "volt",
+     "decimals": 1
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_input_volts"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "UPS load",
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1200
+       },
+       {
+        "color": "red",
+        "value": 1400
+       }
+      ]
+     }
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_load_watts"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Battery runtime at current load",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_battery_runtime_seconds"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Power source",
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "Wall",
+         "color": "green"
+        },
+        "1": {
+         "text": "BATTERY",
+         "color": "red"
+        }
+       }
+      }
+     ]
+    }
+   },
+   "options": {
+    "colorMode": "background"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max(ups_status{flag=\"OB\"}) or vector(0)"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Wall voltage (UPS input)",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "volt"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_input_volts",
+     "legendFormat": "wall"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "type": "timeseries",
+   "title": "Power: wall (UPS), supply output (Corsair), GPUs",
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt"
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_load_watts",
+     "legendFormat": "UPS load (wall side, 1% steps)"
+    },
+    {
+     "refId": "B",
+     "expr": "node_hwmon_power_watt{chip=~\".*1b1c:1c1f.*\",sensor=\"power1\"}",
+     "legendFormat": "Corsair output"
+    },
+    {
+     "refId": "C",
+     "expr": "sum(DCGM_FI_DEV_POWER_USAGE)",
+     "legendFormat": "GPUs"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "type": "timeseries",
+   "title": "UPS battery",
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "min": 0,
+     "max": 100
+    }
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ups_battery_charge_percent",
+     "legendFormat": "charge"
+    },
+    {
+     "refId": "B",
+     "expr": "ups_load_percent",
+     "legendFormat": "UPS load %"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Corsair: 12 V rail, fan, temperatures",
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "node_hwmon_in_volts{chip=~\".*1b1c:1c1f.*\",sensor=\"in1\"}",
+     "legendFormat": "12 V rail (V)"
+    },
+    {
+     "refId": "B",
+     "expr": "node_hwmon_fan_rpm{chip=~\".*1b1c:1c1f.*\"} / 100",
+     "legendFormat": "fan (x100 rpm)"
+    },
+    {
+     "refId": "C",
+     "expr": "node_hwmon_temp_celsius{chip=~\".*1b1c:1c1f.*\"}",
+     "legendFormat": "{{sensor}} (C)"
+    }
+   ]
+  }
+ ]
+}

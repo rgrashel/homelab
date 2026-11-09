@@ -18,8 +18,15 @@ apply_local() {
   case $stack in
     monitoring)
       [ -s "$dir/secrets/grafana-admin-password" ] || { echo "missing $dir/secrets/grafana-admin-password (mode 600, not in git)"; exit 1; }
-      docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/cfg:ro" \
-        "$(docker compose -f "$dir/compose.yaml" config --images | grep prometheus)" check config /cfg/prometheus.yml
+      docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
+        "$(docker compose -f "$dir/compose.yaml" config --images | grep prometheus)" check config /etc/prometheus/prometheus.yml
+      # The generated dashboards must match their generator.
+      t=$(mktemp -d); python3 "$dir/grafana/make-dashboards.py" "$t/dashboards" >/dev/null
+      for f in "$t"/dashboards/*/*.json; do
+        rel=${f#"$t"/dashboards/}
+        cmp -s "$f" "$dir/grafana/dashboards/$rel" || { echo "stale: $rel (run grafana/make-dashboards.py grafana/dashboards)"; rm -rf "$t"; exit 1; }
+      done
+      rm -rf "$t"
       docker compose -f "$dir/compose.yaml" up -d --remove-orphans
       # Grafana reads provisioning only at start: restart it when those files changed since the last apply.
       h=$(find "$dir/grafana" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
