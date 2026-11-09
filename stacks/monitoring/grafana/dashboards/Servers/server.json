@@ -22,10 +22,10 @@
      "uid": "ddyfngn31dg5cf"
     },
     "query": {
-     "query": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
+     "query": "label_values(node_boot_time_seconds, instance)",
      "refId": "v"
     },
-    "definition": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
+    "definition": "label_values(node_boot_time_seconds, instance)",
     "refresh": 2,
     "hide": 0,
     "multi": false,
@@ -397,8 +397,8 @@
    "fieldConfig": {
     "defaults": {
      "unit": "celsius",
-     "decimals": 0,
      "noValue": "no GPUs",
+     "decimals": 0,
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -454,6 +454,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 1,
      "thresholds": {
       "mode": "absolute",
@@ -513,6 +514,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 0,
      "min": 0,
      "max": 1,
@@ -592,6 +594,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 0,
      "min": 0,
      "max": 1,
@@ -668,6 +671,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "s",
+     "noValue": "not measured on this server",
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -738,6 +742,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "none",
+     "noValue": "not measured on this server",
      "custom": {
       "axisSoftMin": 0
      }
@@ -781,7 +786,8 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "s"
+     "unit": "s",
+     "noValue": "not measured on this server"
     },
     "overrides": []
    }
@@ -822,7 +828,8 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "none"
+     "unit": "none",
+     "noValue": "not measured on this server"
     },
     "overrides": []
    }
@@ -864,6 +871,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "min": 0,
      "max": 1
     },
@@ -920,6 +928,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "watt",
+     "noValue": "not measured on this server",
      "custom": {
       "axisSoftMin": 0
      }
@@ -981,6 +990,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "celsius",
+     "noValue": "not measured on this server",
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -1031,6 +1041,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percent",
+     "noValue": "not measured on this server",
      "min": 0,
      "max": 100
     },
@@ -1064,7 +1075,8 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "bytes"
+     "unit": "bytes",
+     "noValue": "not measured on this server"
     },
     "overrides": []
    }
@@ -1119,6 +1131,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "min": 0,
      "max": 1
     },
@@ -1142,17 +1155,18 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_hwmon_temp_celsius{instance=\"$host\",sensor=\"temp1\"} * on (instance, chip) group_left max by (instance, chip) (node_hwmon_chip_names{instance=\"$host\",chip_name=\"k10temp\"}))",
+     "expr": "max(node_hwmon_temp_celsius{instance=\"$host\",sensor=\"temp1\"} * on (instance, chip) group_left max by (instance, chip) (node_hwmon_chip_names{instance=\"$host\",chip_name=~\"k10temp|coretemp\"}))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "Tctl"
+     "legendFormat": "CPU"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "celsius",
+     "noValue": "not measured on this server",
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -1174,7 +1188,7 @@
     },
     "overrides": []
    },
-   "description": "AMD Tctl. Red line: 95 C, the processor's maximum."
+   "description": "AMD Tctl or Intel package temperature. Red line: 95 C, about where these processors throttle."
   },
   {
    "id": 22,
@@ -1203,7 +1217,8 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "celsius"
+     "unit": "celsius",
+     "noValue": "not measured on this server"
     },
     "overrides": []
    },
@@ -1245,7 +1260,8 @@
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "bps"
+     "unit": "bps",
+     "noValue": "not measured on this server"
     },
     "overrides": []
    }
@@ -1291,6 +1307,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "celsius",
+     "noValue": "not measured on this server",
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -1342,6 +1359,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "rpm",
+     "noValue": "not measured on this server",
      "custom": {
       "axisSoftMin": 0
      }
@@ -1391,11 +1409,11 @@
    "fieldConfig": {
     "defaults": {
      "unit": "volt",
+     "noValue": "not measured on this server (no UPS link)",
      "custom": {
       "axisSoftMin": 105,
       "axisSoftMax": 130
-     },
-     "noValue": "not measured on this server (no UPS link)"
+     }
     },
     "overrides": []
    }
@@ -1446,6 +1464,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "watt",
+     "noValue": "not measured on this server",
      "custom": {
       "axisSoftMin": 0
      }
@@ -1482,12 +1501,12 @@
    "fieldConfig": {
     "defaults": {
      "unit": "volt",
+     "noValue": "not measured on this server (no Corsair supply link)",
      "custom": {
       "axisSoftMin": 11.4,
       "axisSoftMax": 12.6
      },
-     "decimals": 2,
-     "noValue": "not measured on this server (no Corsair supply link)"
+     "decimals": 2
     },
     "overrides": []
    }
@@ -1520,10 +1539,10 @@
    "fieldConfig": {
     "defaults": {
      "unit": "s",
+     "noValue": "not measured on this server (no UPS link)",
      "custom": {
       "axisSoftMin": 0
-     },
-     "noValue": "not measured on this server (no UPS link)"
+     }
     },
     "overrides": []
    },

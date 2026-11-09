@@ -85,6 +85,7 @@
    ],
    "fieldConfig": {
     "defaults": {
+     "noValue": "DOWN",
      "mappings": [
       {
        "type": "value",
@@ -99,8 +100,7 @@
         }
        }
       }
-     ],
-     "noValue": "DOWN"
+     ]
     },
     "overrides": []
    },
@@ -261,8 +261,8 @@
    "fieldConfig": {
     "defaults": {
      "unit": "celsius",
-     "decimals": 0,
      "noValue": "no GPUs",
+     "decimals": 0,
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -318,6 +318,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 1,
      "thresholds": {
       "mode": "absolute",
@@ -374,8 +375,8 @@
    "fieldConfig": {
     "defaults": {
      "unit": "watt",
-     "decimals": 0,
      "noValue": "\u2013",
+     "decimals": 0,
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -426,6 +427,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 0,
      "min": 0,
      "max": 1,
@@ -505,6 +507,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "percentunit",
+     "noValue": "not measured on this server",
      "decimals": 0,
      "min": 0,
      "max": 1,
@@ -581,6 +584,7 @@
    "fieldConfig": {
     "defaults": {
      "unit": "s",
+     "noValue": "not measured on this server",
      "thresholds": {
       "mode": "absolute",
       "steps": [

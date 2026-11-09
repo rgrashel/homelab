@@ -70,6 +70,7 @@ class Dash:
     def panel(self, kind, title, x, w, h, tg, unit=None, desc=None, defaults=None, options=None, overrides=None,
               repeat=None):
         d = {"unit": unit} if unit else {}
+        d["noValue"] = "not measured on this server"
         if defaults:
             d.update(copy.deepcopy(defaults))
         p = {"id": self.nid(), "type": kind, "title": title, "datasource": DS,
@@ -127,10 +128,9 @@ def qvar(name, query, label=None, hide=0, multi=False, include_all=False, regex=
     return v
 
 
-# Server and Kiosk are for the GPU servers (australia, greenland): the same sections on both. Grafana 13 cannot hide
-# a section that has no data in a file-provisioned (v1) dashboard (a repeated row over an empty variable still
-# shows once), so tasmania is covered by the overview and Details/Node Exporter Full instead.
-HOST = qvar("host", "label_values(DCGM_FI_DEV_GPU_TEMP, instance)", label="server", current="australia")
+# Every server gets the same Server and Kiosk dashboards (Rick, 2026-11-09). Grafana 13 cannot hide a section that has
+# no data in a file-provisioned (v1) dashboard, so panels a server cannot fill say "not measured on this server".
+HOST = qvar("host", "label_values(node_boot_time_seconds, instance)", label="server", current="australia")
 SIZE_VARS = [      # hidden: numbers for titles, read from the metrics
     qvar("gpu_cap", 'query_result(max(homelab:gpu_power_cap_watts{%s}))' % I, hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
 ]
@@ -217,8 +217,9 @@ CPU_MEM = ("CPU and memory busy", targets(
     dict(unit="percentunit", defaults={"min": 0, "max": 1}))
 CPU_TEMP = ("CPU temperature", targets((
     'max(node_hwmon_temp_celsius{%s,sensor="temp1"} * on (instance, chip) group_left '
-    'max by (instance, chip) (node_hwmon_chip_names{%s,chip_name="k10temp"}))' % (I, I), "Tctl")),
-    dict(unit="celsius", defaults=capline(95), desc="AMD Tctl. Red line: 95 C, the processor's maximum."))
+    'max by (instance, chip) (node_hwmon_chip_names{%s,chip_name=~"k10temp|coretemp"}))' % (I, I), "CPU")),
+    dict(unit="celsius", defaults=capline(95),
+                 desc="AMD Tctl or Intel package temperature. Red line: 95 C, about where these processors throttle."))
 MEM_TEMP = ("Memory temperature", targets((
     'max by (module) (label_replace(bmc_temperature_celsius{%s,sensor=~"DIMM.*"}, "module", "$1", "sensor", "DIMM(.*)_Temp"))' % I,
     "{{module}}")), dict(unit="celsius", defaults=capline(85),
