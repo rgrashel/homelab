@@ -15,7 +15,7 @@ case $1 in
   /*) from=$1/ ;;
   *)  from=$(mktemp -d /var/tmp/mattermost-restore.XXXX)/; rsync -a -e "$SSH" "$SRC_HOST:$SRC/$1/" "$from" ;;
 esac
-./render-secrets.sh
+[ -s secrets/postgres.env ] || { echo "run ./render-secrets.sh as rick first (root has no age key)"; exit 1; }
 docker compose down
 VOL=/var/lib/docker/volumes
 docker volume rm mattermost_postgres-data >/dev/null 2>&1 || true
