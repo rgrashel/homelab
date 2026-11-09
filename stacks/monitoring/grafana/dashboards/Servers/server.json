@@ -22,10 +22,10 @@
      "uid": "ddyfngn31dg5cf"
     },
     "query": {
-     "query": "label_values(node_boot_time_seconds, instance)",
+     "query": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
      "refId": "v"
     },
-    "definition": "label_values(node_boot_time_seconds, instance)",
+    "definition": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
     "refresh": 2,
     "hide": 0,
     "multi": false,
@@ -38,86 +38,6 @@
      "text": "australia",
      "value": "australia"
     }
-   },
-   {
-    "name": "has_engine",
-    "type": "query",
-    "datasource": {
-     "type": "prometheus",
-     "uid": "ddyfngn31dg5cf"
-    },
-    "query": {
-     "query": "label_values(vllm:num_requests_running{instance=\"$host\"}, instance)",
-     "refId": "v"
-    },
-    "definition": "label_values(vllm:num_requests_running{instance=\"$host\"}, instance)",
-    "refresh": 2,
-    "hide": 2,
-    "multi": true,
-    "includeAll": false,
-    "regex": "",
-    "sort": 1,
-    "options": []
-   },
-   {
-    "name": "has_gpu",
-    "type": "query",
-    "datasource": {
-     "type": "prometheus",
-     "uid": "ddyfngn31dg5cf"
-    },
-    "query": {
-     "query": "label_values(DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}, instance)",
-     "refId": "v"
-    },
-    "definition": "label_values(DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}, instance)",
-    "refresh": 2,
-    "hide": 2,
-    "multi": true,
-    "includeAll": false,
-    "regex": "",
-    "sort": 1,
-    "options": []
-   },
-   {
-    "name": "has_bmc",
-    "type": "query",
-    "datasource": {
-     "type": "prometheus",
-     "uid": "ddyfngn31dg5cf"
-    },
-    "query": {
-     "query": "label_values(bmc_temperature_celsius{instance=\"$host\"}, instance)",
-     "refId": "v"
-    },
-    "definition": "label_values(bmc_temperature_celsius{instance=\"$host\"}, instance)",
-    "refresh": 2,
-    "hide": 2,
-    "multi": true,
-    "includeAll": false,
-    "regex": "",
-    "sort": 1,
-    "options": []
-   },
-   {
-    "name": "has_ups",
-    "type": "query",
-    "datasource": {
-     "type": "prometheus",
-     "uid": "ddyfngn31dg5cf"
-    },
-    "query": {
-     "query": "label_values(ups_status{instance=\"$host\"}, instance)",
-     "refId": "v"
-    },
-    "definition": "label_values(ups_status{instance=\"$host\"}, instance)",
-    "refresh": 2,
-    "hide": 2,
-    "multi": true,
-    "includeAll": false,
-    "regex": "",
-    "sort": 1,
-    "options": []
    },
    {
     "name": "gpu_cap",
@@ -770,8 +690,7 @@
     "w": 24,
     "h": 1
    },
-   "panels": [],
-   "repeat": "has_engine"
+   "panels": []
   },
   {
    "id": 10,
@@ -953,8 +872,7 @@
     "w": 24,
     "h": 1
    },
-   "panels": [],
-   "repeat": "has_gpu"
+   "panels": []
   },
   {
    "id": 15,
@@ -1334,8 +1252,7 @@
     "w": 24,
     "h": 1
    },
-   "panels": [],
-   "repeat": "has_bmc"
+   "panels": []
   },
   {
    "id": 25,
@@ -1435,8 +1352,7 @@
     "w": 24,
     "h": 1
    },
-   "panels": [],
-   "repeat": "has_ups"
+   "panels": []
   },
   {
    "id": 28,
@@ -1469,7 +1385,8 @@
      "custom": {
       "axisSoftMin": 105,
       "axisSoftMax": 130
-     }
+     },
+     "noValue": "not measured on this server (no UPS link)"
     },
     "overrides": []
    }
@@ -1560,7 +1477,8 @@
       "axisSoftMin": 11.4,
       "axisSoftMax": 12.6
      },
-     "decimals": 2
+     "decimals": 2,
+     "noValue": "not measured on this server (no Corsair supply link)"
     },
     "overrides": []
    }
@@ -1595,7 +1513,8 @@
      "unit": "s",
      "custom": {
       "axisSoftMin": 0
-     }
+     },
+     "noValue": "not measured on this server (no UPS link)"
     },
     "overrides": []
    },

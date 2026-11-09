@@ -23,10 +23,10 @@
      "uid": "ddyfngn31dg5cf"
     },
     "query": {
-     "query": "label_values(node_boot_time_seconds, instance)",
+     "query": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
      "refId": "v"
     },
-    "definition": "label_values(node_boot_time_seconds, instance)",
+    "definition": "label_values(DCGM_FI_DEV_GPU_TEMP, instance)",
     "refresh": 2,
     "hide": 0,
     "multi": false,

@@ -127,13 +127,10 @@ def qvar(name, query, label=None, hide=0, multi=False, include_all=False, regex=
     return v
 
 
-HOST = qvar("host", "label_values(node_boot_time_seconds, instance)", label="server", current="australia")
-SECTION_VARS = [   # hidden: each holds $host when that server has the section, else nothing (row disappears)
-    qvar("has_engine", 'label_values(vllm:num_requests_running{%s}, instance)' % I, hide=2, multi=True),
-    qvar("has_gpu", 'label_values(DCGM_FI_DEV_GPU_TEMP{%s}, instance)' % I, hide=2, multi=True),
-    qvar("has_bmc", 'label_values(bmc_temperature_celsius{%s}, instance)' % I, hide=2, multi=True),
-    qvar("has_ups", 'label_values(ups_status{%s}, instance)' % I, hide=2, multi=True),
-]
+# Server and Kiosk are for the GPU servers (australia, greenland): the same sections on both. Grafana 13 cannot hide
+# a section that has no data in a file-provisioned (v1) dashboard (a repeated row over an empty variable still
+# shows once), so tasmania is covered by the overview and Details/Node Exporter Full instead.
+HOST = qvar("host", "label_values(DCGM_FI_DEV_GPU_TEMP, instance)", label="server", current="australia")
 SIZE_VARS = [      # hidden: numbers for titles, read from the metrics
     qvar("gpu_cap", 'query_result(max(homelab:gpu_power_cap_watts{%s}))' % I, hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
 ]
@@ -235,15 +232,18 @@ DRIVE_TEMP = ("Drive temperatures", targets((
 NETWORK = ("Network (wired)", targets(
     ('sum(rate(node_network_receive_bytes_total{%s,device=~"enp.*"}[30s])) * 8' % I, "in"),
     ('sum(rate(node_network_transmit_bytes_total{%s,device=~"enp.*"}[30s])) * 8' % I, "out")), dict(unit="bps"))
-WALL_V = ("Wall voltage", targets(("ups_input_volts{%s}" % I, "wall")), dict(unit="volt", defaults=soft(105, 130)))
+WALL_V = ("Wall voltage", targets(("ups_input_volts{%s}" % I, "wall")),
+          dict(unit="volt", defaults=dict(soft(105, 130), noValue="not measured on this server (no UPS link)")))
 POWER_SPLIT = ("Wall, supply, GPUs", targets(
     ("ups_load_watts{%s}" % I, "wall"), ('max(node_hwmon_power_watt{%s,%s,sensor="power1"})' % (I, CORSAIR), "supply"),
     ("sum(DCGM_FI_DEV_POWER_USAGE{%s})" % I, "GPUs")), dict(unit="watt", defaults=soft(0),
     desc="Wall: the UPS's load reading. Supply: the Corsair supply's own output reading. Only the lines a server reports are drawn."))
 RAIL_12V = ("12 V rail", targets(('max(node_hwmon_in_volts{%s,%s,sensor="in1"})' % (I, CORSAIR), "12 V")),
-            dict(unit="volt", defaults=dict(soft(11.4, 12.6), decimals=2)))
+            dict(unit="volt", defaults=dict(soft(11.4, 12.6), decimals=2,
+                                             noValue="not measured on this server (no Corsair supply link)")))
 UPS_RT = ("UPS runtime", targets(("ups_battery_runtime_seconds{%s}" % I, "runtime")),
-          dict(unit="s", defaults=soft(0), desc="How long the battery would last at the current load."))
+          dict(unit="s", defaults=dict(soft(0), noValue="not measured on this server (no UPS link)"),
+               desc="How long the battery would last at the current load."))
 
 LINKS = [{"title": "Servers", "type": "dashboards", "tags": ["homelab"], "asDropdown": True, "includeVars": True,
           "keepTime": True}]
@@ -253,13 +253,13 @@ def server(out):
     d = Dash()
     d.stats([(POWER_SOURCE, 3), (WALL, 3), (ENGINE, 3), (HOTTEST, 2), (CPU, 2), (RAM, 4), (DISK, 4), (UPTIME, 3)],
             3, {"titleSize": 12, "valueSize": 22})
-    d.row("Engine", repeat="has_engine"); d.charts(TOKENS, TTFT, REQUESTS, CACHE)
-    d.row("GPUs", repeat="has_gpu"); d.charts(GPU_POWER, GPU_TEMP, GPU_UTIL, GPU_MEM)
+    d.row("Engine"); d.charts(TOKENS, TTFT, REQUESTS, CACHE)
+    d.row("GPUs"); d.charts(GPU_POWER, GPU_TEMP, GPU_UTIL, GPU_MEM)
     d.row("Host"); d.charts(CPU_MEM, CPU_TEMP, DRIVE_TEMP, NETWORK)
-    d.row("Board (BMC)", repeat="has_bmc"); d.charts(MEM_TEMP, FANS)
-    d.row("Power", repeat="has_ups"); d.charts(WALL_V, POWER_SPLIT, RAIL_12V, UPS_RT)
+    d.row("Board (BMC)"); d.charts(MEM_TEMP, FANS)
+    d.row("Power"); d.charts(WALL_V, POWER_SPLIT, RAIL_12V, UPS_RT)
     d.write(out + "/Servers/server.json", "server", "Server", "30s", "now-6h", ["homelab"],
-            [HOST] + SECTION_VARS + SIZE_VARS, LINKS)
+            [HOST] + SIZE_VARS, LINKS)
 
 
 def kiosk(out):
