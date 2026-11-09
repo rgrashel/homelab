@@ -212,7 +212,7 @@ CPU_MEM = ("CPU and memory busy", targets(
     dict(unit="percentunit", defaults={"min": 0, "max": 1}))
 CPU_TEMP = ("CPU temperature", targets((
     'max(node_hwmon_temp_celsius{%s,sensor="temp1"} * on (instance, chip) group_left '
-    'node_hwmon_chip_names{chip_name="k10temp"})' % I, "Tctl")),
+    'max by (instance, chip) (node_hwmon_chip_names{%s,chip_name="k10temp"}))' % (I, I), "Tctl")),
     dict(unit="celsius", defaults=capline(95), desc="AMD Tctl. Red line: 95 C, the processor's maximum."))
 MEM_TEMP = ("Memory temperature", targets((
     'label_replace(bmc_temperature_celsius{%s,sensor=~"DIMM.*"}, "module", "$1", "sensor", "DIMM(.*)_Temp")' % I,

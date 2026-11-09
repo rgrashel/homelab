@@ -1325,7 +1325,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_hwmon_temp_celsius{instance=\"$host\",sensor=\"temp1\"} * on (instance, chip) group_left node_hwmon_chip_names{chip_name=\"k10temp\"})",
+     "expr": "max(node_hwmon_temp_celsius{instance=\"$host\",sensor=\"temp1\"} * on (instance, chip) group_left max by (instance, chip) (node_hwmon_chip_names{instance=\"$host\",chip_name=\"k10temp\"}))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
