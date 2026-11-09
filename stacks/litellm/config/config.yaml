@@ -22,6 +22,7 @@ model_list:
       timeout: 1800
     model_info:
       max_input_tokens: 131072
+      supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
 
 litellm_settings:
   drop_params: false
