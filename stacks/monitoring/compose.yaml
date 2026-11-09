@@ -1,7 +1,8 @@
-# Home lab monitoring on tasmania: Prometheus + Grafana + node-exporter (Loki + Alloy come next).
+# Home lab monitoring on tasmania: Prometheus + Grafana + node-exporter, Loki for logs, Alloy shipping tasmania's logs.
 # Apply with ../../apply.sh monitoring  (never edit the running copy by hand).
 # Grafana: https://tasmania.tail6fa71e.ts.net/ (tailscale serve, tailnet only). Login: user rick.
-# Prometheus: 127.0.0.1:9090 only. node-exporter: docker bridge address only. Nothing listens on the LAN.
+# Prometheus: 127.0.0.1:9090 only. node-exporter: docker bridge address only. Loki: tailnet address only (Alloy on
+# each host pushes to it; no auth, tailnet is the boundary). Nothing listens on the LAN.
 # Images pinned by digest: the same images australia ran (Prometheus 3.15.0, Grafana 13.2.3, node-exporter 1.12.1).
 name: monitoring
 
@@ -45,7 +46,7 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
       - "127.0.0.1:3000:3000"
-    depends_on: [prometheus]
+    depends_on: [prometheus, loki]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g
@@ -65,6 +66,40 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
 
+  loki:
+    container_name: loki
+    image: grafana/loki@sha256:be040ec94865dabe4821ce1c0f109452bd4b5acb566ae376672696eb43caedb7   # 3.6.20
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "100.111.97.35:3100:3100"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+
+  # Log shipper for this host. Reads the journal and the Docker socket (read-only mount, but the socket itself
+  # gives full Docker API access: same trust as any root service on the box).
+  alloy:
+    container_name: alloy
+    image: grafana/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4   # v1.21.3
+    restart: unless-stopped
+    command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/alloy/config.alloy"]
+    network_mode: host
+    environment:
+      HOST: tasmania
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - alloy-data:/var/lib/alloy/data
+      - /var/log/journal:/var/log/journal:ro
+      - /run/log/journal:/run/log/journal:ro
+      - /etc/machine-id:/etc/machine-id:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+    mem_limit: 512m
+
 secrets:
   grafana_admin_password:
     file: ./secrets/grafana-admin-password
@@ -72,3 +107,5 @@ secrets:
 volumes:
   prometheus-data: {}
   grafana-data: {}
+  loki-data: {}
+  alloy-data: {}
