@@ -13,6 +13,14 @@ hosts=${2:-$(cat "$dir/HOSTS")}
 SSH="ssh -F hosts/tasmania/ssh_config"
 self=$(hostname)
 
+# Mounted config files can change without the container changing: make the service re-read them.
+reload_config() {
+  local run=""; [ -n "$1" ] && run="$SSH $1"
+  case $stack in
+    alloy) $run curl -fsS -X POST 127.0.0.1:12345/-/reload >/dev/null ;;
+  esac
+}
+
 apply_local() {
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" config -q
   case $stack in
@@ -39,7 +47,8 @@ apply_local() {
       sudo systemctl daemon-reload
       sudo systemctl enable --now homelab-backup-monitoring.timer >/dev/null 2>&1
       ;;
-    *) HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans ;;
+    *) HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans
+       reload_config "" ;;
   esac
 }
 
@@ -48,6 +57,7 @@ apply_remote() {
   $SSH "$h" "mkdir -p .homelab/stacks/$stack"
   rsync -a --delete -e "$SSH" --exclude ".grafana-applied" "$dir/" "$h:.homelab/stacks/$stack/"
   $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && HOMELAB_HOST=$h docker compose up -d --remove-orphans"
+  reload_config "$h"
 }
 
 for h in $hosts; do
