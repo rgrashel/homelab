@@ -14,11 +14,11 @@ SSH="ssh -F hosts/tasmania/ssh_config"
 self=$(hostname)
 
 # Mounted config files can change without the container changing: make the service re-read them.
+# A just-recreated container needs a few seconds before it listens, so retry.
+RELOAD_ALLOY='for i in $(seq 1 20); do curl -fsS -X POST 127.0.0.1:12345/-/reload >/dev/null 2>&1 && exit 0; sleep 1; done; echo "alloy did not reload"; exit 1'
 reload_config() {
-  local run=""; [ -n "$1" ] && run="$SSH $1"
   case $stack in
-    # a just-recreated Alloy needs a few seconds before it listens (and has read the new config anyway)
-    alloy) $run "for i in $(seq 1 20); do curl -fsS -X POST 127.0.0.1:12345/-/reload >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1" ;;
+    alloy) if [ -n "$1" ]; then $SSH "$1" "$RELOAD_ALLOY"; else bash -c "$RELOAD_ALLOY"; fi ;;
   esac
 }
 
