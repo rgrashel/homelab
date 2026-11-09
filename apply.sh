@@ -23,34 +23,35 @@ reload_config() {
 }
 
 apply_local() {
+  # Secrets: each stack's render-secrets.sh decrypts its sops file (age key in ~/.config/sops/age/keys.txt)
+  # into the stack's secrets/ folder (git-ignored, mode 600).
+  if [ -x "$dir/render-secrets.sh" ]; then "$dir/render-secrets.sh"; fi
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" config -q
-  case $stack in
-    monitoring)
-      # Secrets: decrypted from the sops file in git (age key in ~/.config/sops/age/keys.txt) into secrets/ (git-ignored).
-      install -d -m 700 "$dir/secrets"
-      (umask 077; sops decrypt --extract '["grafana_admin_password"]' "$dir/secrets.sops.yaml" > "$dir/secrets/grafana-admin-password")
-      docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
-        "$(docker compose -f "$dir/compose.yaml" config --images | grep prometheus)" check config /etc/prometheus/prometheus.yml
-      # The generated dashboards must match their generator.
-      t=$(mktemp -d); python3 "$dir/grafana/make-dashboards.py" "$t/dashboards" >/dev/null
-      for f in "$t"/dashboards/*/*.json; do
-        rel=${f#"$t"/dashboards/}
-        cmp -s "$f" "$dir/grafana/dashboards/$rel" || { echo "stale: $rel (run grafana/make-dashboards.py grafana/dashboards)"; rm -rf "$t"; exit 1; }
-      done
-      rm -rf "$t"
-      docker compose -f "$dir/compose.yaml" up -d --remove-orphans
-      # Grafana reads provisioning only at start: restart it when those files changed since the last apply.
-      h=$(find "$dir/grafana" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
-      if [ "$(cat "$dir/.grafana-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart grafana; echo "$h" > "$dir/.grafana-applied"; fi
-      curl -fsS -X POST 127.0.0.1:9090/-/reload >/dev/null 2>&1 || true
-      # Nightly backup to greenland: the timer units come from the repo.
-      for u in "$dir"/systemd/*; do sudo install -m 0644 "$u" /etc/systemd/system/; done
-      sudo systemctl daemon-reload
-      sudo systemctl enable --now homelab-backup-monitoring.timer >/dev/null 2>&1
-      ;;
-    *) HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans
-       reload_config "" ;;
-  esac
+  if [ "$stack" = monitoring ]; then
+    docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
+      "$(docker compose -f "$dir/compose.yaml" config --images | grep prometheus)" check config /etc/prometheus/prometheus.yml
+    # The generated dashboards must match their generator.
+    t=$(mktemp -d); python3 "$dir/grafana/make-dashboards.py" "$t/dashboards" >/dev/null
+    for f in "$t"/dashboards/*/*.json; do
+      rel=${f#"$t"/dashboards/}
+      cmp -s "$f" "$dir/grafana/dashboards/$rel" || { echo "stale: $rel (run grafana/make-dashboards.py grafana/dashboards)"; rm -rf "$t"; exit 1; }
+    done
+    rm -rf "$t"
+  fi
+  HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans
+  if [ "$stack" = monitoring ]; then
+    # Grafana reads provisioning only at start: restart it when those files changed since the last apply.
+    h=$(find "$dir/grafana" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+    if [ "$(cat "$dir/.grafana-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart grafana; echo "$h" > "$dir/.grafana-applied"; fi
+    curl -fsS -X POST 127.0.0.1:9090/-/reload >/dev/null 2>&1 || true
+  fi
+  # Timers (nightly backups) come from the stack's systemd/ folder.
+  if [ -d "$dir/systemd" ]; then
+    for u in "$dir"/systemd/*; do sudo install -m 0644 "$u" /etc/systemd/system/; done
+    sudo systemctl daemon-reload
+    for t in "$dir"/systemd/*.timer; do sudo systemctl enable --now "$(basename "$t")" >/dev/null 2>&1; done
+  fi
+  reload_config ""
 }
 
 apply_remote() {

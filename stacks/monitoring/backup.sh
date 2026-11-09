@@ -27,6 +27,8 @@ cp -a "$VOL/monitoring_loki-data/_data" "$STAGE/loki"
 docker compose unpause grafana loki >/dev/null
 cp -a "$VOL/monitoring_tailscale-state/_data" "$STAGE/tailscale-state"
 git -c safe.directory="$REPO" -C "$REPO" rev-parse HEAD > "$STAGE/repo-commit"
+# The whole repo (history, encrypted secrets) as one file, until it has an off-site home: git clone homelab.bundle
+git -c safe.directory="$REPO" -C "$REPO" bundle create "$STAGE/homelab.bundle" --all 2>/dev/null
 
 prev=$($SSH $DEST_HOST "ls -1d $DEST/*/ 2>/dev/null | tail -1" || true)
 $SSH $DEST_HOST "mkdir -p $DEST/.incoming-$NIGHT"

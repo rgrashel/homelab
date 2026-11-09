@@ -1,0 +1,76 @@
+# Mattermost Team Edition + PostgreSQL, behind its own Tailscale node "mattermost".
+# Moved from australia (installed there 2026-11-08 from github.com/mattermost/docker) on 2026-11-09.
+# Apply with ../../apply.sh mattermost  (never edit the running copy by hand).
+#
+# https://mattermost.tail6fa71e.ts.net/  (tailnet only; served by the tailscale container). Local: 127.0.0.1:8065.
+# PostgreSQL is on the stack's private network only. Its password comes from secrets.sops.yaml (rendered by
+# render-secrets.sh into secrets/, git-ignored). All data is in named volumes; backup.sh / restore.sh move it.
+name: mattermost
+
+services:
+  tailscale:
+    container_name: mattermost-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: mattermost
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: mattermost
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    ports:
+      - "127.0.0.1:8065:8065"
+    mem_limit: 256m
+
+  postgres:
+    container_name: mattermost-postgres
+    image: postgres@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395   # 18-alpine (18.6)
+    restart: unless-stopped
+    env_file: [secrets/postgres.env]
+    environment:
+      TZ: UTC
+      POSTGRES_USER: mmuser
+      POSTGRES_DB: mattermost
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    read_only: true
+    tmpfs: [/tmp, /var/run/postgresql]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+  mattermost:
+    container_name: mattermost
+    image: mattermost/mattermost-team-edition@sha256:35927b9c535a9eb74f0e45385d3fe5d8308b16e0464031f157a834da8af3ee73   # 12.1.0
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale, postgres]
+    env_file: [secrets/mattermost.env]     # MM_SQLSETTINGS_DATASOURCE (has the password)
+    environment:
+      TZ: UTC
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SERVICESETTINGS_SITEURL: https://mattermost.tail6fa71e.ts.net
+    volumes:
+      - config:/mattermost/config
+      - data:/mattermost/data
+      - logs:/mattermost/logs
+      - plugins:/mattermost/plugins
+      - client-plugins:/mattermost/client/plugins
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+
+volumes:
+  tailscale-state: {}
+  postgres-data: {}
+  config: {}
+  data: {}
+  logs: {}
+  plugins: {}
+  client-plugins: {}
