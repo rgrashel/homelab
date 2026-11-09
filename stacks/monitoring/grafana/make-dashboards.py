@@ -134,9 +134,6 @@ SECTION_VARS = [   # hidden: each holds $host when that server has the section, 
     qvar("has_ups", 'label_values(ups_status{%s}, instance)' % I, hide=2),
 ]
 SIZE_VARS = [      # hidden: numbers for titles, read from the metrics
-    qvar("ram_gib", 'query_result(round(node_memory_MemTotal_bytes{%s} / 2^30))' % I, hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
-    qvar("disk_tib", 'query_result(round(max(node_filesystem_size_bytes{%s,mountpoint="/"}) / 2^40, 0.1))' % I,
-         hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
     qvar("gpu_cap", 'query_result(max(homelab:gpu_power_cap_watts{%s}))' % I, hide=2, regex="/.* ([0-9.]+) [0-9]+$/"),
 ]
 
@@ -167,18 +164,26 @@ HOTTEST = ("Hottest GPU", targets('max(DCGM_FI_DEV_GPU_TEMP{%s})' % I),
 CPU = ("CPU", targets('1 - avg(rate(node_cpu_seconds_total{%s,mode="idle"}[30s]))' % I),
        dict(unit="percentunit", defaults={"decimals": 1, "thresholds": thr(("green", None), ("orange", 0.8), ("red", 0.95))},
             options={"graphMode": "none"}))
-RAM = ("RAM used ($ram_gib GiB)", targets(
-    ('max(node_memory_MemTotal_bytes{%s} - node_memory_MemAvailable_bytes{%s}) / 2^30' % (I, I), "used"),
-    ('max(1 - node_memory_MemAvailable_bytes{%s} / node_memory_MemTotal_bytes{%s})' % (I, I), "percent")),
-    dict(overrides=[byname("used", unit="suffix: GiB", decimals=0, thresholds=NEUTRAL),
-                    byname("percent", unit="percentunit", decimals=0,
-                           thresholds=thr(("green", None), ("orange", 0.85), ("red", 0.95)))], options=VSTAT))
-DISK = ("Disk used ($disk_tib TiB)", targets(
-    ('max(node_filesystem_size_bytes{%s,mountpoint="/"} - node_filesystem_avail_bytes{%s,mountpoint="/"}) / 2^30' % (I, I), "used"),
-    ('max(1 - node_filesystem_avail_bytes{%s,mountpoint="/"} / node_filesystem_size_bytes{%s,mountpoint="/"})' % (I, I), "percent")),
-    dict(overrides=[byname("used", unit="suffix: GiB", decimals=0, thresholds=NEUTRAL),
-                    byname("percent", unit="percentunit", decimals=0,
-                           thresholds=thr(("green", None), ("orange", 0.8), ("red", 0.9)))], options=VSTAT))
+def used_of_total(title, used_b, total_b, warn, crit):
+    """Tile: big percent (coloured), with "used / total GiB" written above it. The two sizes travel as labels
+    (count_values), so the query is instant: one series, current values."""
+    pct = "max((%s) / (%s))" % (used_b, total_b)
+    expr = ('%s * on () group_left (used) count_values("used", round(max(%s) / 2^30))'
+            ' * on () group_left (total) count_values("total", round(max(%s) / 2^30))' % (pct, used_b, total_b))
+    tg = targets((expr, "${__field.labels.used} / ${__field.labels.total} GiB"))
+    tg[0]["instant"] = True
+    tg[0]["range"] = False
+    return (title, tg, dict(unit="percentunit", defaults={
+        "decimals": 0, "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+        "thresholds": thr(("green", None), ("orange", warn), ("red", crit))},
+        options={"colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center",
+                 "orientation": "vertical"}))
+
+
+RAM = used_of_total("RAM", "node_memory_MemTotal_bytes{%s} - node_memory_MemAvailable_bytes{%s}" % (I, I),
+                    "node_memory_MemTotal_bytes{%s}" % I, 0.85, 0.95)
+DISK = used_of_total("Disk", 'node_filesystem_size_bytes{%s,mountpoint="/"} - node_filesystem_avail_bytes{%s,mountpoint="/"}' % (I, I),
+                     'node_filesystem_size_bytes{%s,mountpoint="/"}' % I, 0.8, 0.9)
 UPTIME = ("Uptime", targets('max(time() - node_boot_time_seconds{%s})' % I),
           dict(unit="s", defaults={"thresholds": NEUTRAL}, options={"graphMode": "none"}))
 
@@ -298,7 +303,6 @@ def overview(out):
             [(gpu_w, 3)] + [(s, w) for s, w in zip(sub([RAM, DISK, UPTIME]), (4, 3, 3))]
     fixed = []   # the per-server size variables are not available here: drop them from titles
     for (t, tg, kw), w in specs:
-        t = t.replace(" ($ram_gib GiB)", "").replace(" ($disk_tib TiB)", "")
         fixed.append(((t, tg, kw), w))
     d.stats(fixed, 3, {"titleSize": 13, "valueSize": 24})
     hv = qvar("h", "label_values(node_boot_time_seconds, instance)", hide=2, multi=True, include_all=True)

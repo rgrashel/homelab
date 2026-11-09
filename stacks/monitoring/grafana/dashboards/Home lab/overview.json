@@ -399,7 +399,7 @@
   {
    "id": 7,
    "type": "stat",
-   "title": "RAM used",
+   "title": "RAM",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -413,96 +413,46 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_memory_MemTotal_bytes{instance=\"$h\"} - node_memory_MemAvailable_bytes{instance=\"$h\"}) / 2^30",
+     "expr": "max((node_memory_MemTotal_bytes{instance=\"$h\"} - node_memory_MemAvailable_bytes{instance=\"$h\"}) / (node_memory_MemTotal_bytes{instance=\"$h\"})) * on () group_left (used) count_values(\"used\", round(max(node_memory_MemTotal_bytes{instance=\"$h\"} - node_memory_MemAvailable_bytes{instance=\"$h\"}) / 2^30)) * on () group_left (total) count_values(\"total\", round(max(node_memory_MemTotal_bytes{instance=\"$h\"}) / 2^30))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "used"
-    },
-    {
-     "refId": "B",
-     "expr": "max(1 - node_memory_MemAvailable_bytes{instance=\"$h\"} / node_memory_MemTotal_bytes{instance=\"$h\"})",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "ddyfngn31dg5cf"
-     },
-     "legendFormat": "percent"
+     "legendFormat": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "instant": true,
+     "range": false
     }
    ],
    "fieldConfig": {
-    "defaults": {},
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "used"
-      },
-      "properties": [
+    "defaults": {
+     "unit": "percentunit",
+     "decimals": 0,
+     "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
        {
-        "id": "unit",
-        "value": "suffix: GiB"
+        "color": "green",
+        "value": null
        },
        {
-        "id": "decimals",
-        "value": 0
+        "color": "orange",
+        "value": 0.85
        },
        {
-        "id": "thresholds",
-        "value": {
-         "mode": "absolute",
-         "steps": [
-          {
-           "color": "text",
-           "value": null
-          }
-         ]
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "percent"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "percentunit"
-       },
-       {
-        "id": "decimals",
-        "value": 0
-       },
-       {
-        "id": "thresholds",
-        "value": {
-         "mode": "absolute",
-         "steps": [
-          {
-           "color": "green",
-           "value": null
-          },
-          {
-           "color": "orange",
-           "value": 0.85
-          },
-          {
-           "color": "red",
-           "value": 0.95
-          }
-         ]
-        }
+        "color": "red",
+        "value": 0.95
        }
       ]
      }
-    ]
+    },
+    "overrides": []
    },
    "options": {
     "colorMode": "value",
     "graphMode": "none",
-    "textMode": "value",
+    "textMode": "value_and_name",
+    "justifyMode": "center",
     "orientation": "vertical",
     "text": {
      "titleSize": 13,
@@ -513,7 +463,7 @@
   {
    "id": 8,
    "type": "stat",
-   "title": "Disk used",
+   "title": "Disk",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -527,96 +477,46 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=\"$h\",mountpoint=\"/\"}) / 2^30",
+     "expr": "max((node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=\"$h\",mountpoint=\"/\"}) / (node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"})) * on () group_left (used) count_values(\"used\", round(max(node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=\"$h\",mountpoint=\"/\"}) / 2^30)) * on () group_left (total) count_values(\"total\", round(max(node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"}) / 2^30))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "used"
-    },
-    {
-     "refId": "B",
-     "expr": "max(1 - node_filesystem_avail_bytes{instance=\"$h\",mountpoint=\"/\"} / node_filesystem_size_bytes{instance=\"$h\",mountpoint=\"/\"})",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "ddyfngn31dg5cf"
-     },
-     "legendFormat": "percent"
+     "legendFormat": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "instant": true,
+     "range": false
     }
    ],
    "fieldConfig": {
-    "defaults": {},
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "used"
-      },
-      "properties": [
+    "defaults": {
+     "unit": "percentunit",
+     "decimals": 0,
+     "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
        {
-        "id": "unit",
-        "value": "suffix: GiB"
+        "color": "green",
+        "value": null
        },
        {
-        "id": "decimals",
-        "value": 0
+        "color": "orange",
+        "value": 0.8
        },
        {
-        "id": "thresholds",
-        "value": {
-         "mode": "absolute",
-         "steps": [
-          {
-           "color": "text",
-           "value": null
-          }
-         ]
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "percent"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "percentunit"
-       },
-       {
-        "id": "decimals",
-        "value": 0
-       },
-       {
-        "id": "thresholds",
-        "value": {
-         "mode": "absolute",
-         "steps": [
-          {
-           "color": "green",
-           "value": null
-          },
-          {
-           "color": "orange",
-           "value": 0.8
-          },
-          {
-           "color": "red",
-           "value": 0.9
-          }
-         ]
-        }
+        "color": "red",
+        "value": 0.9
        }
       ]
      }
-    ]
+    },
+    "overrides": []
    },
    "options": {
     "colorMode": "value",
     "graphMode": "none",
-    "textMode": "value",
+    "textMode": "value_and_name",
+    "justifyMode": "center",
     "orientation": "vertical",
     "text": {
      "titleSize": 13,
