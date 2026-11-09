@@ -140,7 +140,8 @@ UPDOWN = [{"type": "value", "options": {"0": {"text": "DOWN", "color": "red"}, "
 VSTAT = {"colorMode": "value", "graphMode": "none", "textMode": "value", "orientation": "vertical"}
 
 POWER_SOURCE = ("Power source", targets('max(ups_status{%s,flag="OB"})' % I),
-                dict(defaults={"noValue": "no UPS data", "mappings": [{"type": "value", "options": {
+                dict(defaults={"noValue": "no UPS data", "thresholds": thr(("#3d4148", None)),   # grey, not green, when unknown
+                               "mappings": [{"type": "value", "options": {
                     "0": {"text": "Wall", "color": "green"}, "1": {"text": "BATTERY", "color": "red"}}}]},
                      options={"colorMode": "background", "graphMode": "none"}))
 WALL = ("Wall Voltage / Draw", targets(("ups_input_volts{%s}" % I, "voltage"), ("ups_load_watts{%s}" % I, "draw")),

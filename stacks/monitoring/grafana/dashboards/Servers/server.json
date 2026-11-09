@@ -89,6 +89,15 @@
    "fieldConfig": {
     "defaults": {
      "noValue": "no UPS data",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#3d4148",
+        "value": null
+       }
+      ]
+     },
      "mappings": [
       {
        "type": "value",
