@@ -17,7 +17,8 @@ self=$(hostname)
 reload_config() {
   local run=""; [ -n "$1" ] && run="$SSH $1"
   case $stack in
-    alloy) $run curl -fsS -X POST 127.0.0.1:12345/-/reload >/dev/null ;;
+    # a just-recreated Alloy needs a few seconds before it listens (and has read the new config anyway)
+    alloy) $run "for i in $(seq 1 20); do curl -fsS -X POST 127.0.0.1:12345/-/reload >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1" ;;
   esac
 }
 
