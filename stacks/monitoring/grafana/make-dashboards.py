@@ -168,8 +168,8 @@ CPU = ("CPU", targets('1 - avg(rate(node_cpu_seconds_total{%s,mode="idle"}[30s])
        dict(unit="percentunit", defaults={"decimals": 1, "thresholds": thr(("green", None), ("orange", 0.8), ("red", 0.95))},
             options={"graphMode": "none"}))
 RAM = ("RAM used ($ram_gib GiB)", targets(
-    ('(node_memory_MemTotal_bytes{%s} - node_memory_MemAvailable_bytes{%s}) / 2^30' % (I, I), "used"),
-    ('1 - node_memory_MemAvailable_bytes{%s} / node_memory_MemTotal_bytes{%s}' % (I, I), "percent")),
+    ('max(node_memory_MemTotal_bytes{%s} - node_memory_MemAvailable_bytes{%s}) / 2^30' % (I, I), "used"),
+    ('max(1 - node_memory_MemAvailable_bytes{%s} / node_memory_MemTotal_bytes{%s})' % (I, I), "percent")),
     dict(overrides=[byname("used", unit="suffix: GiB", decimals=0, thresholds=NEUTRAL),
                     byname("percent", unit="percentunit", decimals=0,
                            thresholds=thr(("green", None), ("orange", 0.85), ("red", 0.95)))], options=VSTAT))
@@ -179,7 +179,7 @@ DISK = ("Disk used ($disk_tib TiB)", targets(
     dict(overrides=[byname("used", unit="suffix: GiB", decimals=0, thresholds=NEUTRAL),
                     byname("percent", unit="percentunit", decimals=0,
                            thresholds=thr(("green", None), ("orange", 0.8), ("red", 0.9)))], options=VSTAT))
-UPTIME = ("Uptime", targets('time() - node_boot_time_seconds{%s}' % I),
+UPTIME = ("Uptime", targets('max(time() - node_boot_time_seconds{%s})' % I),
           dict(unit="s", defaults={"thresholds": NEUTRAL}, options={"graphMode": "none"}))
 
 TOKENS = ("Tokens per second", targets(
@@ -198,27 +198,27 @@ CACHE = ("Cache", targets(
     ("sum(rate(vllm:prefix_cache_hits_total{%s}[1m])) / sum(rate(vllm:prefix_cache_queries_total{%s}[1m]))" % (I, I),
      "prompt reuse")), dict(unit="percentunit", defaults={"min": 0, "max": 1}))
 GPU_POWER = ("GPU power (cap $gpu_cap W)", targets(
-    ("DCGM_FI_DEV_POWER_USAGE{%s}" % I, "card {{gpu}}"), ("max(homelab:gpu_power_cap_watts{%s})" % I, "cap")),
+    ("max by (gpu) (DCGM_FI_DEV_POWER_USAGE{%s})" % I, "card {{gpu}}"), ("max(homelab:gpu_power_cap_watts{%s})" % I, "cap")),
     dict(unit="watt", defaults=soft(0), overrides=[byname("cap", color={"mode": "fixed", "fixedColor": "red"},
                                                            line={"fill": "dash", "dash": [10, 10]})]))
-GPU_TEMP = ("GPU temperature", targets(("DCGM_FI_DEV_GPU_TEMP{%s}" % I, "card {{gpu}}")),
+GPU_TEMP = ("GPU temperature", targets(("max by (gpu) (DCGM_FI_DEV_GPU_TEMP{%s})" % I, "card {{gpu}}")),
             dict(unit="celsius", defaults=capline(85)))
-GPU_UTIL = ("GPU utilization", targets(("DCGM_FI_DEV_GPU_UTIL{%s}" % I, "card {{gpu}}")),
+GPU_UTIL = ("GPU utilization", targets(("max by (gpu) (DCGM_FI_DEV_GPU_UTIL{%s})" % I, "card {{gpu}}")),
             dict(unit="percent", defaults={"min": 0, "max": 100}))
-GPU_MEM = ("GPU memory used", targets(("DCGM_FI_DEV_FB_USED{%s} * 2^20" % I, "card {{gpu}}")), dict(unit="bytes"))
+GPU_MEM = ("GPU memory used", targets(("max by (gpu) (DCGM_FI_DEV_FB_USED{%s}) * 2^20" % I, "card {{gpu}}")), dict(unit="bytes"))
 CPU_MEM = ("CPU and memory busy", targets(
     ('1 - avg(rate(node_cpu_seconds_total{%s,mode="idle"}[30s]))' % I, "CPU"),
-    ('1 - node_memory_MemAvailable_bytes{%s} / node_memory_MemTotal_bytes{%s}' % (I, I), "memory")),
+    ('max(1 - node_memory_MemAvailable_bytes{%s} / node_memory_MemTotal_bytes{%s})' % (I, I), "memory")),
     dict(unit="percentunit", defaults={"min": 0, "max": 1}))
 CPU_TEMP = ("CPU temperature", targets((
     'max(node_hwmon_temp_celsius{%s,sensor="temp1"} * on (instance, chip) group_left '
     'max by (instance, chip) (node_hwmon_chip_names{%s,chip_name="k10temp"}))' % (I, I), "Tctl")),
     dict(unit="celsius", defaults=capline(95), desc="AMD Tctl. Red line: 95 C, the processor's maximum."))
 MEM_TEMP = ("Memory temperature", targets((
-    'label_replace(bmc_temperature_celsius{%s,sensor=~"DIMM.*"}, "module", "$1", "sensor", "DIMM(.*)_Temp")' % I,
+    'max by (module) (label_replace(bmc_temperature_celsius{%s,sensor=~"DIMM.*"}, "module", "$1", "sensor", "DIMM(.*)_Temp"))' % I,
     "{{module}}")), dict(unit="celsius", defaults=capline(85),
                          desc="Each memory module, from the BMC. Red line: 85 C, where DDR5 starts slowing itself down."))
-FANS = ("Fan speeds", targets(('bmc_fan_rpm{%s,sensor=~"CPU_FAN|CPU_OPT|CHA_FAN.*"} > 0' % I, "{{sensor}}")),
+FANS = ("Fan speeds", targets(('max by (sensor) (bmc_fan_rpm{%s,sensor=~"CPU_FAN|CPU_OPT|CHA_FAN.*"}) > 0' % I, "{{sensor}}")),
         dict(unit="rpm", defaults=soft(0), desc="Fan headers with a fan on them, from the BMC."))
 DRIVE_TEMP = ("Drive temperatures", targets((
     'max by (model) (label_replace(node_hwmon_temp_celsius{%s,chip=~"nvme_nvme[0-9]+",sensor="temp1"}, '
@@ -294,8 +294,8 @@ def overview(out):
               dict(defaults={"mappings": UPDOWN, "noValue": "DOWN"}, options={"colorMode": "background", "graphMode": "none"}))
     gpu_w = ("GPU power", targets('sum(DCGM_FI_DEV_POWER_USAGE{%s})' % H_),
              dict(unit="watt", defaults={"decimals": 0, "noValue": "–", "thresholds": NEUTRAL}, options={"graphMode": "area"}))
-    specs = [(status, 2)] + [(s, w) for s, w in zip(sub([ENGINE, HOTTEST, CPU]), (4, 3, 3))] + \
-            [(gpu_w, 3)] + [(s, w) for s, w in zip(sub([RAM, DISK, UPTIME]), (4, 3, 2))]
+    specs = [(status, 3)] + [(s, w) for s, w in zip(sub([ENGINE, HOTTEST, CPU]), (3, 3, 2))] + \
+            [(gpu_w, 3)] + [(s, w) for s, w in zip(sub([RAM, DISK, UPTIME]), (4, 3, 3))]
     fixed = []   # the per-server size variables are not available here: drop them from titles
     for (t, tg, kw), w in specs:
         t = t.replace(" ($ram_gib GiB)", "").replace(" ($disk_tib TiB)", "")

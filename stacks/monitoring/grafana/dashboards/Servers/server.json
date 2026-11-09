@@ -611,7 +611,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "(node_memory_MemTotal_bytes{instance=\"$host\"} - node_memory_MemAvailable_bytes{instance=\"$host\"}) / 2^30",
+     "expr": "max(node_memory_MemTotal_bytes{instance=\"$host\"} - node_memory_MemAvailable_bytes{instance=\"$host\"}) / 2^30",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -620,7 +620,7 @@
     },
     {
      "refId": "B",
-     "expr": "1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"}",
+     "expr": "max(1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -839,7 +839,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "time() - node_boot_time_seconds{instance=\"$host\"}",
+     "expr": "max(time() - node_boot_time_seconds{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1083,7 +1083,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_POWER_USAGE{instance=\"$host\"}",
+     "expr": "max by (gpu) (DCGM_FI_DEV_POWER_USAGE{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1153,7 +1153,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"}",
+     "expr": "max by (gpu) (DCGM_FI_DEV_GPU_TEMP{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1203,7 +1203,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_GPU_UTIL{instance=\"$host\"}",
+     "expr": "max by (gpu) (DCGM_FI_DEV_GPU_UTIL{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1237,7 +1237,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "DCGM_FI_DEV_FB_USED{instance=\"$host\"} * 2^20",
+     "expr": "max by (gpu) (DCGM_FI_DEV_FB_USED{instance=\"$host\"}) * 2^20",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1291,7 +1291,7 @@
     },
     {
      "refId": "B",
-     "expr": "1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"}",
+     "expr": "max(1 - node_memory_MemAvailable_bytes{instance=\"$host\"} / node_memory_MemTotal_bytes{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1464,7 +1464,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "label_replace(bmc_temperature_celsius{instance=\"$host\",sensor=~\"DIMM.*\"}, \"module\", \"$1\", \"sensor\", \"DIMM(.*)_Temp\")",
+     "expr": "max by (module) (label_replace(bmc_temperature_celsius{instance=\"$host\",sensor=~\"DIMM.*\"}, \"module\", \"$1\", \"sensor\", \"DIMM(.*)_Temp\"))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1515,7 +1515,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "bmc_fan_rpm{instance=\"$host\",sensor=~\"CPU_FAN|CPU_OPT|CHA_FAN.*\"} > 0",
+     "expr": "max by (sensor) (bmc_fan_rpm{instance=\"$host\",sensor=~\"CPU_FAN|CPU_OPT|CHA_FAN.*\"}) > 0",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
