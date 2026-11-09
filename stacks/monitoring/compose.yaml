@@ -1,0 +1,74 @@
+# Home lab monitoring on tasmania: Prometheus + Grafana + node-exporter (Loki + Alloy come next).
+# Apply with ../../apply.sh monitoring  (never edit the running copy by hand).
+# Grafana: https://tasmania.tail6fa71e.ts.net/ (tailscale serve, tailnet only). Login: user rick.
+# Prometheus: 127.0.0.1:9090 only. node-exporter: docker bridge address only. Nothing listens on the LAN.
+# Images pinned by digest: the same images australia ran (Prometheus 3.15.0, Grafana 13.2.3, node-exporter 1.12.1).
+name: monitoring
+
+services:
+  prometheus:
+    container_name: prometheus
+    image: prom/prometheus@sha256:efd719c99d83b060d9daefdcf00360461adf279f45ef5391f8d111892118753e
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=90d
+      - --web.enable-lifecycle          # lets apply.sh reload the config without a restart
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+
+  grafana:
+    container_name: grafana
+    image: grafana/grafana@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: rick
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_admin_password
+      GF_SERVER_ROOT_URL: https://tasmania.tail6fa71e.ts.net/
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/australia-home.json
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    secrets: [grafana_admin_password]
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on: [prometheus]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+
+  node-exporter:
+    container_name: node-exporter
+    image: prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=172.17.0.1:9100
+    volumes:
+      - /:/host:ro,rslave
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+secrets:
+  grafana_admin_password:
+    file: ./secrets/grafana-admin-password
+
+volumes:
+  prometheus-data: {}
+  grafana-data: {}

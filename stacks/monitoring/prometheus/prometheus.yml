@@ -1,0 +1,34 @@
+# Prometheus for the home lab, on tasmania. Job and instance labels match what australia's Prometheus used
+# (2026-10-01 .. 2026-11-09), so the history copied from australia continues as the same series.
+global:
+  scrape_interval: 5s    # real-time panels for bursty engine load (australia's setting since 2026-10-16)
+scrape_configs:
+  # australia: DeepSeek engine metrics through the socket forwarder on australia's tailnet address.
+  - job_name: sglang
+    static_configs:
+      - targets: ["100.86.175.2:30000"]
+        labels: {instance: "sglang:30000"}
+  - job_name: node
+    static_configs:
+      - targets: ["100.86.175.2:9100"]
+        labels: {instance: australia}
+  - job_name: gpu
+    static_configs:
+      - targets: ["100.86.175.2:9400"]
+        labels: {instance: australia}
+  - job_name: node-greenland
+    static_configs:
+      - targets: ["100.105.211.44:9100"]
+        labels: {instance: greenland}
+  - job_name: gpu-greenland
+    static_configs:
+      - targets: ["100.105.211.44:9400"]
+        labels: {instance: greenland}
+  - job_name: node-tasmania
+    static_configs:
+      - targets: ["host.docker.internal:9100"]
+        labels: {instance: tasmania}
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: {instance: tasmania}
