@@ -27,7 +27,7 @@ services:
       TS_SERVE_CONFIG: /config/serve.json
     volumes:
       - tailscale-state:/var/lib/tailscale
-      - ./tailscale/serve.json:/config/serve.json:ro
+      - ./tailscale:/config:ro
     devices: ["/dev/net/tun:/dev/net/tun"]
     cap_add: [NET_ADMIN, NET_RAW]
     ports:
@@ -86,7 +86,7 @@ services:
     network_mode: service:tailscale
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
-      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - ./loki:/etc/loki:ro   # a folder, not the file (see stacks/alloy)
       - loki-data:/loki
     depends_on: [tailscale]
     cap_drop: [ALL]
