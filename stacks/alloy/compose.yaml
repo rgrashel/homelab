@@ -1,5 +1,5 @@
 # Grafana Alloy log shipper: one per host, all with the same config. Ships the systemd journal and Docker
-# container logs to Loki on tasmania (100.111.97.35:3100), labelled host=<HOMELAB_HOST>.
+# container logs to Loki on the monitoring node (monitoring.tail6fa71e.ts.net:3100), labelled host=<HOMELAB_HOST>.
 # Reads the Docker socket (read-only mount, but the socket gives full Docker API access: same trust as any root service).
 # UI/metrics on 127.0.0.1:12345 of each host. Apply with: ./apply.sh alloy [host]
 name: alloy

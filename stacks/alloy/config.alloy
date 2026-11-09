@@ -2,7 +2,7 @@
 // The same file runs on every host; the host label comes from HOSTNAME (set in compose).
 loki.write "tasmania" {
 	endpoint {
-		url = "http://100.111.97.35:3100/loki/api/v1/push"
+		url = "http://monitoring.tail6fa71e.ts.net:3100/loki/api/v1/push"
 	}
 	external_labels = {host = sys.env("HOST")}
 }
