@@ -98,8 +98,9 @@ class Dash:
         for (title, tg, kw), w in specs:
             kw = copy.deepcopy(kw)
             kw.pop("desc", None)
+            kind = kw.pop("kind", "stat")
             kw.setdefault("options", {})["text"] = text
-            self.panel("stat", title, x, w, h, tg, **kw)
+            self.panel(kind, title, x, w, h, tg, **kw)
             x += w
         assert x == 24, x
         self.y += h
@@ -165,19 +166,20 @@ CPU = ("CPU", targets('1 - avg(rate(node_cpu_seconds_total{%s,mode="idle"}[30s])
        dict(unit="percentunit", defaults={"decimals": 1, "thresholds": thr(("green", None), ("orange", 0.8), ("red", 0.95))},
             options={"graphMode": "none"}))
 def used_of_total(title, used_b, total_b, warn, crit):
-    """Tile: big percent (coloured), with "used / total GiB" written above it. The two sizes travel as labels
-    (count_values), so the query is instant: one series, current values."""
+    """Bar gauge: "used / total GiB" above a bar filled to the percent used (green, orange, red). The two sizes
+    travel as labels (count_values), so the query is instant: one series, current values."""
     pct = "max((%s) / (%s))" % (used_b, total_b)
     expr = ('%s * on () group_left (used) count_values("used", round(max(%s) / 2^30))'
             ' * on () group_left (total) count_values("total", round(max(%s) / 2^30))' % (pct, used_b, total_b))
     tg = targets((expr, "${__field.labels.used} / ${__field.labels.total} GiB"))
     tg[0]["instant"] = True
     tg[0]["range"] = False
-    return (title, tg, dict(unit="percentunit", defaults={
-        "decimals": 0, "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
-        "thresholds": thr(("green", None), ("orange", warn), ("red", crit))},
-        options={"colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "justifyMode": "center",
-                 "orientation": "vertical"}))
+    return (title, tg, dict(kind="bargauge", unit="percentunit", defaults={
+        "decimals": 0, "min": 0, "max": 1, "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+        "color": {"mode": "thresholds"}, "thresholds": thr(("green", None), ("orange", warn), ("red", crit))},
+        options={"displayMode": "gradient", "orientation": "horizontal", "namePlacement": "top", "showUnfilled": True,
+                 "valueMode": "color", "sizing": "auto", "minVizHeight": 10, "maxVizHeight": 40,
+                 "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False}}))
 
 
 RAM = used_of_total("RAM", "node_memory_MemTotal_bytes{%s} - node_memory_MemAvailable_bytes{%s}" % (I, I),
@@ -298,7 +300,7 @@ def overview(out):
     status = ("Status", targets('max(up{job=~"node.*",%s})' % H_),
               dict(defaults={"mappings": UPDOWN, "noValue": "DOWN"}, options={"colorMode": "background", "graphMode": "none"}))
     gpu_w = ("GPU power", targets('sum(DCGM_FI_DEV_POWER_USAGE{%s})' % H_),
-             dict(unit="watt", defaults={"decimals": 0, "noValue": "–", "thresholds": NEUTRAL}, options={"graphMode": "area"}))
+             dict(unit="watt", defaults={"decimals": 0, "noValue": "–", "thresholds": NEUTRAL}, options={"graphMode": "none"}))
     specs = [(status, 3)] + [(s, w) for s, w in zip(sub([ENGINE, HOTTEST, CPU]), (3, 3, 2))] + \
             [(gpu_w, 3)] + [(s, w) for s, w in zip(sub([RAM, DISK, UPTIME]), (4, 3, 3))]
     fixed = []   # the per-server size variables are not available here: drop them from titles

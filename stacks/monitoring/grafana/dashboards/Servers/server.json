@@ -556,7 +556,7 @@
   },
   {
    "id": 6,
-   "type": "stat",
+   "type": "bargauge",
    "title": "RAM",
    "datasource": {
     "type": "prometheus",
@@ -585,7 +585,12 @@
     "defaults": {
      "unit": "percentunit",
      "decimals": 0,
+     "min": 0,
+     "max": 1,
      "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "color": {
+      "mode": "thresholds"
+     },
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -607,11 +612,21 @@
     "overrides": []
    },
    "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "textMode": "value_and_name",
-    "justifyMode": "center",
-    "orientation": "vertical",
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "namePlacement": "top",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "sizing": "auto",
+    "minVizHeight": 10,
+    "maxVizHeight": 40,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
     "text": {
      "titleSize": 12,
      "valueSize": 20
@@ -620,7 +635,7 @@
   },
   {
    "id": 7,
-   "type": "stat",
+   "type": "bargauge",
    "title": "Disk",
    "datasource": {
     "type": "prometheus",
@@ -649,7 +664,12 @@
     "defaults": {
      "unit": "percentunit",
      "decimals": 0,
+     "min": 0,
+     "max": 1,
      "displayName": "${__field.labels.used} / ${__field.labels.total} GiB",
+     "color": {
+      "mode": "thresholds"
+     },
      "thresholds": {
       "mode": "absolute",
       "steps": [
@@ -671,11 +691,21 @@
     "overrides": []
    },
    "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "textMode": "value_and_name",
-    "justifyMode": "center",
-    "orientation": "vertical",
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "namePlacement": "top",
+    "showUnfilled": true,
+    "valueMode": "color",
+    "sizing": "auto",
+    "minVizHeight": 10,
+    "maxVizHeight": 40,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
     "text": {
      "titleSize": 12,
      "valueSize": 20
