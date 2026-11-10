@@ -9,6 +9,7 @@ committed, then applied by a script. No hand edits on the hosts.
 | `stacks/monitoring/` | Prometheus + Grafana + node-exporter + Loki on tasmania; scrapes all three hosts over Tailscale |
 | `stacks/alloy/` | Alloy log shipper on every host, to Loki on tasmania |
 | `hosts/tasmania/ssh_config`, `known_hosts` | how tasmania (control node) reaches australia and greenland; key ~/.ssh/id_ed25519_homelab |
+| `tools/browser/browse` | headless browser for the lab lead (Playwright Chromium, run per use): screenshots, page text, click-through checks |
 | `hosts/tasmania/install-docker.sh` | Docker Engine from Docker's apt repo |
 | `hosts/tasmania/install-tools.sh` | age + sops (pinned, checksum-verified) |
 | `stacks/monitoring/backup.sh`, `restore.sh` | nightly data backup to greenland (timer in `systemd/`) and restore |

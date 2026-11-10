@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run the headless browser (see browse.py for commands). Files: the current folder is /out inside, so
+#   tools/browser/browse shot https://home.lab.shirelto.com /out/home.png
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+docker image inspect homelab/browser:playwright-1.64.1 >/dev/null 2>&1 || docker build -q -t homelab/browser:playwright-1.64.1 "$here" >/dev/null
+exec docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/out" -w /out \
+  homelab/browser:playwright-1.64.1 python3 /opt/browse.py "$@"
