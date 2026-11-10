@@ -11,6 +11,7 @@ services:
     restart: unless-stopped
     network_mode: none
     cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]   # write into the textfile folder even where another reader owns it (australia: nut, for UPS data)
     read_only: true
     security_opt: ["no-new-privileges:true"]
     volumes:
