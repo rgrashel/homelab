@@ -4,7 +4,7 @@
 # server's global policy. Exits non-zero if any path failed, so systemd and monitoring see it.
 set -u
 if ! kopia repository status >/dev/null 2>&1; then
-  kopia repository connect server --url=https://backup.lab.shirelto.com \
+  kopia repository connect server --url=https://backup.lab.shirelto.com:443 \
     --override-username=root --override-hostname="$HOMELAB_HOST" >/dev/null || exit 1
 fi
 rc=0
