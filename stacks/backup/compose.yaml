@@ -30,7 +30,6 @@ services:
     restart: unless-stopped
     network_mode: service:tailscale
     depends_on: [tailscale]
-    hostname: backup
     entrypoint: ["/bin/sh", "/start.sh"]
     env_file: [secrets/kopia.env]   # KOPIA_PASSWORD (repository), UI_PASSWORD, CONTROL_PASSWORD, B2_KEY_ID, B2_KEY (render-secrets.sh)
     environment:
