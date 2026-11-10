@@ -20,11 +20,16 @@ services:
       TS_USERSPACE: "false"
       TS_ACCEPT_DNS: "false"
       TS_AUTH_ONCE: "true"
+      # Fixed WireGuard port, published on tasmania (below), so peers behind NAT (the dev VM) get a direct path
+      # instead of a Tailscale relay (measured 2026-11-10: australia-dev -> lab via relay "dfw", ~1 MB/s).
+      TS_TAILSCALED_EXTRA_ARGS: --port=41642
     volumes:
       - tailscale-state:/var/lib/tailscale
     devices: ["/dev/net/tun:/dev/net/tun"]
     cap_add: [NET_ADMIN, NET_RAW]
     networks: [default, proxy]
+    ports:
+      - "41642:41642/udp"
     mem_limit: 256m
 
   caddy:
