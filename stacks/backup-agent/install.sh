@@ -11,6 +11,9 @@ IMG=kopia/kopia@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc5
 sudo install -d -m 700 /etc/homelab-backup /var/lib/homelab-backup /var/lib/homelab-backup/config /var/lib/homelab-backup/cache
 sudo install -d -m 755 /usr/local/lib/homelab-backup /usr/local/lib/homelab-backup/prepare.d
 sudo install -m 755 agent.sh /usr/local/lib/homelab-backup/agent.sh
+# This machine's pre-backup steps (prepare/<host>/*), and nothing left over from earlier ones.
+sudo find /usr/local/lib/homelab-backup/prepare.d -mindepth 1 -delete
+if [ -d "prepare/$HOMELAB_HOST" ]; then for f in "prepare/$HOMELAB_HOST"/*; do sudo install -m 755 "$f" /usr/local/lib/homelab-backup/prepare.d/; done; fi
 { cat .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo install -m 600 /dev/stdin /etc/homelab-backup/agent.env
 sudo install -m 600 secrets/client.env /etc/homelab-backup/client.env; rm -rf secrets
 sudo tee /etc/systemd/system/homelab-backup.service >/dev/null <<UNIT
@@ -21,7 +24,7 @@ After=network-online.target docker.service
 
 [Service]
 Type=oneshot
-ExecStartPre=/bin/sh -c 'for s in /usr/local/lib/homelab-backup/prepare.d/*; do [ -x "\$s" ] && "\$s"; done; true'
+ExecStartPre=/bin/sh -c 'for s in /usr/local/lib/homelab-backup/prepare.d/*; do [ -x "\$s" ] || continue; "\$s" || exit 1; done'
 ExecStart=/usr/bin/docker run --rm --name homelab-backup --network host --hostname $HOMELAB_HOST \\
   --env-file /etc/homelab-backup/agent.env --env-file /etc/homelab-backup/client.env \\
   -v /var/lib/homelab-backup/config:/app/config -v /var/lib/homelab-backup/cache:/app/cache \\
