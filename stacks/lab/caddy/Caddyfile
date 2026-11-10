@@ -35,6 +35,24 @@
 	handle @search {
 		reverse_proxy 100.117.103.64:8080   # searxng node
 	}
+	# The two chat harnesses: through each machine's own tailscale serve on :9443 (TLS to its ts.net name). Same site as
+	# the landing page, so the harness's SameSite=Strict login cookie is sent when you follow a link (2026-11-10).
+	@deepseek host deepseek.lab.shirelto.com
+	handle @deepseek {
+		reverse_proxy https://100.86.22.100:9443 {   # australia-dev: DeepSeek harness
+			transport http {
+				tls_server_name australia-dev.tail6fa71e.ts.net
+			}
+		}
+	}
+	@greenland host greenland.lab.shirelto.com
+	handle @greenland {
+		reverse_proxy https://100.105.211.44:9443 {   # greenland: greenland-lead's harness
+			transport http {
+				tls_server_name greenland.tail6fa71e.ts.net
+			}
+		}
+	}
 	handle {
 		respond "unknown lab name" 404
 	}
