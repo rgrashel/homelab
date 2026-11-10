@@ -259,7 +259,9 @@ async function inbound(data) {
   const toAll = fromRick && (/(^|[^\w@])@(all|channel|here)\b/.test(p.message || '') || (!isDm && !p.root_id && !mentioned &&
     ![LEAD, ...PEERS.values()].some(n => new RegExp(`@${n}\\b`).test(p.message || ''))))
   // Rick's un-mentioned reply in a thread this lead is part of is for this lead (Rick, 2026-11-10: "Hello????").
-  const inThread = fromRick && !isDm && !mentioned && !toAll && !!p.root_id && await inMyThread(p.root_id)
+  // ...unless he names other leads and not this one: then it is for them (Rick, 2026-11-10, "@ground-control-lead What does 1926 do?").
+  const namesOthers = [...PEERS.values()].some(n => new RegExp(`@${n}\\b`).test(p.message || ''))
+  const inThread = fromRick && !isDm && !mentioned && !toAll && !namesOthers && !!p.root_id && await inMyThread(p.root_id)
   if (!isDm && !mentioned && !toAll && !inThread) {                     // not aimed at us: one log line, never silent
     log(`drop ${fromRick ? 'rick' : 'peer'} post=${p.id} root=${p.root_id || '-'} lead=${LEAD} reason=not-addressed`)
     return
