@@ -46,6 +46,8 @@ apply_local() {
     done
     rm -rf "$t"
   fi
+  # Stacks that build their own image (lab, dsh): rebuild so a Dockerfile change is applied like any other change.
+  if grep -q "^    build:" "$dir/compose.yaml"; then HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" build --quiet; fi
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans
   if [ "$stack" = monitoring ]; then
     # Grafana reads provisioning only at start: restart it when those files changed since the last apply.
