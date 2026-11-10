@@ -35,16 +35,8 @@
 	handle @search {
 		reverse_proxy 100.117.103.64:8080   # searxng node
 	}
-	# Chat harnesses. Same site as the landing page, so their SameSite=Strict login cookie is sent when you follow a
-	# link. deepseek = the old australia-dev harness (to be removed); dsh = the home lab harness on tasmania.
-	@deepseek host deepseek.lab.shirelto.com
-	handle @deepseek {
-		reverse_proxy https://100.86.22.100:9443 {   # australia-dev: DeepSeek harness
-			transport http {
-				tls_server_name australia-dev.tail6fa71e.ts.net
-			}
-		}
-	}
+	# The chat harness (dsh on tasmania). Same site as the landing page, so its SameSite=Strict login cookie is sent
+	# when you follow a link from there.
 	@dsh host dsh.lab.shirelto.com
 	handle @dsh {
 		reverse_proxy 100.119.194.99:3081   # dsh node: the chat harness's token redirector in front of dsh
