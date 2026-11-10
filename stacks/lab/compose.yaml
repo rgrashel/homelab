@@ -23,6 +23,10 @@ services:
       # Fixed WireGuard port, published on tasmania (below), so peers behind NAT (the dev VM) get a direct path
       # instead of a Tailscale relay (measured 2026-11-10: australia-dev -> lab via relay "dfw", ~1 MB/s).
       TS_TAILSCALED_EXTRA_ARGS: --port=41642
+      # ...and advertise tasmania's LAN address for it: Tailscale in a container only sees its public and Docker
+      # addresses, and the home router does not loop public traffic back in. (Tailscale debug setting; assumes
+      # tasmania keeps 192.168.4.28 on enp44s0.)
+      TS_DEBUG_PRETENDPOINT: 192.168.4.28:41642
     volumes:
       - tailscale-state:/var/lib/tailscale
     devices: ["/dev/net/tun:/dev/net/tun"]
