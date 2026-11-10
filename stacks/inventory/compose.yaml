@@ -1,6 +1,6 @@
-# Hardware inventory for the Systems dashboard: every hour, reads the CPU (lscpu) and the memory modules and slots
-# (dmidecode, from the firmware's DMI tables) and writes them as Prometheus text for node-exporter's textfile collector.
-# Read-only access to the DMI tables; writes one file. Apply with ../../apply.sh inventory.
+# Hardware inventory for the Systems dashboard: every hour, reads the CPU (lscpu) and the memory modules (the kernel's
+# EDAC driver: slot, size, type, ECC) and writes them as Prometheus text for node-exporter's textfile collector.
+# No privileges, no network, read-only; writes one file. Apply with ../../apply.sh inventory.
 name: inventory
 
 services:

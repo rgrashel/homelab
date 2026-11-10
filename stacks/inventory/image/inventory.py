@@ -1,4 +1,5 @@
 """Write hardware facts as Prometheus text for node-exporter's textfile collector (/textfile/inventory.prom).
+CPU from lscpu; memory modules from the kernel's EDAC driver.
   homelab_cpu_info{model,vendor,sockets,cores_per_socket,threads_per_core,threads,max_mhz} 1
   homelab_memory_array_info{max_capacity,slots,ecc} 1           (dmidecode type 16)
   homelab_memory_module_info{locator,bank,size,type,speed,configured_speed,manufacturer,part,rank,form_factor} 1
@@ -34,21 +35,19 @@ def run():
     lines.append(line("homelab_cpu_info", {"model": cpu.get("Model name", ""), "vendor": cpu.get("Vendor ID", ""),
         "sockets": cpu.get("Socket(s)", ""), "cores_per_socket": cpu.get("Core(s) per socket", ""),
         "threads_per_core": cpu.get("Thread(s) per core", ""), "threads": cpu.get("CPU(s)", ""), "max_mhz": cpu.get("CPU max MHz", "")}))
-    blocks = dmi("16,17")
-    for a in [b for b in blocks if b["_kind"] == "array" and b.get("Use") == "System Memory"]:
-        lines.append(line("homelab_memory_array_info", {"max_capacity": a.get("Maximum Capacity", ""),
-            "slots": a.get("Number Of Devices", ""), "ecc": a.get("Error Correction Type", "")}))
+    # Memory modules from the kernel's EDAC driver (no special access; ECC platforms only): slot, size, type, ECC mode.
+    # Speed, maker and part number would need the firmware's DMI tables (dmidecode), which this container cannot read.
+    import glob
     populated = 0
-    for d in [b for b in blocks if b["_kind"] == "device"]:
-        n = size_bytes(d.get("Size"))
-        if not n: continue
+    for d in sorted(glob.glob("/sys/devices/system/edac/mc/mc*/rank*") + glob.glob("/sys/devices/system/edac/mc/mc*/dimm*")):
+        rd = lambda f: (open(os.path.join(d, f)).read().strip() if os.path.exists(os.path.join(d, f)) else "")
+        mb = int(rd("size") or 0)
+        if not mb: continue
         populated += 1
-        loc = d.get("Locator", "")
-        lines.append(line("homelab_memory_module_info", {"locator": loc, "bank": d.get("Bank Locator", ""), "size": d.get("Size", ""),
-            "type": d.get("Type", ""), "speed": d.get("Speed", ""), "configured_speed": d.get("Configured Memory Speed", ""),
-            "manufacturer": d.get("Manufacturer", ""), "part": d.get("Part Number", ""), "rank": d.get("Rank", ""),
-            "form_factor": d.get("Form Factor", "")}))
-        lines.append(line("homelab_memory_module_size_bytes", {"locator": loc}, n))
+        ch = re.search(r"channel\s*(\d+)", rd("dimm_location")); loc = f"channel {ch.group(1)}" if ch else rd("dimm_location")
+        lines.append(line("homelab_memory_module_info", {"locator": loc, "size": f"{mb // 1024} GB", "type": rd("dimm_mem_type"),
+            "ecc": rd("dimm_edac_mode"), "controller": os.path.basename(os.path.dirname(d))}))
+        lines.append(line("homelab_memory_module_size_bytes", {"locator": loc}, mb << 20))
     lines.append(line("homelab_memory_slots_populated", {}, populated))
     lines.append(line("homelab_inventory_last_run_timestamp_seconds", {}, int(time.time())))
     tmp = "/textfile/.inventory.prom.tmp"
