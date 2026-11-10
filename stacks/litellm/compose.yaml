@@ -64,6 +64,11 @@ services:
       LITELLM_TELEMETRY: "False"
     volumes:
       - ./config:/app/config:ro
+      # PATCH (Rick 2026-11-10): LiteLLM v1.109.0-rc.1 drops Responses `text` (json_schema output format) on the
+      # chatgpt/ provider, so Codex reviews ignore --output-schema (shirelto #651). The file is rc.1's own plus the two
+      # keys upstream added in BerriAI/litellm d1cde1002. REMOVE this mount when moving to v1.110 stable (the image
+      # then has the fix; a stale copy would undo other upstream changes to this file).
+      - ./patches/chatgpt_responses_transformation.py:/app/.venv/lib/python3.13/site-packages/litellm/llms/chatgpt/responses/transformation.py:ro
     security_opt: ["no-new-privileges:true"]
     mem_limit: 2g
 
