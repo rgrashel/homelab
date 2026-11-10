@@ -49,7 +49,7 @@
 	handle @backup {
 		# backup node: Kopia UI (login rick) and the repository server the machines' backup agents use (gRPC).
 		# Kopia needs TLS end to end; its certificate (stacks/backup/tls, name "backup") is the only one trusted here.
-		reverse_proxy https://100.126.212.115:51515 {
+		reverse_proxy https://backup:51515 {   # over the local lab-proxy network, not the tailnet
 			transport http {
 				tls_server_name backup
 				tls_trust_pool file /etc/kopia-cert.pem

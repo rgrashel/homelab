@@ -22,6 +22,9 @@ services:
       - tailscale-state:/var/lib/tailscale
     devices: ["/dev/net/tun:/dev/net/tun"]
     cap_add: [NET_ADMIN, NET_RAW]
+    networks:
+      default: {}
+      lab-proxy: {aliases: [backup]}   # Caddy reaches Kopia here, locally (not over the tailnet relay)
     mem_limit: 256m
 
   kopia:
@@ -43,6 +46,11 @@ services:
       - ./start.sh:/start.sh:ro
       - ./tls:/app/tls        # certificate made by start.sh; the lab stack's Caddy reads tls/cert.pem (not in git)
     mem_limit: 4g
+
+networks:
+  default: {}
+  lab-proxy:
+    external: true   # created by the lab stack
 
 volumes:
   tailscale-state: {}

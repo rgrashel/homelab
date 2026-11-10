@@ -24,6 +24,7 @@ services:
       - tailscale-state:/var/lib/tailscale
     devices: ["/dev/net/tun:/dev/net/tun"]
     cap_add: [NET_ADMIN, NET_RAW]
+    networks: [default, proxy]
     mem_limit: 256m
 
   caddy:
@@ -52,6 +53,14 @@ services:
     volumes:
       - ./dnsmasq:/etc/lab-dns:ro
     mem_limit: 64m
+
+# "lab-proxy": a local Docker network Caddy shares with stacks on tasmania that move a lot of data through it
+# (backup). Traffic between two Tailscale sidecars on the same machine otherwise goes through a Tailscale relay
+# (measured 2026-11-10: lab -> backup via relay "dfw", ~1 MB/s).
+networks:
+  default: {}
+  proxy:
+    name: lab-proxy
 
 volumes:
   tailscale-state: {}
