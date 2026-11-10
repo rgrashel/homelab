@@ -3,9 +3,11 @@
 //
 // Claude Code starts this as an MCP server over stdio (see install.sh / bin/lead-session). It logs in to Mattermost
 // as ONE bot (= one lead) and:
-//   in  : Rick's DMs to the bot and his @mentions of the bot; and @mentions of the bot by the other lead bots
-//         (kind="peer": information from another lead, rate-limited). Pushed into the session as channel events.
-//   out : a `reply` tool that posts as this bot.
+//   in  : Rick's DMs to the bot, his @mentions of the bot, his @all/@channel/@here, and his replies (no @mention
+//         needed) in threads this bot has posted in or was addressed in; and @mentions of the bot by the other lead
+//         bots (kind="peer": information from another lead, rate-limited). Pushed into the session as channel events.
+//   out : a `reply` tool that posts as this bot, optionally with file attachments; a `fetch_file` tool that saves an
+//         attachment from Rick into the exchange directory so the session can read it.
 //   perm: permission prompts are posted where Rick last wrote; "yes <id>" / "no <id>" from Rick answers them.
 //
 // No third-party packages: Node 22 built-ins only (fetch, WebSocket). The MCP stdio protocol is spoken directly.
@@ -17,6 +19,8 @@
 //   MM_ALLOWED_USERS usernames whose messages reach the session                               default rgrashel
 //   MM_PEERS         usernames of the other lead bots           default lab-lead,ground-control-lead,shirelto-lead
 //   LEAD_LOG         log file (never message bodies or tokens)   default ~/.local/state/lead-channel/<lead>.log
+//   LEAD_FILES_DIR   file exchange directory, mounted at the SAME path as on the host so paths mean the same to the
+//                    session and the bridge                     default ~/.local/share/lead-channel/files/<lead>
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -31,6 +35,11 @@ const ALLOWED_NAMES = (process.env.MM_ALLOWED_USERS || 'rgrashel').split(',').ma
 const PEER_NAMES = (process.env.MM_PEERS || 'lab-lead,ground-control-lead,shirelto-lead').split(',').map(s => s.trim()).filter(s => s && s !== LEAD)
 const LOG = process.env.LEAD_LOG || path.join(os.homedir(), '.local/state/lead-channel', `${LEAD}.log`)
 fs.mkdirSync(path.dirname(LOG), { recursive: true })
+const FILES = process.env.LEAD_FILES_DIR || path.join(os.homedir(), '.local/share/lead-channel/files', LEAD)
+fs.mkdirSync(path.join(FILES, 'in'), { recursive: true }); fs.mkdirSync(path.join(FILES, 'out'), { recursive: true })
+for (const d of ['in', 'out']) for (const n of fs.readdirSync(path.join(FILES, d))) {     // keep a week
+  const q = path.join(FILES, d, n); try { if (Date.now() - fs.statSync(q).mtimeMs > 7 * 86400e3) fs.rmSync(q, { recursive: true }) } catch {}
+}
 const log = (...a) => fs.appendFileSync(LOG, `${new Date().toISOString()} ${a.join(' ')}\n`)
 
 // ---------------------------------------------------------------- Mattermost REST ---------------------
@@ -56,12 +65,44 @@ const react = (post_id, emoji_name, remove = false) =>
   (remove ? api('DELETE', `/users/${BOT}/posts/${post_id}/reactions/${emoji_name}`)
           : api('POST', '/reactions', { user_id: BOT, post_id, emoji_name })).catch(() => {})
 
-async function post(channel_id, message, root_id) {
+async function post(channel_id, message, root_id, file_ids = []) {
   let last
   for (let i = 0; i < message.length || i === 0; i += 15000) {
-    last = await api('POST', '/posts', { channel_id, message: message.slice(i, i + 15000), root_id: root_id || '' })
+    const last_chunk = i + 15000 >= message.length
+    last = await api('POST', '/posts', { channel_id, message: message.slice(i, i + 15000), root_id: root_id || '',
+                                         file_ids: last_chunk ? file_ids : [] })
   }
   return last
+}
+// Upload attachments: each item is { path } (a file under FILES) or { name, content } (text written by the session).
+async function upload(channel_id, files) {
+  const ids = []
+  for (const f of files.slice(0, 10)) {                                  // Mattermost allows 10 files per post
+    let name, data
+    if (f.path) {
+      const real = fs.realpathSync(f.path)
+      if (!real.startsWith(fs.realpathSync(FILES) + path.sep)) throw new Error(`attach path must be under ${FILES} (copy the file there first)`)
+      name = f.name || path.basename(real); data = fs.readFileSync(real)
+    } else if (f.name && typeof f.content === 'string') {
+      name = path.basename(f.name); data = Buffer.from(f.content, 'utf8')
+    } else throw new Error('each file needs {path} or {name, content}')
+    const form = new FormData()
+    form.append('channel_id', channel_id)
+    form.append('files', new Blob([data]), name)
+    const r = await fetch(`${URL_}/api/v4/files`, { method: 'POST', headers: { Authorization: `Bearer ${TOKEN}` }, body: form })
+    if (!r.ok) throw new Error(`upload ${name} -> ${r.status}`)
+    ids.push((await r.json()).file_infos[0].id)
+  }
+  return ids
+}
+async function fetchFile(file_id) {
+  if (!/^[a-z0-9]{26}$/.test(file_id || '')) throw new Error('bad file_id')
+  const info = await api('GET', `/files/${file_id}/info`)
+  const r = await fetch(`${URL_}/api/v4/files/${file_id}`, { headers: { Authorization: `Bearer ${TOKEN}` } })
+  if (!r.ok) throw new Error(`download -> ${r.status}`)
+  const dest = path.join(FILES, 'in', `${file_id}-${path.basename(info.name).replace(/[^\w.+-]/g, '_')}`)
+  fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()), { mode: 0o600 })
+  return { dest, info }
 }
 let rickDm = null
 async function dmRick() {
@@ -73,7 +114,10 @@ async function dmRick() {
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Mattermost (https://chat.lab.shirelto.com, team islands) ` +
   `through this channel. Events arrive as <channel source="mattermost" channel_id="…" channel="name" post_id="…" ` +
-  `root_id="…" user="username" kind="dm|mention|all|peer">text</channel> (kind="all": Rick wrote @all/@channel/@here to every lead in the channel). Answer with the mattermost reply tool: pass ` +
+  `root_id="…" user="username" kind="dm|mention|all|thread|peer">text</channel> (kind="all": Rick wrote @all/@channel/@here to every lead in the channel; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it). ` +
+  `Start every reply to Rick with @${ALLOWED_NAMES[0]} so he is notified. Attachments: Rick's files are listed as ` +
+  `[attached files: …]; read one with the fetch_file tool. To send a file (instead of pasting a long block), pass ` +
+  `reply's files: [{name, content}] for text you write, or [{path}] for a file copied into ${FILES}/out. Answer with the mattermost reply tool: pass ` +
   `channel_id, and root_id = the event's root_id if it has one, otherwise its post_id, so the answer threads under ` +
   `the message (omit root_id only for a top-level DM). Mattermost renders Markdown. Keep replies short; it is a chat. ` +
   `To address another lead in #leads, @mention it (@lab-lead, @ground-control-lead, @shirelto-lead). ` +
@@ -96,9 +140,15 @@ const TOOLS = [{
       channel_id: { type: 'string', description: 'Mattermost channel id from the event' },
       text: { type: 'string', description: 'Message (Markdown)' },
       root_id: { type: 'string', description: 'Post id of the thread root to reply in. Omit for a top-level message.' },
+      files: { type: 'array', maxItems: 10, description: `Attachments (max 10, 100 MB each): {name, content} for text you write (e.g. a report.md), or {path} for an existing file copied into ${FILES}/out first.`,
+               items: { type: 'object', properties: { name: { type: 'string' }, content: { type: 'string' }, path: { type: 'string' } } } },
     },
     required: ['channel_id', 'text'],
   },
+}, {
+  name: 'fetch_file',
+  description: `Download an attachment from a Mattermost message (file id from "[attached files: …]") into ${FILES}/in and return its local path; then read it with your Read tool.`,
+  inputSchema: { type: 'object', properties: { file_id: { type: 'string' } }, required: ['file_id'] },
 }]
 
 let lastPlace = null           // { channel_id, root_id } where Rick last wrote
@@ -118,15 +168,27 @@ async function handle(msg) {
   if (method === 'notifications/initialized') { ready = true; while (queued.length) send(queued.shift()); return }
   if (method === 'ping') return send({ id, result: {} })
   if (method === 'tools/list') return send({ id, result: { tools: TOOLS } })
+  if (method === 'tools/call' && params?.name === 'fetch_file') {
+    try {
+      const { dest, info } = await fetchFile(params.arguments?.file_id)
+      log(`fetch_file ${params.arguments.file_id} bytes=${info.size}`)
+      return send({ id, result: { content: [{ type: 'text', text: `saved ${info.name} (${info.size} bytes, ${info.mime_type}) to ${dest}` }] } })
+    } catch (e) {
+      log(`fetch_file FAILED: ${e.message}`)
+      return send({ id, result: { isError: true, content: [{ type: 'text', text: `fetch_file error: ${e.message}` }] } })
+    }
+  }
   if (method === 'tools/call') {
-    const { channel_id, text, root_id } = params?.arguments || {}
+    const { channel_id, text, root_id, files = [] } = params?.arguments || {}
     if (params?.name !== 'reply' || !channel_id || !text) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'reply needs channel_id and text' }] } })
     try {
-      const r = await post(channel_id, text, root_id)
+      const file_ids = files.length ? await upload(channel_id, files) : []
+      const r = await post(channel_id, text, root_id, file_ids)
+      if (root_id) myThreads.add(root_id)
       const key = `${channel_id}:${root_id || ''}`
       const p = inflight.get(key)
       if (p) { inflight.delete(key); react(p, 'eyes', true); react(p, 'white_check_mark') }
-      log(`reply ${channel_id} root=${root_id || '-'} chars=${text.length} post=${r?.id}`)
+      log(`reply ${channel_id} root=${root_id || '-'} chars=${text.length} files=${file_ids.length} post=${r?.id}`)
       return send({ id, result: { content: [{ type: 'text', text: `sent (post ${r?.id})` }] } })
     } catch (e) {
       log(`reply FAILED ${channel_id}: ${e.message}`)
@@ -166,6 +228,20 @@ const seen = new Set()
 const peerTimes = []          // timestamps of peer events in the last hour
 const PEER_LIMIT = 20
 const chanName = new Map()
+const myThreads = new Set()   // thread roots this bot posted in or was addressed in
+const notMine = new Set()     // thread roots checked and found not ours (re-checked once we join them)
+// Is root_id a thread this lead is part of? Memory first; after a restart, ask the server once per thread.
+async function inMyThread(root_id) {
+  if (myThreads.has(root_id)) return true
+  if (notMine.has(root_id)) return false
+  try {
+    const t = await api('GET', `/posts/${root_id}/thread?perPage=200`)
+    const mine = Object.values(t.posts || {}).some(q => q.user_id === BOT || new RegExp(`@${LEAD}\\b`).test(q.message || '') ||
+                                                    (ALLOWED.has(q.user_id) && /(^|[^\w@])@(all|channel|here)\b/.test(q.message || '')))
+    ;(mine ? myThreads : notMine).add(root_id)
+    return mine
+  } catch { return false }
+}
 
 async function inbound(data) {
   const p = JSON.parse(data.post)
@@ -178,8 +254,11 @@ async function inbound(data) {
   const mentioned = (() => { try { return JSON.parse(data.mentions || '[]').includes(BOT) } catch { return false } })()
   // Rick's @all / @channel / @here reach every lead in the channel (only Rick's: a lead's @all must not fan out).
   const toAll = fromRick && /(^|[^\w@])@(all|channel|here)\b/.test(p.message || '')
-  if (!isDm && !mentioned && !toAll) return                              // channel chatter not aimed at us
-  const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : 'all')) : 'peer'
+  // Rick's un-mentioned reply in a thread this lead is part of is for this lead (Rick, 2026-11-10: "Hello????").
+  const inThread = fromRick && !isDm && !mentioned && !toAll && !!p.root_id && await inMyThread(p.root_id)
+  if (!isDm && !mentioned && !toAll && !inThread) return                // channel chatter not aimed at us
+  const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : (toAll ? 'all' : 'thread'))) : 'peer'
+  if (!isDm) { const root = p.root_id || p.id; myThreads.add(root); notMine.delete(root) }
   if (kind === 'peer') {
     const now = Date.now(); while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
     if (peerTimes.length >= PEER_LIMIT) { log(`peer limit: dropped ${p.id} from ${PEERS.get(p.user_id)}`); return }
@@ -197,7 +276,11 @@ async function inbound(data) {
       return
     }
   }
-  if (p.file_ids?.length) text += `\n[attached files: ${p.file_ids.join(', ')} — fetch with GET ${URL_}/api/v4/files/<id> if needed]`
+  if (p.file_ids?.length) {
+    const infos = p.metadata?.files || []
+    const desc = p.file_ids.map(id => { const i = infos.find(x => x.id === id); return i ? `${id} (${i.name}, ${i.size} bytes)` : id })
+    text += `\n[attached files: ${desc.join(', ')} — read with the fetch_file tool]`
+  }
   if (!text) return
   if (!chanName.has(p.channel_id)) chanName.set(p.channel_id, isDm ? 'dm' : (await api('GET', `/channels/${p.channel_id}`).catch(() => ({}))).name || '?')
   const meta = { channel_id: p.channel_id, channel: chanName.get(p.channel_id), post_id: p.id, user: fromRick ? ALLOWED.get(p.user_id) : PEERS.get(p.user_id), kind }
