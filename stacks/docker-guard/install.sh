@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON the target (apply.sh). Two guards against containers coming back from a reboot without their network:
 #  1. dockerd starts after tailscaled, so ports bound to the Tailscale IP have a chance to exist (wait for the IP).
-#  2. docker-guard.timer checks 2 min after boot and every 5 min, and restarts any such container (guard.sh).
+#  2. docker-guard.timer checks 2 min after boot and every 5 min, and recreates any such compose container (guard.sh).
 set -euo pipefail
 cd "$(dirname "$0")"
 sudo install -D -m 755 guard.sh /usr/local/lib/docker-guard/guard.sh
@@ -12,7 +12,7 @@ sudo tee /etc/systemd/system/docker.service.d/10-after-tailscale.conf >/dev/null
 Wants=tailscaled.service
 After=tailscaled.service
 [Service]
-ExecStartPre=/bin/sh -c 'for i in $$(seq 1 30); do ip -4 addr show tailscale0 2>/dev/null | grep -q "inet 100\." && exit 0; sleep 1; done; echo "tailscale0 has no IP after 30 s; starting docker anyway"'
+ExecStartPre=/bin/sh -c 'for i in $$(seq 1 30); do ip -4 addr show tailscale0 2>/dev/null | grep -q "inet 100[.]" && exit 0; sleep 1; done; echo "tailscale0 has no IP after 30 s; starting docker anyway"'
 U
 sudo tee /etc/systemd/system/docker-guard.service >/dev/null <<'U'
 [Unit]
