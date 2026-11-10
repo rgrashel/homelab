@@ -1,0 +1,16 @@
+# Hardware inventory for the Systems dashboard: every hour, reads the CPU (lscpu) and the memory modules and slots
+# (dmidecode, from the firmware's DMI tables) and writes them as Prometheus text for node-exporter's textfile collector.
+# Read-only access to the DMI tables; writes one file. Apply with ../../apply.sh inventory.
+name: inventory
+
+services:
+  inventory:
+    container_name: inventory
+    build: ./image
+    image: homelab/inventory:alpine-3.24.3
+    restart: unless-stopped
+    network_mode: none
+    volumes:
+      - /sys/firmware/dmi/tables:/sys/firmware/dmi/tables:ro
+      - /var/lib/node_exporter/textfile:/textfile
+    mem_limit: 64m

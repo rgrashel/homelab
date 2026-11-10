@@ -1,0 +1,36 @@
+# Metric exporters on the GPU servers (australia, greenland), scraped by the monitoring stack over Tailscale.
+# Moved into the homelab repo 2026-11-10 from each machine's hand-made ~/monitoring. Apply with ../../apply.sh exporters.
+# TAILNET_IP comes from env/<host>.env (apply.sh copies it in as .env): both exporters listen only there.
+# node-exporter also reads text files in /var/lib/node_exporter/textfile (BMC and UPS readings, and the inventory
+# stack's hardware facts) and reports the CPU model (--collector.cpu.info).
+name: exporters
+
+services:
+  node-exporter:
+    container_name: node-exporter
+    image: prom/node-exporter@sha256:1b4e4438faca4dd7e001dd445d161a4a2091b0fededa84093b3a8dfeae1f1be0   # 1.12.1
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+      - --web.listen-address=${TAILNET_IP:?set by env/<host>.env}:9100
+      - --collector.textfile.directory=/host/var/lib/node_exporter/textfile
+      - --collector.cpu.info
+    volumes:
+      - /:/host:ro,rslave
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
+  dcgm-exporter:
+    container_name: dcgm-exporter
+    image: nvcr.io/nvidia/k8s/dcgm-exporter@sha256:17e9d49093f2d86d90260eec3c07b18b3f78fc5eadef3c8ab26a24fa5a9c1b2c   # 4.5.2-4.8.1-ubuntu22.04
+    restart: unless-stopped
+    gpus: all
+    cap_add: [SYS_ADMIN]
+    environment:
+      DCGM_EXPORTER_INTERVAL: "5000"   # ms between GPU readings (default 30000) for real-time panels
+    ports:
+      - "${TAILNET_IP}:9400:9400"
+    mem_limit: 512m

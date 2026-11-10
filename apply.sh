@@ -38,6 +38,7 @@ apply_local() {
   # Secrets: each stack's render-secrets.sh decrypts its sops file (age key in ~/.config/sops/age/keys.txt)
   # into the stack's secrets/ folder (git-ignored, mode 600).
   if [ -x "$dir/render-secrets.sh" ]; then "$dir/render-secrets.sh"; fi
+  if [ -f "$dir/env/$self.env" ]; then cp "$dir/env/$self.env" "$dir/.env"; fi
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" config -q
   if [ "$stack" = monitoring ]; then
     docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
@@ -73,8 +74,11 @@ apply_local() {
 apply_remote() {
   local h=$1
   $SSH "$h" "mkdir -p .homelab/stacks/$stack"
-  rsync -a --delete -e "$SSH" --exclude ".grafana-applied" "$dir/" "$h:.homelab/stacks/$stack/"
-  $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && HOMELAB_HOST=$h docker compose up -d --remove-orphans"
+  rsync -a --delete -e "$SSH" --exclude ".grafana-applied" --exclude ".config-applied" "$dir/" "$h:.homelab/stacks/$stack/"
+  # Per-machine settings: env/<host>.env becomes the stack's .env on that machine (compose reads it for ${VARS}).
+  if [ -f "$dir/env/$h.env" ]; then $SSH "$h" "cp .homelab/stacks/$stack/env/$h.env .homelab/stacks/$stack/.env"; fi
+  local build=""; if grep -q "^    build:" "$dir/compose.yaml"; then build="HOMELAB_HOST=$h docker compose build --quiet && "; fi
+  $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && ${build}HOMELAB_HOST=$h docker compose up -d --remove-orphans"
   reload_config "$h"
 }
 

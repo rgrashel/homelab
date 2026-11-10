@@ -103,6 +103,8 @@ services:
     command:
       - --path.rootfs=/host
       - --web.listen-address=172.17.0.1:9100
+      - --collector.textfile.directory=/host/var/lib/node_exporter/textfile   # inventory stack's hardware facts
+      - --collector.cpu.info
     volumes:
       - /:/host:ro,rslave
     cap_drop: [ALL]

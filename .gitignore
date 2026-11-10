@@ -2,3 +2,4 @@ secrets/
 *.bak*
 .grafana-applied
 .config-applied
+.env
