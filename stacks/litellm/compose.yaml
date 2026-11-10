@@ -4,7 +4,7 @@
 # https://litellm.tail6fa71e.ts.net/  (tailnet only): /v1/... for clients, /ui for the admin page. Local: 127.0.0.1:4000.
 # Models come from config/config.yaml (git is the source; not editable from the UI). Keys, users and spend live in
 # PostgreSQL (private network only). Secrets from secrets.sops.yaml via render-secrets.sh.
-# Image: ghcr.io/berriai/litellm-database v1.106.7, cosign-verified 2026-11-09 against the release key (commit e82a3c6).
+# Image: ghcr.io/berriai/litellm-database, cosign-verified against the release key (commit e82a3c6); see the image line.
 name: litellm
 
 services:
@@ -47,7 +47,12 @@ services:
 
   litellm:
     container_name: litellm
-    image: ghcr.io/berriai/litellm-database@sha256:2168b8a1e74bab377e9ce451e5c1f5c8d17a8ddcee70e84e386a835e6a3bcea4   # v1.106.7
+    # v1.109.0-rc.1 (PRE-RELEASE, 2026-11-04), Rick 2026-11-10 (Do codex please): Codex on a ChatGPT subscription
+    # needs v1.109.0, which is not out as stable yet. Cosign-verified like v1.106.7. Tested before the switch in a
+    # throwaway container: thinking passthrough, Responses API, Codex edits on Qwen and on ChatGPT. Move to the stable
+    # v1.109.x when it ships. Rollback: v1.106.7 sha256:2168b8a1... plus the pre-upgrade pg_dump (the upgrade migrates
+    # the database), kept in ~/litellm-pre-upgrade/ and in the greenland backups.
+    image: ghcr.io/berriai/litellm-database@sha256:28648c6e6f9fb46da44fa194fc1c8dde96758832f1c6f789c5b8be17016bec40   # v1.109.0-rc.1
     restart: unless-stopped
     network_mode: service:tailscale
     depends_on: [tailscale, postgres]

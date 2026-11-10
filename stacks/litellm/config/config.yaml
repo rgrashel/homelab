@@ -31,6 +31,20 @@ model_list:
     litellm_params:
       model: "anthropic/*"
 
+  # ChatGPT / Codex through each user's own ChatGPT subscription (needs v1.109.0+): no OpenAI key here. Codex keeps its
+  # ChatGPT login (requires_openai_auth) and LiteLLM forwards it (docs.litellm.ai/docs/tutorials/openai_codex_byok).
+  # ChatGPT requests are logged at bash; use key limits to cap them.
+  - model_name: "gpt-*"
+    litellm_params:
+      model: "chatgpt/gpt-*"
+    model_info:
+      mode: responses
+  - model_name: "codex-*"
+    litellm_params:
+      model: "chatgpt/codex-*"
+    model_info:
+      mode: responses
+
 # Web search: POST /v1/search/searxng-search with {"query": ...}. SearXNG on its own tailnet node (searxng); by address
 # because this container has no MagicDNS.
 search_tools:
