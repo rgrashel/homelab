@@ -41,6 +41,10 @@
 	handle @dsh {
 		reverse_proxy 100.119.194.99:3081   # dsh node: the chat harness's token redirector in front of dsh
 	}
+	@hermes host hermes.lab.shirelto.com
+	handle @hermes {
+		reverse_proxy 100.86.198.79:9119   # hermes node: Hermes Agent dashboard and chat (its own username/password login)
+	}
 	handle {
 		respond "unknown lab name" 404
 	}
