@@ -318,13 +318,18 @@ def overview(out):
 def systems(out):
     """Static facts about every server, one table per topic, rows = servers (Home lab/systems.json)."""
     d = Dash()
-    def table(title, expr, cols, value=None, h=None, desc=None):
+    def table(title, expr, cols, value=None, h=None, desc=None, widths=None, decimals=None):
         # cols: [(field, header)]; value: (header, unit) to keep the query's value as a column, else it is dropped.
         names = ["instance"] + [c for c, _ in cols] + (["Value"] if value else [])
         rename = {"instance": "server", **{c: hd for c, hd in cols}}
         if value: rename["Value"] = value[0]
         t = targets(expr); t[0].update(instant=True, range=False, format="table")
         ov = [byname(value[0], unit=value[1])] if value and value[1] else []
+        hdr = {c: hd for c, hd in cols}
+        for f, w in (widths or {}).items():
+            ov.append({"matcher": {"id": "byName", "options": hdr.get(f, f)}, "properties": [{"id": "custom.width", "value": w}]})
+        for f, n in (decimals or {}).items():
+            ov.append({"matcher": {"id": "byName", "options": f}, "properties": [{"id": "decimals", "value": n}]})
         p = {"id": d.nid(), "type": "table", "title": title, "datasource": DS,
              "gridPos": {"x": 0, "y": d.y, "w": 24, "h": h or 5}, "targets": t,
              "fieldConfig": {"defaults": {"custom": {"align": "left"}, "noValue": "not reported"}, "overrides": ov},
@@ -335,10 +340,11 @@ def systems(out):
         if desc: p["description"] = desc
         d.panels.append(p); d.y += p["gridPos"]["h"]
     d.row("Machine")
-    table("Hardware", "node_dmi_info", [("system_vendor", "maker"), ("board_name", "board"), ("product_name", "product"),
+    table("Hardware", "node_dmi_info", [("system_vendor", "maker"), ("board_name", "board"),
                                         ("bios_version", "BIOS"), ("bios_date", "BIOS date")])
     table("CPU", "homelab_cpu_info", [("model", "model"), ("sockets", "sockets"), ("cores_per_socket", "cores"),
-                                      ("threads", "threads"), ("max_mhz", "max MHz")])
+                                      ("threads", "threads"), ("max_mhz", "max MHz")],
+          widths={"model": 420}, decimals={"max MHz": 0})
     d.row("Memory")
     table("Memory", "count by (instance, size, ranks, type, ecc) (homelab_memory_module_info)",
           [("size", "module size"), ("ranks", "ranks"), ("type", "type"), ("ecc", "ECC")], value=("modules", "none"),
@@ -346,10 +352,10 @@ def systems(out):
     table("Memory usable by the system", "node_memory_MemTotal_bytes", [], value=("usable", "bytes"),
           desc="What the kernel can use; the rest of the installed memory is reserved by firmware and devices.")
     table("Memory modules", "homelab_memory_module_info", [("controller", "controller"), ("locator", "slot"),
-          ("size", "size"), ("ranks", "ranks"), ("type", "type"), ("ecc", "ECC")], h=9)
+          ("size", "size"), ("ranks", "ranks"), ("type", "type"), ("ecc", "ECC")], h=16)
     d.row("GPUs")
     table("GPUs", "count by (instance, modelName, DCGM_FI_DRIVER_VERSION) (DCGM_FI_DEV_GPU_TEMP)",
-          [("modelName", "model"), ("DCGM_FI_DRIVER_VERSION", "driver")], value=("cards", "none"))
+          [("modelName", "model"), ("DCGM_FI_DRIVER_VERSION", "driver")], value=("cards", "none"), widths={"modelName": 480})
     table("GPU memory per card", "max by (instance, modelName) (DCGM_FI_DEV_FB_FREE + DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_RESERVED) * 2^20",
           [("modelName", "model")], value=("memory", "bytes"))
     d.row("Storage")
