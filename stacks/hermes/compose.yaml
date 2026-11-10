@@ -1,0 +1,46 @@
+# Hermes Agent (Nous Research), Rick's personal assistant: fresh install 2026-11-10. Web dashboard + chat at
+# https://hermes.lab.shirelto.com (tailnet only, username/password login), behind its own Tailscale node "hermes".
+# Models through LiteLLM with its own key (local DeepSeek / Qwen). Its commands run INSIDE this container only:
+# no Docker socket, no keys to other machines, no passwords in its settings. Messaging (Mattermost) not set up yet.
+# All its data (config.yaml, memories, skills, sessions) is in the hermes-data volume, backed up nightly.
+# Apply with ../../apply.sh hermes.
+name: hermes
+
+services:
+  tailscale:
+    container_name: hermes-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: hermes
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: hermes
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    mem_limit: 256m
+
+  hermes:
+    container_name: hermes
+    image: nousresearch/hermes-agent@sha256:adb7890916de63245523492be8f68f9d2095fecbec4e2a6dab7960381f0fc002   # v0.23.0
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    command: ["gateway", "run"]
+    env_file: [secrets/hermes.env]    # LITELLM key + dashboard login (render-secrets.sh)
+    environment:
+      HERMES_DASHBOARD: "1"
+      HERMES_DASHBOARD_HOST: 0.0.0.0
+      HERMES_DASHBOARD_PORT: "9119"
+      HERMES_DASHBOARD_PUBLIC_URL: https://hermes.lab.shirelto.com
+    volumes:
+      - hermes-data:/opt/data
+    mem_limit: 3g
+
+volumes:
+  tailscale-state: {}
+  hermes-data: {}
