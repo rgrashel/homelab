@@ -1,0 +1,51 @@
+# Kopia repository server for the home lab, behind its own Tailscale node "backup".
+#   UI:      https://backup.lab.shirelto.com   (Caddy -> this node :51515; user rick, password: ./show-login.sh)
+#   Clients: every machine's homelab-backup timer (stacks/backup-agent) connects as root@<host> through the same URL.
+#   Storage: ${REPO_DIR} (env/tasmania.env) on tasmania; mirrored nightly to Backblaze B2 bucket tasmania-backup
+#            by homelab-backup-offsite.timer (kopia repository sync-to b2).
+# Apply with ../../apply.sh backup  (never edit the running copy by hand).
+name: backup
+
+services:
+  tailscale:
+    container_name: backup-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: backup
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: backup
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    mem_limit: 256m
+
+  kopia:
+    container_name: backup-kopia
+    image: kopia/kopia@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e   # 0.23.1
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    hostname: backup
+    entrypoint: ["/bin/sh", "/start.sh"]
+    env_file: [secrets/kopia.env]   # KOPIA_PASSWORD (repository), UI_PASSWORD, CONTROL_PASSWORD, B2_KEY_ID, B2_KEY (render-secrets.sh)
+    environment:
+      TZ: UTC
+      USER: rick
+    volumes:
+      - ${REPO_DIR:?set in env/<host>.env}:/repository
+      - config:/app/config
+      - cache:/app/cache
+      - logs:/app/logs
+      - ./start.sh:/start.sh:ro
+    mem_limit: 4g
+
+volumes:
+  tailscale-state: {}
+  config: {}
+  cache: {}
+  logs: {}
