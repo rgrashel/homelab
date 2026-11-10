@@ -57,6 +57,7 @@ services:
       MM_SQLSETTINGS_DRIVERNAME: postgres
       MM_SERVICESETTINGS_SITEURL: https://chat.lab.shirelto.com   # lab name (2026-11-10); mattermost.tail6fa71e.ts.net still works
       MM_SERVICESETTINGS_ENABLELOCALMODE: "true"   # mmctl --local inside the container (admin tasks such as password resets); socket only, no network
+      MM_SERVICESETTINGS_ENABLEBOTACCOUNTCREATION: "true"   # bot accounts for the leads (stacks/lead-channel/make-bots.sh)
     volumes:
       - config:/mattermost/config
       - data:/mattermost/data
