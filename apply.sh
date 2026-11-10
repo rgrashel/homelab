@@ -66,6 +66,8 @@ apply_local() {
     for t in "$dir"/systemd/*.timer; do sudo systemctl enable --now "$(basename "$t")" >/dev/null 2>&1; done
   fi
   reload_config ""
+  # A stack's own settings that live inside its data (not in compose): its post-apply.sh, if any.
+  if [ -x "$dir/post-apply.sh" ]; then "$dir/post-apply.sh"; fi
 }
 
 apply_remote() {
