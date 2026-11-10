@@ -10,12 +10,9 @@ services:
     image: homelab/inventory:alpine-3.24.3
     restart: unless-stopped
     network_mode: none
-    # Docker hides /sys/firmware in containers; systempaths=unconfined lifts that so dmidecode can read the (read-only)
-    # DMI tables. Every capability is dropped, so raw memory (/dev/mem, /proc/kcore) stays unreadable; no network;
-    # read-only root; the only writable place is the textfile folder.
-    security_opt: ["systempaths=unconfined", "no-new-privileges:true"]
     cap_drop: [ALL]
     read_only: true
+    security_opt: ["no-new-privileges:true"]
     volumes:
       - /var/lib/node_exporter/textfile:/textfile
     mem_limit: 64m
