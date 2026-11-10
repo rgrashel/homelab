@@ -1,0 +1,72 @@
+# The CI runners for the shirelto org, on australia. Homelab stack since 2026-11-10 (moved unchanged from the hand-made
+# ~/ci-runner folder; same compose project name "ci-runner", so the same containers and volumes). Apply: ./apply.sh ci-runner
+# The image is built by build.sh on australia (not by apply, so an apply never rebuilds and recreates a busy runner).
+# Three runners, each one job at a time, all with the label "australia" so the workflow's runs-on spreads jobs over them.
+# Each has its own identity, work folder, Java tool cache, Maven cache and Terraform provider cache (shirelto #621:
+# TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache, one volume per runner, never shared); none sees the host's files.
+# The third runner and the Terraform cache volumes: 2026-11-07, Rick's go in #leads ("apply to dev timing").
+x-runner: &runner
+  image: ci-runner:local
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  cpus: 24
+  mem_limit: 12g
+  pids_limit: 4096
+  # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
+  # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
+  # other name to the normal resolvers. Only the runner containers use it; nothing else on the tailnet changes.
+  dns: ["100.86.175.2"]
+services:
+  runner:
+    <<: *runner
+    container_name: ci-runner
+    environment:
+      RUNNER_NAME: australia
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config:/home/runner/config
+      - work:/home/runner/actions-runner/_work
+      - toolcache:/home/runner/toolcache
+      - m2:/home/runner/.m2
+      - tfcache:/home/runner/.terraform.d/plugin-cache
+  runner2:
+    <<: *runner
+    container_name: ci-runner-2
+    environment:
+      RUNNER_NAME: australia-2
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config2:/home/runner/config
+      - work2:/home/runner/actions-runner/_work
+      - toolcache2:/home/runner/toolcache
+      - m22:/home/runner/.m2
+      - tfcache2:/home/runner/.terraform.d/plugin-cache
+  runner3:
+    <<: *runner
+    container_name: ci-runner-3
+    environment:
+      RUNNER_NAME: australia-3
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config3:/home/runner/config
+      - work3:/home/runner/actions-runner/_work
+      - toolcache3:/home/runner/toolcache
+      - m23:/home/runner/.m2
+      - tfcache3:/home/runner/.terraform.d/plugin-cache
+volumes:
+  config:
+  work:
+  toolcache:
+  m2:
+  tfcache:
+  config2:
+  work2:
+  toolcache2:
+  m22:
+  tfcache2:
+  config3:
+  work3:
+  toolcache3:
+  m23:
+  tfcache3:
