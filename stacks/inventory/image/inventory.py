@@ -38,16 +38,27 @@ def run():
     # Memory modules from the kernel's EDAC driver (no special access; ECC platforms only): slot, size, type, ECC mode.
     # Speed, maker and part number would need the firmware's DMI tables (dmidecode), which this container cannot read.
     import glob
-    populated = 0
+    # EDAC lists ranks (chip-select rows), not modules: a dual-rank module appears once per row on the same channel.
+    # Group by (controller, channel) and add the sizes. Type and ECC mode are only trusted from AMD's driver (mc_name
+    # like "F1Ah_M08h"); Intel client drivers (tasmania) misreport them, so those report sizes only.
+    mods = {}
     for d in sorted(glob.glob("/sys/devices/system/edac/mc/mc*/rank*") + glob.glob("/sys/devices/system/edac/mc/mc*/dimm*")):
-        rd = lambda f: (open(os.path.join(d, f)).read().strip() if os.path.exists(os.path.join(d, f)) else "")
+        rd = lambda f, d=d: (open(os.path.join(d, f)).read().strip() if os.path.exists(os.path.join(d, f)) else "")
         mb = int(rd("size") or 0)
         if not mb: continue
-        populated += 1
-        ch = re.search(r"channel\s*(\d+)", rd("dimm_location")); loc = f"channel {ch.group(1)}" if ch else rd("dimm_location")
-        lines.append(line("homelab_memory_module_info", {"locator": loc, "size": f"{mb // 1024} GB", "type": rd("dimm_mem_type"),
-            "ecc": rd("dimm_edac_mode"), "controller": os.path.basename(os.path.dirname(d))}))
-        lines.append(line("homelab_memory_module_size_bytes", {"locator": loc}, mb << 20))
+        mc = os.path.dirname(d); mc_name = open(os.path.join(mc, "mc_name")).read().strip() if os.path.exists(os.path.join(mc, "mc_name")) else ""
+        trusted = bool(re.match(r"F[0-9A-F]+h_M", mc_name))
+        ch = re.search(r"channel\s*(\d+)", rd("dimm_location"))
+        key = (os.path.basename(mc), ch.group(1) if ch else rd("dimm_location"))
+        m = mods.setdefault(key, {"mb": 0, "ranks": 0, "type": rd("dimm_mem_type") if trusted else "",
+                                   "ecc": rd("dimm_edac_mode") if trusted else ""})
+        m["mb"] += mb; m["ranks"] += 1
+    populated = len(mods)
+    for (mc, ch), m in sorted(mods.items(), key=lambda kv: (kv[0][0], int(kv[0][1]) if kv[0][1].isdigit() else 0)):
+        loc = f"channel {ch}"
+        lines.append(line("homelab_memory_module_info", {"locator": loc, "size": f"{m['mb'] // 1024} GB", "type": m["type"],
+            "ecc": m["ecc"], "ranks": m["ranks"], "controller": mc}))
+        lines.append(line("homelab_memory_module_size_bytes", {"locator": loc, "controller": mc}, m["mb"] << 20))
     lines.append(line("homelab_memory_slots_populated", {}, populated))
     lines.append(line("homelab_inventory_last_run_timestamp_seconds", {}, int(time.time())))
     tmp = "/textfile/.inventory.prom.tmp"
