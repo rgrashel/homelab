@@ -314,6 +314,57 @@ def overview(out):
     d.write(out + "/Home lab/overview.json", "overview", "Home lab", "10s", "now-1h", ["homelab"], [hv], LINKS)
 
 
+
+def systems(out):
+    """Static facts about every server, one table per topic, rows = servers (Home lab/systems.json)."""
+    d = Dash()
+    def table(title, expr, cols, value=None, h=None, desc=None):
+        # cols: [(field, header)]; value: (header, unit) to keep the query's value as a column, else it is dropped.
+        names = ["instance"] + [c for c, _ in cols] + (["Value"] if value else [])
+        rename = {"instance": "server", **{c: hd for c, hd in cols}}
+        if value: rename["Value"] = value[0]
+        t = targets(expr); t[0].update(instant=True, range=False, format="table")
+        ov = [byname(value[0], unit=value[1])] if value and value[1] else []
+        p = {"id": d.nid(), "type": "table", "title": title, "datasource": DS,
+             "gridPos": {"x": 0, "y": d.y, "w": 24, "h": h or 5}, "targets": t,
+             "fieldConfig": {"defaults": {"custom": {"align": "left"}, "noValue": "not reported"}, "overrides": ov},
+             "options": {"showHeader": True, "cellHeight": "sm", "sortBy": [{"displayName": "server", "desc": False}]},
+             "transformations": [{"id": "filterFieldsByName", "options": {"include": {"names": names}}},
+                                 {"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(names)},
+                                                                "renameByName": rename}}]}
+        if desc: p["description"] = desc
+        d.panels.append(p); d.y += p["gridPos"]["h"]
+    d.row("Machine")
+    table("Hardware", "node_dmi_info", [("system_vendor", "maker"), ("board_name", "board"), ("product_name", "product"),
+                                        ("bios_version", "BIOS"), ("bios_date", "BIOS date")])
+    table("CPU", "homelab_cpu_info", [("model", "model"), ("sockets", "sockets"), ("cores_per_socket", "cores"),
+                                      ("threads", "threads"), ("max_mhz", "max MHz")])
+    d.row("Memory")
+    table("Memory", "count by (instance, size, ranks, type, ecc) (homelab_memory_module_info)",
+          [("size", "module size"), ("ranks", "ranks"), ("type", "type"), ("ecc", "ECC")], value=("modules", "none"),
+          desc="From the kernel's EDAC driver. Speed, maker and part number are not read yet (they need the firmware tables).")
+    table("Memory usable by the system", "node_memory_MemTotal_bytes", [], value=("usable", "bytes"),
+          desc="What the kernel can use; the rest of the installed memory is reserved by firmware and devices.")
+    table("Memory modules", "homelab_memory_module_info", [("controller", "controller"), ("locator", "slot"),
+          ("size", "size"), ("ranks", "ranks"), ("type", "type"), ("ecc", "ECC")], h=9)
+    d.row("GPUs")
+    table("GPUs", "count by (instance, modelName, DCGM_FI_DRIVER_VERSION) (DCGM_FI_DEV_GPU_TEMP)",
+          [("modelName", "model"), ("DCGM_FI_DRIVER_VERSION", "driver")], value=("cards", "none"))
+    table("GPU memory per card", "max by (instance, modelName) (DCGM_FI_DEV_FB_FREE + DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_RESERVED) * 2^20",
+          [("modelName", "model")], value=("memory", "bytes"))
+    d.row("Storage")
+    table("Drives", 'max by (instance, device, model, firmware_revision) (node_nvme_info{state="live"})',
+          [("device", "device"), ("model", "model"), ("firmware_revision", "firmware")], h=7)
+    table("System drive", 'max by (instance) (node_filesystem_size_bytes{mountpoint="/"})', [], value=("size", "bytes"))
+    d.row("Software")
+    table("Operating system", "node_os_info", [("pretty_name", "OS")])
+    table("Kernel", "node_uname_info", [("release", "kernel"), ("machine", "arch")])
+    table("Up since boot", "max by (instance) (time() - node_boot_time_seconds)", [], value=("uptime", "s"))
+    d.row("Network")
+    table("Wired ports", 'max by (instance, device) (node_network_speed_bytes{device=~"enp.*"} * 8) > 0',
+          [("device", "port")], value=("link speed", "bps"))
+    d.write(out + "/Home lab/systems.json", "systems", "Systems", "5m", "now-1h", ["homelab"], [], LINKS)
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    overview(out); server(out); kiosk(out); engine(out)
+    overview(out); server(out); kiosk(out); engine(out); systems(out)
