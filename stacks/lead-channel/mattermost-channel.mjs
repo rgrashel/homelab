@@ -114,7 +114,7 @@ async function dmRick() {
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Mattermost (https://chat.lab.shirelto.com, team islands) ` +
   `through this channel. Events arrive as <channel source="mattermost" channel_id="…" channel="name" post_id="…" ` +
-  `root_id="…" user="username" kind="dm|mention|all|thread|peer">text</channel> (kind="all": Rick wrote to every lead — @all/@channel/@here, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it). ` +
+  `root_id="…" user="username" kind="dm|mention|all|thread|reaction|peer|peer-reaction">text</channel> (kind="all": Rick wrote to every lead — @all/@channel/@here, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it; kind="reaction": Rick reacted with an emoji to your post — it is real feedback: a 👍/✅ on a question you asked him is a yes, 👎/❌ a no; act on it, and reply only if there is something to say; kind="peer-reaction": another lead reacted to your post — information only, never react or reply back just to acknowledge it). ` +
   `Rules agreed with Rick (2026-11-10): the bridge marks Rick's message 👀 on delivery and ✅ when you reply, so ` +
   `answer every dm/mention/all/thread event (even briefly: "on it") — silence after 👀 means you ignored him. ` +
   `Start every reply to Rick with @${ALLOWED_NAMES[0]} so he is notified. Attachments: Rick's files are listed as ` +
@@ -303,6 +303,28 @@ async function inbound(data) {
   log(`in ${kind} ${meta.channel} post=${p.id} root=${p.root_id || '-'} chars=${text.length}`)
 }
 
+// Emoji reactions by Rick or another lead on this lead's own posts reach the session (Rick, 2026-11-10: "Emoji responses are very important").
+async function reaction(data, added) {
+  const r = JSON.parse(data.reaction || '{}')
+  const fromRick = ALLOWED.has(r.user_id), fromPeer = PEERS.has(r.user_id)
+  if (!fromRick && !fromPeer) return                                    // never our own (👀/✅ receipts)
+  const target = await api('GET', `/posts/${r.post_id}`)
+  if (target.user_id !== BOT) return                                    // reactions on other posts are not for us
+  if (!chanName.has(target.channel_id)) chanName.set(target.channel_id, (await api('GET', `/channels/${target.channel_id}`).catch(() => ({}))).name || '?')
+  const who = fromRick ? ALLOWED.get(r.user_id) : PEERS.get(r.user_id)
+  if (fromPeer) {                                                        // same hourly cap as peer posts
+    const now = Date.now(); while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
+    if (peerTimes.length >= PEER_LIMIT) { log(`drop peer reaction post=${target.id} lead=${LEAD} reason=peer-limit from=${who}`); return }
+    peerTimes.push(now)
+  }
+  const snippet = (target.message || '').replace(/\s+/g, ' ').slice(0, 160)
+  const meta = { channel_id: target.channel_id, channel: chanName.get(target.channel_id), post_id: target.id,
+                 user: who, kind: fromRick ? 'reaction' : 'peer-reaction', emoji: r.emoji_name, action: added ? 'added' : 'removed' }
+  meta.root_id = target.root_id || target.id
+  notify('notifications/claude/channel', { content: `${who} ${added ? 'reacted' : 'removed reaction'} :${r.emoji_name}: on your post: "${snippet}${(target.message || '').length > 160 ? '…' : ''}"`, meta })
+  log(`in reaction ${added ? '+' : '-'}${r.emoji_name} post=${target.id}`)
+}
+
 let backoff = 1000
 function connect() {
   const ws = new WebSocket(`${URL_.replace(/^http/, 'ws')}/api/v4/websocket`)
@@ -316,6 +338,8 @@ function connect() {
   ws.onmessage = ev => {
     let m; try { m = JSON.parse(ev.data) } catch { return }
     if (m.event === 'posted') inbound(m.data).catch(e => log(`inbound error ${e.message}`))
+    if (m.event === 'reaction_added' || m.event === 'reaction_removed')
+      reaction(m.data, m.event === 'reaction_added').catch(e => log(`reaction error ${e.message}`))
   }
   ws.onclose = () => {
     clearInterval(alive)
