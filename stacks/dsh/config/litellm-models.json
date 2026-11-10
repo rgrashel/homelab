@@ -1,0 +1,24 @@
+{
+  "_comment": "dsh's LiteLLM provider. At every start the container asks LiteLLM which models dsh's key may use (GET /v1/models) and offers exactly those. Models listed here get these settings (thinking selector etc.); any other model gets 'default'. Edit here, then ../../apply.sh dsh.",
+  "provider": {
+    "displayName": "LiteLLM (home lab)",
+    "baseURL": "http://100.101.97.33:4000/v1",
+    "reasoning": "high"
+  },
+  "default": { "contextWindow": 131072, "maxTokens": 32768 },
+  "models": {
+    "deepseek-v4.1-flash": {
+      "name": "DeepSeek V4.1 Flash (australia)",
+      "contextWindow": 262144, "maxTokens": 32768,
+      "reasoningEfforts": { "low": "low", "high": "high", "max": "max" },
+      "compat": { "thinkingFormat": "deepseek", "supportsReasoningEffort": true }
+    },
+    "qwen3.8-flash-next": {
+      "name": "Qwen 3.8 Flash-Next (greenland)",
+      "contextWindow": 131072, "maxTokens": 32768,
+      "reasoningEfforts": { "low": "low", "medium": "medium", "high": "xhigh" },
+      "compat": { "thinkingFormat": "chat-template",
+                  "chatTemplateKwargs": { "reasoning_effort": { "$var": "thinking.effort", "omitWhenOff": true } } }
+    }
+  }
+}

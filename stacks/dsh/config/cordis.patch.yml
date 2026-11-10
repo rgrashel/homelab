@@ -1,50 +1,11 @@
 # dsh on tasmania (homelab stacks/dsh, 2026-11-10): one harness for the home lab, every model through LiteLLM with this
 # harness's own LiteLLM key (LITELLM_KEY, from secrets.sops.yaml), web search through SearXNG. Edit here, then apply.
-- id: llm-pi-ai
-  name: "@deepseek-ai/dsh-llm-pi-ai"
-  config:
-    providers:
-      deepseek:
-        displayName: DeepSeek V4.1 Flash (australia, via LiteLLM)
-        api: openai-completions
-        baseURL: http://100.101.97.33:4000/v1   # LiteLLM's tailnet node (this container has no MagicDNS)
-        apiKeyEnv: LITELLM_KEY
-        compat:
-          supportsDeveloperRole: false
-          maxTokensField: max_tokens
-          # DeepSeek template levels: low = 50, high = 75 (its default), max = 100.
-          thinkingFormat: deepseek
-          supportsReasoningEffort: true
-        reasoning: high
-        models:
-          - id: deepseek-v4.1-flash
-            name: DeepSeek V4.1 Flash
-            contextWindow: 262144
-            maxTokens: 32768
-            reasoningEfforts: { low: low, high: high, max: max }
-      qwen:
-        displayName: Qwen 3.8 Flash-Next (greenland, via LiteLLM)
-        api: openai-completions
-        baseURL: http://100.101.97.33:4000/v1
-        apiKeyEnv: LITELLM_KEY
-        compat:
-          supportsDeveloperRole: false
-          maxTokensField: max_tokens
-          # Flash-Next template accepts reasoning_effort low / medium / xhigh only.
-          thinkingFormat: chat-template
-          chatTemplateKwargs:
-            reasoning_effort: { $var: thinking.effort, omitWhenOff: true }
-        reasoning: low
-        models:
-          - id: qwen3.8-flash-next
-            name: Qwen 3.8 Flash-Next
-            contextWindow: 131072
-            maxTokens: 32768
-            reasoningEfforts: { low: low, medium: medium, xhigh: xhigh }
+# Models: one provider, "litellm", built at every start from what LiteLLM offers dsh's key (litellm-models.json,
+# image/models-sync.mjs).
 - id: agent-default-model
   name: "@deepseek-ai/dsh-agent-default-model"
   config:
-    provider: deepseek
+    provider: litellm
     model: deepseek-v4.1-flash
 
 # Web search: the home lab SearXNG (its tailnet node).

@@ -4,7 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends tini git ca-cer
  && rm -rf /var/lib/apt/lists/*
 RUN npm install -g @deepseek-ai/dsh@0.2.2-rc.1 && npm cache clean --force
 COPY profile /opt/dsh/profile
-COPY redirector.js entrypoint.sh /opt/dsh/
+COPY redirector.js entrypoint.sh models-sync.mjs /opt/dsh/
 RUN chmod -R a+rX /opt/dsh && chmod 755 /opt/dsh/entrypoint.sh && install -d -o node -g node /home/node/.dsh /home/node/Documents
 USER node
 ENV DSH_HOME=/home/node/.dsh DSH_TELEMETRY_DISABLED=1
