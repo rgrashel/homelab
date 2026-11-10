@@ -1,0 +1,43 @@
+# The home lab's chat harness: DeepSeek Harness (dsh) web UI at https://dsh.lab.shirelto.com (tailnet only), behind
+# its own Tailscale node "dsh". Models through LiteLLM (its own key), search through SearXNG. Apply with
+# ../../apply.sh dsh. Settings: config/cordis.patch.yml (read-only into the container, copied in at every start).
+# Chats and workspaces: the dsh-home and documents volumes (backed up nightly). Agents run inside this container only.
+# Caddy (stacks/lab) proxies dsh.lab.shirelto.com to this node's :3081, the token redirector in front of dsh.
+name: dsh
+
+services:
+  tailscale:
+    container_name: dsh-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: dsh
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: dsh
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"            # kernel networking: dsh reaches LiteLLM and SearXNG over the tailnet
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    mem_limit: 256m
+
+  dsh:
+    container_name: dsh
+    build: ./image
+    image: homelab/dsh:0.2.2-rc.1-node24.22.1
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    env_file: [secrets/dsh.env]       # LITELLM_KEY
+    volumes:
+      - ./config:/opt/dsh/config:ro
+      - dsh-home:/home/node/.dsh
+      - documents:/home/node/Documents
+    mem_limit: 3g
+
+volumes:
+  tailscale-state: {}
+  dsh-home: {}
+  documents: {}
