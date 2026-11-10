@@ -34,7 +34,7 @@ def run():
     cpu = {e["field"].rstrip(":"): e["data"] for e in json.loads(subprocess.run(["lscpu", "-J"], capture_output=True, text=True).stdout)["lscpu"]}
     lines.append(line("homelab_cpu_info", {"model": cpu.get("Model name", ""), "vendor": cpu.get("Vendor ID", ""),
         "sockets": cpu.get("Socket(s)", ""), "cores_per_socket": cpu.get("Core(s) per socket", ""),
-        "threads_per_core": cpu.get("Thread(s) per core", ""), "threads": cpu.get("CPU(s)", ""), "max_mhz": cpu.get("CPU max MHz", "")}))
+        "threads_per_core": cpu.get("Thread(s) per core", ""), "threads": cpu.get("CPU(s)", ""), "max_mhz": cpu.get("CPU max MHz", "").split(".")[0]}))
     # Memory modules from the kernel's EDAC driver (no special access; ECC platforms only): slot, size, type, ECC mode.
     # Speed, maker and part number would need the firmware's DMI tables (dmidecode), which this container cannot read.
     import glob
