@@ -1,0 +1,45 @@
+# SearXNG metasearch (Brave Search API engine) for the home lab, behind its own Tailscale node "searxng".
+# Moved from australia (~/agents/stack) on 2026-11-09. Apply with ../../apply.sh searxng.
+#
+# https://searxng.tail6fa71e.ts.net/  (tailnet only): /search?q=...&format=json for tools, the web page for people.
+# LiteLLM also offers it as the search tool "searxng-search" (/v1/search/searxng-search).
+# Settings: settings.template.yml in git; the two secrets come from secrets.sops.yaml (render-secrets.sh).
+# No data worth backing up: only the stack's tailnet identity (backup.sh).
+name: searxng
+
+services:
+  tailscale:
+    container_name: searxng-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: searxng
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: searxng
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    ports:
+      - "127.0.0.1:8888:8080"          # local, same port australia used
+    mem_limit: 256m
+
+  searxng:
+    container_name: searxng
+    image: searxng/searxng@sha256:14066ded90f0a2b0fc067b531066a297feedac74a603ce51c18cd83ea96d4298   # the image australia ran (2026-09-14 build)
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    volumes:
+      - ./rendered:/etc/searxng
+      - cache:/var/cache/searxng
+    mem_limit: 1g
+
+volumes:
+  tailscale-state: {}
+  cache: {}

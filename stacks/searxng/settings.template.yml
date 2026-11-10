@@ -1,0 +1,25 @@
+# SearXNG settings for the home lab (moved from australia 2026-11-09). render-secrets.sh fills the two secrets
+# (@SECRET_KEY@, @BRAVE_API_KEY@) from secrets.sops.yaml into rendered/settings.yml, which the container reads.
+use_default_settings: true
+general:
+  instance_name: homelab-search
+server:
+  secret_key: "@SECRET_KEY@"
+  limiter: false
+  image_proxy: true
+  public_instance: false
+search:
+  safe_search: 0
+  formats:
+  - html
+  - json
+engines:
+- name: braveapi
+  api_key: "@BRAVE_API_KEY@"
+  inactive: false
+- name: brave
+  disabled: true
+- name: duckduckgo
+  disabled: true
+- name: google cse
+  disabled: true
