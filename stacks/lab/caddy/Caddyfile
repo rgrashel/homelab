@@ -1,0 +1,36 @@
+# HTTPS names for the home lab: one Let's Encrypt wildcard *.lab.shirelto.com, proved with a DNS challenge through
+# Route 53 (user caddy-lab-dns in the network account may only write _acme-challenge.lab.shirelto.com TXT).
+# Nothing about these names is in public DNS; they resolve only on the tailnet (dnsmasq in this stack + Tailscale
+# split DNS). Each name proxies to its app's own tailnet node, so the apps can move without changing this file.
+{
+	admin off
+}
+
+*.lab.shirelto.com {
+	tls {
+		dns route53 {
+			hosted_zone_id {env.LAB_ZONE_ID}
+		}
+		resolvers 1.1.1.1 8.8.8.8
+	}
+
+	@grafana host grafana.lab.shirelto.com
+	handle @grafana {
+		reverse_proxy 100.83.66.56:3000   # monitoring node: Grafana
+	}
+	@chat host chat.lab.shirelto.com
+	handle @chat {
+		reverse_proxy 100.119.236.39:8065   # mattermost node
+	}
+	@llm host llm.lab.shirelto.com
+	handle @llm {
+		reverse_proxy 100.101.97.33:4000   # litellm node
+	}
+	@search host search.lab.shirelto.com
+	handle @search {
+		reverse_proxy 100.117.103.64:8080   # searxng node
+	}
+	handle {
+		respond "unknown lab name" 404
+	}
+}

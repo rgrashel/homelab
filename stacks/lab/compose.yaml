@@ -1,0 +1,57 @@
+# The home lab's HTTPS names: https://<name>.lab.shirelto.com, tailnet only. Apply with ../../apply.sh lab.
+# - tailscale: the stack's own tailnet node "lab"; Caddy and the resolver share its network.
+# - caddy: one Let's Encrypt wildcard *.lab.shirelto.com (DNS challenge through Route 53), reverse proxy per name
+#   to each app's own tailnet node (caddy/Caddyfile).
+# - dns: dnsmasq on the lab node, answering only lab.shirelto.com -> the lab node. The Tailscale admin console sends
+#   lab.shirelto.com lookups here (split DNS); nothing about these names is in public DNS.
+# Secrets: the Route 53 key and zone id from secrets.sops.yaml (render-secrets.sh). Certificates in the caddy-data
+# volume (backed up nightly with the tailnet identity).
+name: lab
+
+services:
+  tailscale:
+    container_name: lab-tailscale
+    image: tailscale/tailscale@sha256:ed6480b33c6eb67c9cbd203ed42b9fb57e361986725b6856def71b7a3d9e276c   # v1.104.4
+    hostname: lab
+    restart: unless-stopped
+    environment:
+      TS_HOSTNAME: lab
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_ACCEPT_DNS: "false"
+      TS_AUTH_ONCE: "true"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    cap_add: [NET_ADMIN, NET_RAW]
+    mem_limit: 256m
+
+  caddy:
+    container_name: lab-caddy
+    build: ./caddy
+    image: homelab/lab-caddy:2.11.9-route53-1.6.2
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    env_file: [secrets/caddy.env]
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    mem_limit: 256m
+
+  dns:
+    container_name: lab-dns
+    build: ./dnsmasq
+    image: homelab/lab-dns:alpine-3.24.3
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    volumes:
+      - ./dnsmasq:/etc/lab-dns:ro
+    mem_limit: 64m
+
+volumes:
+  tailscale-state: {}
+  caddy-data: {}
+  caddy-config: {}
