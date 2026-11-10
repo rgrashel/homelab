@@ -55,7 +55,7 @@ services:
     environment:
       TZ: UTC
       MM_SQLSETTINGS_DRIVERNAME: postgres
-      MM_SERVICESETTINGS_SITEURL: https://mattermost.tail6fa71e.ts.net
+      MM_SERVICESETTINGS_SITEURL: https://chat.lab.shirelto.com   # lab name (2026-11-10); mattermost.tail6fa71e.ts.net still works
       MM_SERVICESETTINGS_ENABLELOCALMODE: "true"   # mmctl --local inside the container (admin tasks such as password resets); socket only, no network
     volumes:
       - config:/mattermost/config
