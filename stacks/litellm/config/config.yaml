@@ -24,6 +24,13 @@ model_list:
       max_input_tokens: 131072
       supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
 
+  # Claude through each user's own Claude subscription (Pro/Max): no API key here. Claude Code keeps its own login and
+  # sends its OAuth token; LiteLLM forwards it to Anthropic and adds the OAuth beta header. Clients authenticate to
+  # LiteLLM with x-litellm-api-key (docs.litellm.ai/docs/tutorials/claude_code_max_subscription; since v1.81.14).
+  - model_name: "anthropic/*"
+    litellm_params:
+      model: "anthropic/*"
+
 # Web search: POST /v1/search/searxng-search with {"query": ...}. SearXNG on its own tailnet node (searxng); by address
 # because this container has no MagicDNS.
 search_tools:
