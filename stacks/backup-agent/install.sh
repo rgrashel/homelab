@@ -14,7 +14,8 @@ sudo install -m 755 agent.sh /usr/local/lib/homelab-backup/agent.sh
 # This machine's pre-backup steps (prepare/<host>/*), and nothing left over from earlier ones.
 sudo find /usr/local/lib/homelab-backup/prepare.d -mindepth 1 -delete
 if [ -d "prepare/$HOMELAB_HOST" ]; then for f in "prepare/$HOMELAB_HOST"/*; do sudo install -m 755 "$f" /usr/local/lib/homelab-backup/prepare.d/; done; fi
-{ cat .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo install -m 600 /dev/stdin /etc/homelab-backup/agent.env
+# docker --env-file takes values literally (no shell quoting), so strip the quotes the .env files use.
+{ sed -E '/^\s*(#|$)/d; s/^([A-Z_]+)="(.*)"$/\1=\2/' .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo install -m 600 /dev/stdin /etc/homelab-backup/agent.env
 sudo install -m 600 secrets/client.env /etc/homelab-backup/client.env; rm -rf secrets
 sudo tee /etc/systemd/system/homelab-backup.service >/dev/null <<UNIT
 [Unit]
