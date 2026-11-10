@@ -10,7 +10,7 @@ Every query is filtered by instance="$host", so australia and greenland get the 
 Sections a server has no data for (no GPUs, no engine, no UPS) are hidden by repeating their row over a variable
 that is empty for that server. Per-server numbers (RAM size, disk size, GPU cap) come from metrics, not titles.
 Derived from australia's tools/make-home.py (2026-10-16 .. 11-01)."""
-import copy, json, os, sys
+import copy, json, os, re, sys
 
 DS = {"type": "prometheus", "uid": "ddyfngn31dg5cf"}
 H = 5
@@ -264,6 +264,9 @@ def server(out):
             [HOST] + SIZE_VARS, LINKS)
 
 
+KIOSK_HOSTS = {"australia": 350, "greenland": 300}   # server -> GPU power cap W (as homelab:gpu_power_cap_watts)
+
+
 def kiosk(out):
     d = Dash()
     d.stats([(POWER_SOURCE, 3), (WALL, 4), (ENGINE, 4), (HOTTEST, 3), (CPU, 3), (RAM, 4), (UPTIME, 3)],
@@ -272,6 +275,15 @@ def kiosk(out):
     d.charts(GPU_POWER, GPU_TEMP, CPU_MEM, h=10)
     d.write(out + "/Servers/kiosk.json", "kiosk", "Kiosk", "5s", "now-1h", ["homelab", "kiosk"],
             [HOST] + SIZE_VARS, LINKS)
+    # One fixed copy per server for the physical kiosk screens. Grafana shared (public) dashboards do not support
+    # template variables, so $host/$gpu_cap would query nothing (2026-11-10: australia kiosk showed "not measured").
+    for host, cap in KIOSK_HOSTS.items():
+        fixed = Dash()
+        fixed.panels = json.loads(json.dumps(d.panels).replace('instance=\\"$host\\"', 'instance=\\"%s\\"' % host)
+                                  .replace("$gpu_cap", str(cap)))
+        assert not re.search(r"\$(host|gpu_cap)\b", json.dumps(fixed.panels)), host   # every variable resolved
+        fixed.write(out + "/Servers/kiosk-%s.json" % host, "kiosk-" + host, "Kiosk " + host, "5s", "now-1h",
+                    ["homelab", "kiosk"], [])
 
 
 def engine(out):
