@@ -114,7 +114,9 @@ async function dmRick() {
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Mattermost (https://chat.lab.shirelto.com, team islands) ` +
   `through this channel. Events arrive as <channel source="mattermost" channel_id="…" channel="name" post_id="…" ` +
-  `root_id="…" user="username" kind="dm|mention|all|thread|peer">text</channel> (kind="all": Rick wrote @all/@channel/@here to every lead in the channel; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it). ` +
+  `root_id="…" user="username" kind="dm|mention|all|thread|peer">text</channel> (kind="all": Rick wrote to every lead — @all/@channel/@here, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it). ` +
+  `Rules agreed with Rick (2026-11-10): the bridge marks Rick's message 👀 on delivery and ✅ when you reply, so ` +
+  `answer every dm/mention/all/thread event (even briefly: "on it") — silence after 👀 means you ignored him. ` +
   `Start every reply to Rick with @${ALLOWED_NAMES[0]} so he is notified. Attachments: Rick's files are listed as ` +
   `[attached files: …]; read one with the fetch_file tool. To send a file (instead of pasting a long block), pass ` +
   `reply's files: [{name, content}] for text you write, or [{path}] for a file copied into ${FILES}/out. Answer with the mattermost reply tool: pass ` +
@@ -253,15 +255,20 @@ async function inbound(data) {
   const isDm = data.channel_type === 'D'
   const mentioned = (() => { try { return JSON.parse(data.mentions || '[]').includes(BOT) } catch { return false } })()
   // Rick's @all / @channel / @here reach every lead in the channel (only Rick's: a lead's @all must not fan out).
-  const toAll = fromRick && /(^|[^\w@])@(all|channel|here)\b/.test(p.message || '')
+  // So does Rick's top-level channel post that names no lead (rules agreed in #leads, 2026-11-10).
+  const toAll = fromRick && (/(^|[^\w@])@(all|channel|here)\b/.test(p.message || '') || (!isDm && !p.root_id && !mentioned &&
+    ![LEAD, ...PEERS.values()].some(n => new RegExp(`@${n}\\b`).test(p.message || ''))))
   // Rick's un-mentioned reply in a thread this lead is part of is for this lead (Rick, 2026-11-10: "Hello????").
   const inThread = fromRick && !isDm && !mentioned && !toAll && !!p.root_id && await inMyThread(p.root_id)
-  if (!isDm && !mentioned && !toAll && !inThread) return                // channel chatter not aimed at us
+  if (!isDm && !mentioned && !toAll && !inThread) {                     // not aimed at us: one log line, never silent
+    log(`drop ${fromRick ? 'rick' : 'peer'} post=${p.id} root=${p.root_id || '-'} lead=${LEAD} reason=not-addressed`)
+    return
+  }
   const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : (toAll ? 'all' : 'thread'))) : 'peer'
   if (!isDm) { const root = p.root_id || p.id; myThreads.add(root); notMine.delete(root) }
   if (kind === 'peer') {
     const now = Date.now(); while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
-    if (peerTimes.length >= PEER_LIMIT) { log(`peer limit: dropped ${p.id} from ${PEERS.get(p.user_id)}`); return }
+    if (peerTimes.length >= PEER_LIMIT) { log(`drop peer post=${p.id} root=${p.root_id || '-'} lead=${LEAD} reason=peer-limit from=${PEERS.get(p.user_id)}`); return }
     peerTimes.push(now)
   }
   // Pass the message through unchanged: stripping this lead's own @mention made a lead think it was not addressed.
