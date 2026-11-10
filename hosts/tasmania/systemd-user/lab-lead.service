@@ -1,7 +1,7 @@
 # The lab-lead Claude Code session, kept in tmux and reachable through Remote Control as "lab-lead".
 # Started at boot by the user manager (lingering is on for rick), so no login is needed. It only creates the tmux
-# session when none named lab-lead exists, so it never starts a second copy. No ExecStop on purpose: stopping or
-# reloading this unit must not kill a running session (to stop the lead: tmux kill-session -t lab-lead).
+# session when none named lab-lead exists, so it never starts a second copy. The tmux server runs inside this unit:
+# `systemctl --user stop lab-lead` ends the lead session (a daemon-reload or re-enable does not).
 # Same flags Rick started it with on 2026-11-10, plus --remote-control. Installed by install-lab-lead-service.sh.
 [Unit]
 Description=lab-lead Claude Code session (tmux "lab-lead", Remote Control "lab-lead")
@@ -14,7 +14,6 @@ RemainAfterExit=yes
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 WorkingDirectory=%h
 ExecStart=/bin/sh -c 'tmux has-session -t lab-lead 2>/dev/null || tmux new-session -d -s lab-lead -c %h "%h/.local/bin/claude --resume 43322704-d919-49f1-94cd-a99630759d76 --model claude-opus-5-5 --permission-mode auto --remote-control lab-lead"'
-KillMode=none
 
 [Install]
 WantedBy=default.target
