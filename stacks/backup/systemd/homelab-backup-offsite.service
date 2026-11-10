@@ -1,0 +1,9 @@
+[Unit]
+Description=Mirror the lab's Kopia repository to Backblaze B2 (homelab repo: stacks/backup)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# B2_KEY_ID / B2_KEY are in the container's environment (secrets/kopia.env), never on a command line.
+ExecStart=/usr/bin/docker exec backup-kopia kopia repository sync-to b2 --bucket=tasmania-backup --delete --parallel=4

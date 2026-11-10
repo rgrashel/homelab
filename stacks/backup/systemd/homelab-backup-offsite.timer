@@ -1,0 +1,9 @@
+[Unit]
+Description=Nightly mirror of the Kopia repository to Backblaze B2 (after the machines' 03:30 backups)
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
