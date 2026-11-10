@@ -42,6 +42,7 @@ services:
       - cache:/app/cache
       - logs:/app/logs
       - ./start.sh:/start.sh:ro
+      - ./tls:/app/tls        # certificate made by start.sh; the lab stack's Caddy reads tls/cert.pem (not in git)
     mem_limit: 4g
 
 volumes:

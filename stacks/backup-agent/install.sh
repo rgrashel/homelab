@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Runs ON the target machine (apply.sh): installs the nightly Kopia backup of this machine.
+#   /etc/homelab-backup/{agent.env,client.env}   what to back up / the client password (root-only)
+#   /usr/local/lib/homelab-backup/agent.sh        the snapshot script (runs in the pinned Kopia container)
+#   /var/lib/homelab-backup/{config,cache}        Kopia client state
+#   homelab-backup.timer -> homelab-backup.service (03:30 UTC +/- 30 min); a stack's pre-backup step (database
+#   dumps) is /usr/local/lib/homelab-backup/prepare.d/*, run first.
+set -euo pipefail
+cd "$(dirname "$0")"
+IMG=kopia/kopia@sha256:89fd95ee2942880ca00eae964266958a394421ddbdf69bca62e38afc55f5900e   # 0.23.1 (same as the server)
+sudo install -d -m 700 /etc/homelab-backup /var/lib/homelab-backup /var/lib/homelab-backup/config /var/lib/homelab-backup/cache
+sudo install -d -m 755 /usr/local/lib/homelab-backup /usr/local/lib/homelab-backup/prepare.d
+sudo install -m 755 agent.sh /usr/local/lib/homelab-backup/agent.sh
+{ cat .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo install -m 600 /dev/stdin /etc/homelab-backup/agent.env
+sudo install -m 600 secrets/client.env /etc/homelab-backup/client.env; rm -rf secrets
+sudo tee /etc/systemd/system/homelab-backup.service >/dev/null <<UNIT
+[Unit]
+Description=Nightly Kopia backup of this machine (homelab repo: stacks/backup-agent)
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/bin/sh -c 'for s in /usr/local/lib/homelab-backup/prepare.d/*; do [ -x "\$s" ] && "\$s"; done; true'
+ExecStart=/usr/bin/docker run --rm --name homelab-backup --network host --hostname $HOMELAB_HOST \\
+  --env-file /etc/homelab-backup/agent.env --env-file /etc/homelab-backup/client.env \\
+  -v /var/lib/homelab-backup/config:/app/config -v /var/lib/homelab-backup/cache:/app/cache \\
+  -v /usr/local/lib/homelab-backup/agent.sh:/agent.sh:ro -v /:/host:ro \\
+  --entrypoint /bin/sh $IMG /agent.sh
+UNIT
+sudo tee /etc/systemd/system/homelab-backup.timer >/dev/null <<UNIT
+[Unit]
+Description=Nightly Kopia backup of this machine
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
+sudo systemctl daemon-reload
+sudo systemctl enable --now homelab-backup.timer >/dev/null 2>&1
+docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
+echo "homelab-backup installed on $HOMELAB_HOST: $(systemctl show homelab-backup.timer -p NextElapseUSecRealtime --value)"

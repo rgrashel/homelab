@@ -3,3 +3,4 @@ secrets/
 .grafana-applied
 .config-applied
 .env
+tls/

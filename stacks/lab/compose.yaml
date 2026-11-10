@@ -37,6 +37,7 @@ services:
     volumes:
       - ./caddy:/etc/caddy:ro
       - ./site:/srv/lab:ro          # home.lab.shirelto.com: the landing page
+      - ../backup/tls/cert.pem:/etc/kopia-cert.pem:ro   # backup.lab: trust exactly the Kopia server's certificate
       - caddy-data:/data
       - caddy-config:/config
     mem_limit: 256m

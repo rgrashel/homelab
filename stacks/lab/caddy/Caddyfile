@@ -45,6 +45,17 @@
 	handle @hermes {
 		reverse_proxy 100.86.198.79:9119   # hermes node: Hermes Agent dashboard and chat (its own username/password login)
 	}
+	@backup host backup.lab.shirelto.com
+	handle @backup {
+		# backup node: Kopia UI (login rick) and the repository server the machines' backup agents use (gRPC).
+		# Kopia needs TLS end to end; its certificate (stacks/backup/tls, name "backup") is the only one trusted here.
+		reverse_proxy https://100.126.212.115:51515 {
+			transport http {
+				tls_server_name backup
+				tls_trust_pool file /etc/kopia-cert.pem
+			}
+		}
+	}
 	handle {
 		respond "unknown lab name" 404
 	}
