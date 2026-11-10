@@ -183,9 +183,10 @@ async function inbound(data) {
     if (peerTimes.length >= PEER_LIMIT) { log(`peer limit: dropped ${p.id} from ${PEERS.get(p.user_id)}`); return }
     peerTimes.push(now)
   }
-  let text = (p.message || '').replace(new RegExp(`@${LEAD}\\b\\s*`, 'g'), '').trim()
+  // Pass the message through unchanged: stripping this lead's own @mention made a lead think it was not addressed.
+  let text = (p.message || '').trim()
   if (fromRick) {
-    const m = PERMISSION_REPLY_RE.exec(text)
+    const m = PERMISSION_REPLY_RE.exec(text.replace(new RegExp(`@${LEAD}\\b\\s*`, 'g'), ''))
     if (m) {
       const allow = m[1].toLowerCase().startsWith('y')
       notify('notifications/claude/channel/permission', { request_id: m[2].toLowerCase(), behavior: allow ? 'allow' : 'deny' })
