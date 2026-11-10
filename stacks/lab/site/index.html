@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Lab</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232563eb'/><path d='M8 17l8-7 8 7v8h-5v-5h-6v5H8z' fill='white'/></svg>">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #16181d; --muted: #5d6470; --line: #e3e6eb;
+    --accent: #2563eb; --accent-soft: #e8efff; --ok: #16a34a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --card: #171a21; --text: #e8eaee; --muted: #9aa1ad; --line: #262b35;
+            --accent: #6d9bff; --accent-soft: #1b2540; --ok: #4ade80; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 56px; }
+  header { margin-bottom: 28px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+       margin: 32px 0 12px; font-weight: 600; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  a.card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+           padding: 16px 16px 14px; color: inherit; text-decoration: none;
+           transition: border-color .15s, transform .15s, box-shadow .15s; }
+  a.card:hover { border-color: var(--accent); transform: translateY(-1px);
+                 box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
+          display: grid; place-items: center; font-size: 17px; flex: none; }
+  .name { font-weight: 600; font-size: 15.5px; }
+  .desc { color: var(--muted); font-size: 13.5px; margin: 0 0 8px; }
+  .url { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent);
+         overflow-wrap: anywhere; }
+  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+  code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Home Lab</h1>
+    <p>australia · greenland · tasmania &mdash; reachable only on the tailnet</p>
+  </header>
+
+  <h2>Apps</h2>
+  <div class="grid">
+    <a class="card" href="https://chat.lab.shirelto.com/">
+      <div class="top"><span class="icon">💬</span><span class="name">Mattermost</span></div>
+      <p class="desc">Team chat</p><span class="url">chat.lab.shirelto.com</span></a>
+    <a class="card" href="https://llm.lab.shirelto.com/ui">
+      <div class="top"><span class="icon">🔀</span><span class="name">LiteLLM</span></div>
+      <p class="desc">Model gateway: keys, usage and logs (sign in as rick)</p><span class="url">llm.lab.shirelto.com/ui</span></a>
+    <a class="card" href="https://search.lab.shirelto.com/">
+      <div class="top"><span class="icon">🔎</span><span class="name">Search</span></div>
+      <p class="desc">SearXNG with the Brave Search API</p><span class="url">search.lab.shirelto.com</span></a>
+  </div>
+
+  <h2>Monitoring</h2>
+  <div class="grid">
+    <a class="card" href="https://grafana.lab.shirelto.com/d/overview">
+      <div class="top"><span class="icon">📊</span><span class="name">Overview</span></div>
+      <p class="desc">Every server side by side</p><span class="url">grafana.lab.shirelto.com</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=australia">
+      <div class="top"><span class="icon">🖥️</span><span class="name">australia</span></div>
+      <p class="desc">GPU server: DeepSeek V4.1 Flash</p><span class="url">Server dashboard</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=greenland">
+      <div class="top"><span class="icon">🖥️</span><span class="name">greenland</span></div>
+      <p class="desc">GPU server: Qwen 3.8 Flash-Next</p><span class="url">Server dashboard</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=tasmania">
+      <div class="top"><span class="icon">🗄️</span><span class="name">tasmania</span></div>
+      <p class="desc">Services: monitoring, chat, gateway, search</p><span class="url">Server dashboard</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/d/kiosk?var-host=australia&amp;kiosk">
+      <div class="top"><span class="icon">📺</span><span class="name">Kiosk: australia</span></div>
+      <p class="desc">Big-panel screen</p><span class="url">kiosk</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/d/kiosk?var-host=greenland&amp;kiosk">
+      <div class="top"><span class="icon">📺</span><span class="name">Kiosk: greenland</span></div>
+      <p class="desc">Big-panel screen</p><span class="url">kiosk</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/explore">
+      <div class="top"><span class="icon">📜</span><span class="name">Logs</span></div>
+      <p class="desc">Loki: system and container logs from every server</p><span class="url">Grafana Explore</span></a>
+  </div>
+
+  <h2>Harnesses</h2>
+  <div class="grid">
+    <a class="card" href="https://australia-dev.tail6fa71e.ts.net:9443/">
+      <div class="top"><span class="icon">🧠</span><span class="name">australia-dev harness</span></div>
+      <p class="desc">DeepSeek chat, via LiteLLM</p><span class="url">australia-dev.tail6fa71e.ts.net:9443</span></a>
+    <a class="card" href="https://greenland.tail6fa71e.ts.net:9443/">
+      <div class="top"><span class="icon">🧠</span><span class="name">greenland harness</span></div>
+      <p class="desc">greenland-lead: DeepSeek and Qwen, via LiteLLM</p><span class="url">greenland.tail6fa71e.ts.net:9443</span></a>
+  </div>
+
+  <footer>Served by Caddy on the <code>lab</code> node (tasmania) with the <code>*.lab.shirelto.com</code> certificate.
+    Source: <code>~/homelab/stacks/lab/site/index.html</code> on tasmania.</footer>
+</main>
+</body>
+</html>

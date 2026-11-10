@@ -14,6 +14,11 @@
 		resolvers 1.1.1.1 8.8.8.8
 	}
 
+	@home host home.lab.shirelto.com
+	handle @home {
+		root * /srv/lab
+		file_server
+	}
 	@grafana host grafana.lab.shirelto.com
 	handle @grafana {
 		reverse_proxy 100.83.66.56:3000   # monitoring node: Grafana

@@ -21,7 +21,7 @@ reload_config() {
     alloy) if [ -n "$1" ]; then $SSH "$1" "$RELOAD_ALLOY"; else bash -c "$RELOAD_ALLOY"; fi ;;
     # Caddy (admin API off) reads its Caddyfile only at start: restart it when caddy/ changed since the last apply.
     lab)
-      h=$(find "$dir/caddy" "$dir/dnsmasq" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+      h=$(find "$dir/caddy" "$dir/dnsmasq" "$dir/site" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
       if [ "$(cat "$dir/.config-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart caddy dns; echo "$h" > "$dir/.config-applied"; fi ;;
     # LiteLLM reads config/ only at start: restart it when those files changed since the last apply.
     litellm)
