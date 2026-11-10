@@ -73,7 +73,7 @@ async function dmRick() {
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Mattermost (https://chat.lab.shirelto.com, team islands) ` +
   `through this channel. Events arrive as <channel source="mattermost" channel_id="…" channel="name" post_id="…" ` +
-  `root_id="…" user="username" kind="dm|mention|peer">text</channel>. Answer with the mattermost reply tool: pass ` +
+  `root_id="…" user="username" kind="dm|mention|all|peer">text</channel> (kind="all": Rick wrote @all/@channel/@here to every lead in the channel). Answer with the mattermost reply tool: pass ` +
   `channel_id, and root_id = the event's root_id if it has one, otherwise its post_id, so the answer threads under ` +
   `the message (omit root_id only for a top-level DM). Mattermost renders Markdown. Keep replies short; it is a chat. ` +
   `To address another lead in #leads, @mention it (@lab-lead, @ground-control-lead, @shirelto-lead). ` +
@@ -176,8 +176,10 @@ async function inbound(data) {
   seen.add(p.id); if (seen.size > 2000) seen.delete(seen.values().next().value)
   const isDm = data.channel_type === 'D'
   const mentioned = (() => { try { return JSON.parse(data.mentions || '[]').includes(BOT) } catch { return false } })()
-  if (!isDm && !mentioned) return                                        // channel chatter not aimed at us
-  const kind = fromRick ? (isDm ? 'dm' : 'mention') : 'peer'
+  // Rick's @all / @channel / @here reach every lead in the channel (only Rick's: a lead's @all must not fan out).
+  const toAll = fromRick && /(^|[^\w@])@(all|channel|here)\b/.test(p.message || '')
+  if (!isDm && !mentioned && !toAll) return                              // channel chatter not aimed at us
+  const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : 'all')) : 'peer'
   if (kind === 'peer') {
     const now = Date.now(); while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
     if (peerTimes.length >= PEER_LIMIT) { log(`peer limit: dropped ${p.id} from ${PEERS.get(p.user_id)}`); return }
