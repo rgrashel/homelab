@@ -24,6 +24,14 @@ model_list:
       max_input_tokens: 131072
       supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
 
+# Web search: POST /v1/search/searxng-search with {"query": ...}. SearXNG on its own tailnet node (searxng); by address
+# because this container has no MagicDNS.
+search_tools:
+  - search_tool_name: searxng-search
+    litellm_params:
+      search_provider: searxng
+      api_base: http://100.117.103.64:8080
+
 litellm_settings:
   drop_params: false
   telemetry: false
