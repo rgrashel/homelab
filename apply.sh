@@ -7,7 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 stack=${1:?usage: ./apply.sh <stack> [host]}
 dir=stacks/$stack
-[ -f "$dir/compose.yaml" ] || { echo "no such stack: $stack"; exit 1; }
+# A stack is either a compose project (compose.yaml) or a host install (install.sh, run on the target machine).
+[ -f "$dir/compose.yaml" ] || [ -x "$dir/install.sh" ] || { echo "no such stack: $stack"; exit 1; }
 if [ -n "$(git status --porcelain -- "$dir" apply.sh hosts)" ]; then echo "uncommitted changes: commit first"; exit 1; fi
 hosts=${2:-$(cat "$dir/HOSTS")}
 SSH="ssh -F hosts/tasmania/ssh_config"
@@ -37,8 +38,9 @@ reload_config() {
 apply_local() {
   # Secrets: each stack's render-secrets.sh decrypts its sops file (age key in ~/.config/sops/age/keys.txt)
   # into the stack's secrets/ folder (git-ignored, mode 600).
-  if [ -x "$dir/render-secrets.sh" ]; then "$dir/render-secrets.sh"; fi
+  if [ -x "$dir/render-secrets.sh" ]; then HOMELAB_HOST=$self "$dir/render-secrets.sh"; fi
   if [ -f "$dir/env/$self.env" ]; then cp "$dir/env/$self.env" "$dir/.env"; fi
+  if [ ! -f "$dir/compose.yaml" ]; then (cd "$dir" && HOMELAB_HOST=$self ./install.sh); return; fi
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" config -q
   if [ "$stack" = monitoring ]; then
     docker run --rm --entrypoint promtool -v "$PWD/$dir/prometheus:/etc/prometheus:ro" \
@@ -74,9 +76,15 @@ apply_local() {
 apply_remote() {
   local h=$1
   $SSH "$h" "mkdir -p .homelab/stacks/$stack"
+  # Secrets a remote host needs are rendered here for that host only (HOMELAB_HOST), shipped, then removed here.
+  if [ -x "$dir/render-secrets.sh" ]; then HOMELAB_HOST=$h "$dir/render-secrets.sh"; fi
   rsync -a --delete -e "$SSH" --exclude ".grafana-applied" --exclude ".config-applied" "$dir/" "$h:.homelab/stacks/$stack/"
+  if [ -x "$dir/render-secrets.sh" ]; then
+    if grep -qw "$self" "$dir/HOSTS"; then HOMELAB_HOST=$self "$dir/render-secrets.sh"; else rm -rf "$dir/secrets"; fi
+  fi
   # Per-machine settings: env/<host>.env becomes the stack's .env on that machine (compose reads it for ${VARS}).
   if [ -f "$dir/env/$h.env" ]; then $SSH "$h" "cp .homelab/stacks/$stack/env/$h.env .homelab/stacks/$stack/.env"; fi
+  if [ ! -f "$dir/compose.yaml" ]; then $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h ./install.sh"; return; fi
   local build=""; if grep -q "^    build:" "$dir/compose.yaml"; then build="HOMELAB_HOST=$h docker compose build --quiet && "; fi
   $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && ${build}HOMELAB_HOST=$h docker compose up -d --remove-orphans"
   reload_config "$h"

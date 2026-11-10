@@ -3,6 +3,8 @@ Host australia
   HostName 100.86.175.2
 Host greenland
   HostName 100.105.211.44
+Host australia-dev
+  HostName 100.86.22.100
 Host *
   User rick
   IdentityFile ~/.ssh/id_ed25519_homelab
