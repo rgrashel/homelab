@@ -65,6 +65,8 @@ services:
       # GitHub MCP pilot (Rick 2026-11-11): lets LiteLLM start local (stdio) MCP servers; off by default upstream.
       # Only the servers listed in config.yaml mcp_servers are started.
       LITELLM_ENABLE_MCP_STDIO: "true"
+      # stdio commands are allowlisted (npx, uvx, ... by default); ours is the pinned GitHub MCP server program.
+      LITELLM_MCP_STDIO_EXTRA_COMMANDS: "github-mcp-server"
     volumes:
       - ./config:/app/config:ro
       - ./bin/github-mcp-server:/opt/mcp/github-mcp-server:ro      # GitHub MCP server v2.1.0 (render-secrets.sh)
