@@ -320,10 +320,30 @@ async function inMyThread(channel, root) {
   } catch { return false }
 }
 
+// A bot posts under more than one bot id: an app's incoming webhook has its own (watcher, 2026-11-11), not the bot
+// user's. Unknown ids are looked up once and matched to the bot user of the same app.
+const APP_USER = new Map()
+async function botUser(bot_id) {
+  if (BOT_IDS.has(bot_id)) return BOT_IDS.get(bot_id)
+  let uid = null
+  try {
+    const b = (await apiGet('bots.info', { bot: bot_id })).bot
+    uid = b.user_id || null
+    if (!uid && b.app_id) {
+      if (!APP_USER.size) for (const [bid, u] of [...BOT_IDS]) {
+        const a = (await apiGet('bots.info', { bot: bid }).catch(() => ({}))).bot?.app_id; if (a) APP_USER.set(a, u)
+      }
+      uid = APP_USER.get(b.app_id) || null
+    }
+  } catch {}
+  BOT_IDS.set(bot_id, uid)
+  return uid
+}
+
 const OK_SUBTYPES = new Set([undefined, 'file_share', 'bot_message', 'thread_broadcast', 'me_message'])
 async function inbound(ev) {
   if (!OK_SUBTYPES.has(ev.subtype)) return                               // edits, deletes, joins, …
-  const uid = ev.user || (ev.bot_id && BOT_IDS.get(ev.bot_id))
+  const uid = ev.user || (ev.bot_id && await botUser(ev.bot_id))
   if (!uid || uid === BOT) return                                        // own posts
   const fromRick = ALLOWED.has(uid), fromPeer = PEERS.has(uid), fromAlerter = ALERTERS.has(uid)
   if (!fromRick && !fromPeer && !fromAlerter) return
