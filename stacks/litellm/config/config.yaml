@@ -71,6 +71,15 @@ mcp_servers:
       GITHUB_APP_INSTALLATION_ID: "169638460"
       GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app.pem
     description: "GitHub (shirelto org) as ground-control-app, read-only pilot"
+  # The loop's lead-tools MCP server on australia-dev (ground-control #1954): the leads' four checked GitHub actions
+  # (open_brief, lead_answer, lead_promote, check_brief), the same scripts and refusals as gc-lead. LiteLLM is its only
+  # caller, with the bearer token from stack lead-tools.
+  lead_tools:
+    transport: http
+    url: http://100.86.22.100:8391/mcp
+    auth_type: bearer_token
+    auth_value: os.environ/LEAD_TOOLS_TOKEN
+    description: "The loop's lead tools (ground-control #1954)"
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY

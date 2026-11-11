@@ -13,6 +13,7 @@ printf 'POSTGRES_PASSWORD=%s\n' "$pg" > secrets/postgres.env
   printf 'DATABASE_URL=postgresql://litellm:%s@postgres:5432/litellm\n' "$pg"
   printf 'UI_USERNAME=rick\nUI_PASSWORD=%s\n' "$(get ui_password)"
   printf 'DEEPSEEK_ENGINE_KEY=%s\n' "$(get deepseek_engine_key)"
+  printf 'LEAD_TOOLS_TOKEN=%s\n' "$(sops decrypt --extract '["lead_tools_token"]' ../lead-tools/secrets.sops.yaml)"   # stack lead-tools
 } > secrets/litellm.env
 # GitHub MCP pilot (Rick 2026-11-11): the ground-control GitHub App's private key, for the GitHub MCP server that
 # LiteLLM runs (mcp_servers.github in config.yaml). Only on this host, mounted read-only into the container.
