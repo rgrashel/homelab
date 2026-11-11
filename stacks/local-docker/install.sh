@@ -30,7 +30,7 @@ sudo install -d -o 1001 -g $U -m 2770 /srv/local-state
 
 # Secrets for shirelto's "Deploy to local", read by the workflow from <state>/local/secrets (shirelto-lead, 2026-11-11).
 # Throwaway: the two database passwords are generated once and kept (the local MySQL volume was created with them);
-# OIDC gets dummy values on purpose (local's address is not registered with Google, so sign-in cannot work there).
+# OIDC: dev's Google client since #669 (dummies before that).
 # Owned by the runner user (uid 1001), readable only by it.
 S=/srv/local-state/local/secrets
 sudo install -d -o 1001 -g $U -m 2770 /srv/local-state/local
@@ -41,6 +41,17 @@ put() {   # put <file> <value>: create once (never overwrite), owner uid 1001, m
 }
 put database_master_password "$(openssl rand -hex 24)"
 put database_app_password    "$(openssl rand -hex 24)"
+# Real values from sops (secrets/, rendered by render-secrets.sh) replace the dummies and are kept in step (#669):
+# dev's Google sign-in client, and the Tailscale join key for local's https address. The dummies stay only until
+# the real values are in sops.
+set_file() {   # set_file <file> <source>: write when different, owner uid 1001, mode 600
+  [ -s "$2" ] || return 0
+  sudo cmp -s "$2" "$S/$1" 2>/dev/null && return 0
+  sudo install -o 1001 -g 1001 -m 600 "$2" "$S/$1" && echo "local secret updated: $1"
+}
+set_file oidc_client_id     secrets/oidc_client_id
+set_file oidc_client_secret secrets/oidc_client_secret
+set_file tailscale_authkey  secrets/tailscale_authkey
 put oidc_client_id           local-dummy-client-id
 put oidc_client_secret       local-dummy-client-secret
 
