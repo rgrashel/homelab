@@ -11,9 +11,13 @@ cd "$(dirname "$0")"
 U=localdeploy SUBID=231072   # subordinate ids after rick (100000+) and kiosk (165536+)
 
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq uidmap slirp4netns >/dev/null
-# Ubuntu restricts unprivileged user namespaces through AppArmor; Docker's documented profile lets rootlesskit use them.
-sudo install -m 644 apparmor-rootlesskit /etc/apparmor.d/usr.bin.rootlesskit
-sudo apparmor_parser -r /etc/apparmor.d/usr.bin.rootlesskit
+# AppArmor: Ubuntu 26.04 ships /etc/apparmor.d/rootlesskit (userns + exec), which is what rootless mode needs. Do NOT
+# add Docker's older usr.bin.rootlesskit profile: on 26.04 it shadows the stock one and rootlesskit fails with
+# "fork/exec /proc/self/exe: permission denied" (seen 2026-11-11).
+[ -f /etc/apparmor.d/rootlesskit ] || { echo "no stock AppArmor profile for rootlesskit on this host"; exit 1; }
+if [ -f /etc/apparmor.d/usr.bin.rootlesskit ] && grep -q "homelab stack local-docker" /etc/apparmor.d/usr.bin.rootlesskit; then
+  sudo apparmor_parser -R /etc/apparmor.d/usr.bin.rootlesskit && sudo rm /etc/apparmor.d/usr.bin.rootlesskit
+fi
 
 # Fixed uid/gid 951: the CI runners' compose names the group by number (group_add), so it must not depend on install order.
 getent group "$U" >/dev/null || sudo groupadd --system --gid 951 "$U"
