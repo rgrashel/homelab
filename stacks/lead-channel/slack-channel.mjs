@@ -71,6 +71,37 @@ async function apiGet(method, args = {}) {
   return d
 }
 
+// The workspace's people and bots. users.list can fail for a long time with Slack's own "fatal_error" (2026-11-11
+// 14:58–15:10Z, every bot, every page size; lab-lead's bridge sat 4 min unconnected and missed Rick's @here). So:
+// users.list; else the members of the channels this bot is in, each looked up with users.info (which kept working);
+// else the last good list saved on disk.
+const DIR_CACHE = path.join(path.dirname(LOG), `${LEAD}.slack-users.json`)
+async function directory() {
+  let users
+  try {
+    users = []
+    for (let cursor = ''; ; ) {
+      const d = await apiGet('users.list', { limit: 200, ...(cursor ? { cursor } : {}) })
+      users.push(...d.members); cursor = d.response_metadata?.next_cursor; if (!cursor) break
+    }
+  } catch (e) {
+    log(`users.list failed (${e.message}); building the list from channel members`)
+    try {
+      const ids = new Set()
+      const chans = (await apiGet('users.conversations', { types: 'public_channel,private_channel', limit: 200 })).channels || []
+      for (const c of chans) for (const m of (await apiGet('conversations.members', { channel: c.id, limit: 200 })).members || []) ids.add(m)
+      users = []
+      for (const id of ids) users.push((await apiGet('users.info', { user: id })).user)
+    } catch (e2) {
+      log(`channel members failed too (${e2.message}); using the saved list`)
+      try { return JSON.parse(fs.readFileSync(DIR_CACHE, 'utf8')) } catch { throw e2 }
+    }
+  }
+  try { fs.writeFileSync(DIR_CACHE, JSON.stringify(users.map(u => ({ id: u.id, name: u.name, real_name: u.real_name, deleted: u.deleted,
+        is_bot: u.is_bot, profile: { bot_id: u.profile?.bot_id, real_name: u.profile?.real_name } })))) } catch {}
+  return users
+}
+
 // Login waits for Slack in the background (retry up to 15 min, as the Mattermost bridge does); tool calls wait for it.
 let BOT, ALLOWED = new Map(), PEERS = new Map(), ALERTERS = new Map(), BOT_IDS = new Map(), USERNAME = new Map()
 const loggedIn = (async () => {
@@ -79,11 +110,7 @@ const loggedIn = (async () => {
     try {
       const me = await api('auth.test')
       BOT = me.user_id
-      const users = []
-      for (let cursor = ''; ; ) {
-        const d = await apiGet('users.list', { limit: 200, ...(cursor ? { cursor } : {}) })
-        users.push(...d.members); cursor = d.response_metadata?.next_cursor; if (!cursor) break
-      }
+      const users = await directory()
       const label = u => u.is_bot ? (u.real_name || u.profile?.real_name || u.name) : u.name
       for (const u of users.filter(u => !u.deleted)) {
         USERNAME.set(u.id, label(u))
@@ -335,6 +362,8 @@ async function botUser(bot_id) {
       }
       uid = APP_USER.get(b.app_id) || null
     }
+    // The alert bot is not a channel member, so the fallback directory may not know it: recognise it by its name.
+    if (ALERT_NAMES.includes(b.name)) { uid = uid || `app:${b.app_id}`; ALERTERS.set(uid, b.name) }
   } catch {}
   BOT_IDS.set(bot_id, uid)
   return uid
