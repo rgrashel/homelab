@@ -1,0 +1,38 @@
+{
+  "display_information": {
+    "name": "shirelto-lead",
+    "description": "Claude Code lead session shirelto-lead (homelab stack lead-channel)",
+    "background_color": "#1f2d3d"
+  },
+  "features": {
+    "bot_user": { "display_name": "shirelto-lead", "always_online": true },
+    "app_home": { "messages_tab_enabled": true, "messages_tab_read_only_enabled": false }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": [
+        "app_mentions:read",
+        "channels:history", "channels:read",
+        "groups:history", "groups:read",
+        "im:history", "im:read", "im:write",
+        "chat:write",
+        "reactions:read", "reactions:write",
+        "files:read", "files:write",
+        "users:read"
+      ]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "bot_events": [
+        "app_mention",
+        "message.channels", "message.groups", "message.im",
+        "reaction_added", "reaction_removed"
+      ]
+    },
+    "interactivity": { "is_enabled": false },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}
