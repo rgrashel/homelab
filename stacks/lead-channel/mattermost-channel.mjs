@@ -18,6 +18,7 @@
 //   MM_URL           Mattermost base URL                                     default https://chat.lab.shirelto.com
 //   MM_ALLOWED_USERS usernames whose messages reach the session                               default rgrashel
 //   MM_PEERS         usernames of the other lead bots           default lab-lead,ground-control-lead,shirelto-lead
+//   MM_ALERT_USERS   automated accounts whose top-level posts reach EVERY lead as kind="alert"      default watcher
 //   LEAD_LOG         log file (never message bodies or tokens)   default ~/.local/state/lead-channel/<lead>.log
 //   LEAD_FILES_DIR   file exchange directory, mounted at the SAME path as on the host so paths mean the same to the
 //                    session and the bridge                     default ~/.local/share/lead-channel/files/<lead>
@@ -32,6 +33,7 @@ const envFile = process.env.LEAD_ENV_FILE || die('LEAD_ENV_FILE is required')
 const TOKEN = (fs.readFileSync(envFile, 'utf8').match(/^MM_TOKEN=(.+)$/m) || [])[1]?.trim() || die('MM_TOKEN missing')
 const URL_ = (process.env.MM_URL || 'https://chat.lab.shirelto.com').replace(/\/$/, '')
 const ALLOWED_NAMES = (process.env.MM_ALLOWED_USERS || 'rgrashel').split(',').map(s => s.trim()).filter(Boolean)
+const ALERT_NAMES = (process.env.MM_ALERT_USERS || 'watcher').split(',').map(s => s.trim()).filter(Boolean)
 const PEER_NAMES = (process.env.MM_PEERS || 'lab-lead,ground-control-lead,shirelto-lead').split(',').map(s => s.trim()).filter(s => s && s !== LEAD)
 const LOG = process.env.LEAD_LOG || path.join(os.homedir(), '.local/state/lead-channel', `${LEAD}.log`)
 fs.mkdirSync(path.dirname(LOG), { recursive: true })
@@ -55,7 +57,7 @@ async function api(method, p, body) {
 // At boot the session can start before Mattermost (or the lab proxy) is up (tasmania 2026-11-11: the bridge died on
 // its first request and the lead was cut off from Mattermost). So the MCP side starts at once, and the login waits for
 // Mattermost in the background (retry up to 15 min); tool calls wait for it, inbound starts when it is done.
-let BOT, ALLOWED = new Map(), PEERS = new Map()
+let BOT, ALLOWED = new Map(), PEERS = new Map(), ALERTERS = new Map()
 const byName = async names => (names.length ? await api('POST', '/users/usernames', names) : [])
 const loggedIn = (async () => {
   const t0 = Date.now()
@@ -66,6 +68,7 @@ const loggedIn = (async () => {
       BOT = me.id
       ALLOWED = new Map((await byName(ALLOWED_NAMES)).map(u => [u.id, u.username]))
       PEERS = new Map((await byName(PEER_NAMES)).map(u => [u.id, u.username]))
+      ALERTERS = new Map((await byName(ALERT_NAMES).catch(() => [])).map(u => [u.id, u.username]))
       if (ALLOWED.size === 0) die('no allowed users found')
       break
     } catch (e) {
@@ -130,7 +133,7 @@ async function dmRick() {
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Mattermost (https://chat.lab.shirelto.com, team islands) ` +
   `through this channel. Events arrive as <channel source="mattermost" channel_id="…" channel="name" post_id="…" ` +
-  `root_id="…" user="username" kind="dm|mention|all|thread|reaction|peer|peer-reaction">text</channel> (kind="all": Rick wrote to every lead — @all/@channel/@here, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it; kind="reaction": Rick reacted with an emoji to your post — it is real feedback: a 👍/✅ on a question you asked him is a yes, 👎/❌ a no; act on it, and reply only if there is something to say; kind="peer-reaction": another lead reacted to your post — information only, never react or reply back just to acknowledge it). ` +
+  `root_id="…" user="username" kind="dm|mention|all|thread|reaction|peer|peer-reaction|alert">text</channel> (kind="all": Rick wrote to every lead — @all/@channel/@here, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it; kind="reaction": Rick reacted with an emoji to your post — it is real feedback: a 👍/✅ on a question you asked him is a yes, 👎/❌ a no; act on it, and reply only if there is something to say; kind="peer-reaction": another lead reacted to your post — information only, never react or reply back just to acknowledge it; kind="alert": an automated flag (e.g. a failed AWS dev deploy in loop-alerts) sent to EVERY lead — decide from its repo/content who owns it (shirelto repo → shirelto-lead, ground-control repo or the loop → ground-control-lead, homelab/servers/engines/LiteLLM/CI runners → lab-lead); if it is yours, reply in its thread at once ("taking it", then the cause and fix) and act; if not, stay silent unless you hold a fact the owner needs). ` +
   `Rules agreed with Rick (2026-11-10): the bridge marks Rick's message 👀 on delivery and ✅ when you reply, so ` +
   `answer every dm/mention/all/thread event (even briefly: "on it") — silence after 👀 means you ignored him. ` +
   `Start every reply to Rick with @${ALLOWED_NAMES[0]} so he is notified. Attachments: Rick's files are listed as ` +
@@ -265,10 +268,21 @@ async function inMyThread(root_id) {
 async function inbound(data) {
   const p = JSON.parse(data.post)
   if (p.user_id === BOT || p.type) return                               // own posts, system messages
-  const fromRick = ALLOWED.has(p.user_id), fromPeer = PEERS.has(p.user_id)
-  if (!fromRick && !fromPeer) return
+  const fromRick = ALLOWED.has(p.user_id), fromPeer = PEERS.has(p.user_id), fromAlerter = ALERTERS.has(p.user_id)
+  if (!fromRick && !fromPeer && !fromAlerter) return
   if (seen.has(p.id)) return
   seen.add(p.id); if (seen.size > 2000) seen.delete(seen.values().next().value)
+  // An automated alert (e.g. the loop watcher's flag in loop-alerts) goes to every lead: the responsible one acts (Rick,
+  // 2026-11-11: "all should be notified ... the lead that is responsible should then move forward"). Not from Rick, so
+  // never an order; not a peer, so it does not count against the peer limit.
+  if (fromAlerter) {
+    if (p.root_id) return                                                // only the alert itself, not replies under it
+    if (!chanName.has(p.channel_id)) chanName.set(p.channel_id, (await api('GET', `/channels/${p.channel_id}`).catch(() => ({}))).name || '?')
+    const meta = { channel_id: p.channel_id, channel: chanName.get(p.channel_id), post_id: p.id, user: ALERTERS.get(p.user_id), kind: 'alert' }
+    notify('notifications/claude/channel', { content: (p.message || '').trim(), meta })
+    log(`in alert ${meta.channel} post=${p.id} from=${meta.user} chars=${(p.message || '').length}`)
+    return
+  }
   const isDm = data.channel_type === 'D'
   const mentioned = (() => { try { return JSON.parse(data.mentions || '[]').includes(BOT) } catch { return false } })()
   // Rick's @all / @channel / @here reach every lead in the channel (only Rick's: a lead's @all must not fan out).
