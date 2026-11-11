@@ -1,0 +1,1 @@
+{"display_information":{"name":"watcher","description":"Automated flags from the loop's watchers (posts to #loop-alerts)","background_color":"#7a1f1f"},"features":{"bot_user":{"display_name":"watcher","always_online":false}},"oauth_config":{"scopes":{"bot":["incoming-webhook"]}},"settings":{"org_deploy_enabled":false,"socket_mode_enabled":false,"token_rotation_enabled":false}}

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Start (or resume) a lead session wired to Mattermost:   lead-session <lead> [claude args, e.g. --resume ID]
+# Start (or resume) a lead session wired to the chat (Slack or Mattermost, per the lead-channel stack):   lead-session <lead> [claude args, e.g. --resume ID]
 # Installed by the homelab lead-channel stack. The first start asks to confirm the development channel.
 set -euo pipefail
 lead=${1:?usage: lead-session <lead> [claude args...]}; shift
 cfg=$HOME/.config/lead-channel/mcp/$lead.json
 [ -f "$cfg" ] || { echo "no lead-channel config for $lead on this machine"; exit 1; }
 claude=$(command -v claude || echo "$HOME/.local/bin/claude")
-exec "$claude" --mcp-config "$cfg" --dangerously-load-development-channels server:mattermost "$@"
+srv=$(python3 -c 'import json,sys; print(next(iter(json.load(open(sys.argv[1]))["mcpServers"])))' "$cfg")   # slack or mattermost
+exec "$claude" --mcp-config "$cfg" --dangerously-load-development-channels "server:$srv" "$@"

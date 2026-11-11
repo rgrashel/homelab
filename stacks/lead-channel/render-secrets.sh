@@ -7,4 +7,7 @@ cd "$(dirname "$0")"
 LEADS=$(. "env/$HOMELAB_HOST.env"; echo "$LEADS")
 rm -rf secrets; install -d -m 700 secrets
 umask 077
-for l in $LEADS; do printf 'MM_TOKEN=%s\n' "$(sops decrypt --extract "[\"token_${l//-/_}\"]" secrets.sops.yaml)" > "secrets/$l.env"; done
+x() { sops decrypt --extract "[\"$1\"]" secrets.sops.yaml; }
+for l in $LEADS; do k=${l//-/_}
+  printf 'MM_TOKEN=%s\nSLACK_BOT_TOKEN=%s\nSLACK_APP_TOKEN=%s\n' "$(x token_$k)" "$(x slack_bot_$k)" "$(x slack_app_$k)" > "secrets/$l.env"
+done
