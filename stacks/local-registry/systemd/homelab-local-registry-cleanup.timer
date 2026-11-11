@@ -1,0 +1,7 @@
+[Unit]
+Description=Nightly local registry cleanup (homelab local-registry)
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target

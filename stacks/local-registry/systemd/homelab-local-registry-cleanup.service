@@ -1,0 +1,8 @@
+[Unit]
+Description=Local registry: keep the newest 10 images per repository, garbage-collect the rest (homelab local-registry)
+After=docker.service
+[Service]
+Type=oneshot
+User=rick
+Environment=KEEP=10
+ExecStart=/home/rick/.homelab/stacks/local-registry/cleanup.sh
