@@ -36,6 +36,9 @@ import os
 if os.path.exists(mcpkey):
     servers["github"] = {"type": "http", "url": "https://llm.lab.shirelto.com/github/mcp",
                          "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
+    # The loop's four checked GitHub actions (ground-control #1954), same key, its own LiteLLM path.
+    servers["lead-tools"] = {"type": "http", "url": "https://llm.lab.shirelto.com/lead_tools/mcp",
+                             "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
 print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
