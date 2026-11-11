@@ -1,0 +1,9 @@
+# homelab stack local-docker: Docker's documented AppArmor profile for rootless mode (Ubuntu restricts user namespaces)
+abi <abi/4.0>,
+include <tunables/global>
+
+/usr/bin/rootlesskit flags=(unconfined) {
+  userns,
+
+  include if exists <local/usr.bin.rootlesskit>
+}

@@ -1,0 +1,19 @@
+# homelab stack local-docker: rootless dockerd (user localdeploy) for shirelto's local deploys
+[Unit]
+Description=Rootless Docker for local deploys (homelab local-docker)
+
+[Service]
+Environment=PATH=/usr/bin:/sbin:/usr/sbin:/bin
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=slirp4netns
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=builtin
+ExecStart=/usr/bin/dockerd-rootless.sh -H unix:///srv/local-docker/docker.sock
+# The CI runners (group localdeploy) must be able to use the socket, not only its owner.
+ExecStartPost=/usr/bin/sh -c 'for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do [ -S /srv/local-docker/docker.sock ] && exec chmod 660 /srv/local-docker/docker.sock; sleep 1; done; exit 1'
+Restart=always
+RestartSec=5
+Delegate=yes
+Type=simple
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

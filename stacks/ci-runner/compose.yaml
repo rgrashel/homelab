@@ -11,7 +11,12 @@ x-runner: &runner
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   cpus: 24
-  mem_limit: 12g
+  mem_limit: 14g   # 12 -> 14 GB 2026-11-11: room for the Terraform + smoke-test client of local deploys
+  # The shared "local" engine (homelab stack local-docker): a ROOTLESS Docker running as user localdeploy (gid 951),
+  # never australia's own Docker. Its socket folder and the shared Terraform state folder are the only host paths.
+  group_add: ["951"]
+  environment: &runner_env
+    DOCKER_HOST: unix:///run/local-docker/docker.sock
   pids_limit: 4096
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
@@ -22,6 +27,7 @@ services:
     <<: *runner
     container_name: ci-runner
     environment:
+      <<: *runner_env
       RUNNER_NAME: australia
       RUNNER_URL: https://github.com/shirelto
     volumes:
@@ -30,10 +36,13 @@ services:
       - toolcache:/home/runner/toolcache
       - m2:/home/runner/.m2
       - tfcache:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
   runner2:
     <<: *runner
     container_name: ci-runner-2
     environment:
+      <<: *runner_env
       RUNNER_NAME: australia-2
       RUNNER_URL: https://github.com/shirelto
     volumes:
@@ -42,10 +51,13 @@ services:
       - toolcache2:/home/runner/toolcache
       - m22:/home/runner/.m2
       - tfcache2:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
   runner3:
     <<: *runner
     container_name: ci-runner-3
     environment:
+      <<: *runner_env
       RUNNER_NAME: australia-3
       RUNNER_URL: https://github.com/shirelto
     volumes:
@@ -54,6 +66,8 @@ services:
       - toolcache3:/home/runner/toolcache
       - m23:/home/runner/.m2
       - tfcache3:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
 volumes:
   config:
   work:
