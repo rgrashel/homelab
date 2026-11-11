@@ -4,8 +4,8 @@
 # connects to http://100.86.22.100:8391/mcp with the bearer token, and each lead's LiteLLM key is granted this server.
 #   ~/.config/ground-control/lead-tools/token     the bearer token (600), the path the loop's settings name
 #   ~/.config/systemd/user/lead-tools.service     the unit from ground-control's main (tools/by-hand/lead-tools.service)
-# The program itself is the loop's: %h/gc-run/scratchpad/bin/lead-tools.py, refreshed by the loop. The unit is started
-# only once that file exists.
+# The program is the loop's: the unit runs bin/lead-tools-start.sh (#1957), which starts lead-tools.py from the running
+# watcher's copy (main's settings). The unit is started only once the starter exists.
 set -euo pipefail
 cd "$(dirname "$0")"
 install -d -m 700 "$HOME/.config/ground-control/lead-tools"
@@ -19,9 +19,9 @@ fi
 rm -f /tmp/lead-tools.service.$$
 systemctl --user daemon-reload
 systemctl --user enable lead-tools.service >/dev/null 2>&1
-if [ -r "$HOME/gc-run/scratchpad/bin/lead-tools.py" ]; then
+if [ -r "$HOME/gc-run/scratchpad/bin/lead-tools-start.sh" ]; then   # the starter (ground-control #1957)
   if [ -n "${changed:-}" ] || ! systemctl --user is-active -q lead-tools.service; then systemctl --user restart lead-tools.service; fi
   sleep 2; echo "lead-tools: $(systemctl --user is-active lead-tools.service)"
 else
-  echo "lead-tools: enabled, NOT started: ~/gc-run/scratchpad/bin/lead-tools.py is not there yet (the loop's flat copy refreshes it)"
+  echo "lead-tools: enabled, NOT started: ~/gc-run/scratchpad/bin/lead-tools-start.sh is not there yet (the loop's flat copy refreshes it)"
 fi
