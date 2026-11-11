@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# gh as ground-control-app (homelab stack lead-github): the leads' gh calls and git's GitHub logins use the app's
+# installation token, never Rick's account (Rick 2026-11-11). Same commands; only the identity changes.
+GH_TOKEN=$("$(dirname "$0")/gh-app-token") || { echo "gh (lead-github): could not get the app token" >&2; exit 1; }
+export GH_TOKEN
+exec /usr/bin/gh "$@"

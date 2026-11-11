@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# gh-app-token: print an installation token of ground-control-app for the shirelto org (both repos), cached until
+# 10 minutes before it expires. Installed by the homelab stack lead-github (Rick 2026-11-11: the leads act on GitHub
+# only as the app, never as Rick). Uses the loop's own app key (~/.config/github-apps), read only here.
+set -euo pipefail
+APP_ID=5088658 INSTALLATION_ID=169638460
+KEY=${GC_APP_KEY:-$HOME/.config/github-apps/ground-control-app.pem}
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/lead-github/token.json
+mkdir -p "$(dirname "$cache")"; chmod 700 "$(dirname "$cache")"
+if [ -s "$cache" ] && python3 -c 'import json,sys,datetime as d; t=json.load(open(sys.argv[1])); e=d.datetime.fromisoformat(t["expires_at"].replace("Z","+00:00")); sys.exit(0 if e-d.datetime.now(d.UTC)>d.timedelta(minutes=10) else 1)' "$cache" 2>/dev/null; then
+  python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$cache"; exit 0
+fi
+b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+now=$(date +%s)
+h=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+p=$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' $((now-60)) $((now+540)) "$APP_ID" | b64)
+s=$(printf '%s.%s' "$h" "$p" | openssl dgst -sha256 -sign "$KEY" -binary | b64)
+umask 077
+printf 'Authorization: Bearer %s.%s.%s\n' "$h" "$p" "$s" | curl -fsS -X POST -H @- -H 'Accept: application/vnd.github+json' \
+  "https://api.github.com/app/installations/$INSTALLATION_ID/access_tokens" > "$cache.new"
+mv "$cache.new" "$cache"
+python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$cache"
