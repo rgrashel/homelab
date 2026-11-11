@@ -28,6 +28,22 @@ uid=$(id -u $U)
 sudo install -d -o $U -g $U -m 2750 /srv/local-docker
 sudo install -d -o 1001 -g $U -m 2770 /srv/local-state
 
+# Secrets for shirelto's "Deploy to local", read by the workflow from <state>/local/secrets (shirelto-lead, 2026-11-11).
+# Throwaway: the two database passwords are generated once and kept (the local MySQL volume was created with them);
+# OIDC gets dummy values on purpose (local's address is not registered with Google, so sign-in cannot work there).
+# Owned by the runner user (uid 1001), readable only by it.
+S=/srv/local-state/local/secrets
+sudo install -d -o 1001 -g $U -m 2770 /srv/local-state/local
+sudo install -d -o 1001 -g 1001 -m 700 $S
+put() {   # put <file> <value>: create once (never overwrite), owner uid 1001, mode 600
+  sudo test -s "$S/$1" && return 0
+  printf '%s' "$2" | sudo tee "$S/$1" >/dev/null; sudo chown 1001:1001 "$S/$1"; sudo chmod 600 "$S/$1"
+}
+put database_master_password "$(openssl rand -hex 24)"
+put database_app_password    "$(openssl rand -hex 24)"
+put oidc_client_id           local-dummy-client-id
+put oidc_client_secret       local-dummy-client-secret
+
 sudo install -d /etc/systemd/system/user-$uid.slice.d
 sudo install -m 644 user-slice-limits.conf /etc/systemd/system/user-$uid.slice.d/50-homelab-limits.conf
 sudo systemctl daemon-reload
