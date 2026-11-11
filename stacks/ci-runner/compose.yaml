@@ -17,6 +17,7 @@ x-runner: &runner
   group_add: ["951"]
   environment: &runner_env
     DOCKER_HOST: unix:///run/local-docker/docker.sock
+    LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry; shirelto's CI pushes, Deploy to local pulls
   pids_limit: 4096
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
