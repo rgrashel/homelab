@@ -51,7 +51,7 @@ sudo loginctl enable-linger $U
 
 for d in .config .config/systemd .config/systemd/user .config/docker; do sudo install -d -o $U -g $U /var/lib/$U/$d; done
 # Restart the engine only when its unit or daemon.json changed: a restart stops every local container (local's app + MySQL).
-before=$(sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json 2>/dev/null | sha256sum)
+before=$({ sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json 2>/dev/null || true; } | sha256sum)   # daemon.json may not exist yet
 sudo install -o $U -g $U -m 644 docker.service /var/lib/$U/.config/systemd/user/docker.service
 # daemon.json: trusts the local image registry (stack local-registry, plain HTTP on the tailnet address).
 sudo install -o $U -g $U -m 644 daemon.json /var/lib/$U/.config/docker/daemon.json
