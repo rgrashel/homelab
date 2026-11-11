@@ -52,14 +52,30 @@ async function api(method, p, body) {
   if (!r.ok) throw new Error(`${method} ${p} -> ${r.status} ${(() => { try { return JSON.parse(t).id || '' } catch { return '' } })()}`)
   return t ? JSON.parse(t) : null
 }
-const me = await api('GET', '/users/me')
-if (me.username !== LEAD) die(`token belongs to ${me.username}, not ${LEAD}`)
-const BOT = me.id
+// At boot the session can start before Mattermost (or the lab proxy) is up (tasmania 2026-11-11: the bridge died on
+// its first request and the lead was cut off from Mattermost). So the MCP side starts at once, and the login waits for
+// Mattermost in the background (retry up to 15 min); tool calls wait for it, inbound starts when it is done.
+let BOT, ALLOWED = new Map(), PEERS = new Map()
 const byName = async names => (names.length ? await api('POST', '/users/usernames', names) : [])
-const ALLOWED = new Map((await byName(ALLOWED_NAMES)).map(u => [u.id, u.username]))
-const PEERS = new Map((await byName(PEER_NAMES)).map(u => [u.id, u.username]))
-if (ALLOWED.size === 0) die('no allowed users found')
-log(`start lead=${LEAD} bot=${BOT} allowed=${[...ALLOWED.values()]} peers=${[...PEERS.values()]} pid=${process.pid}`)
+const loggedIn = (async () => {
+  const t0 = Date.now()
+  for (let wait = 2000; ; wait = Math.min(wait * 2, 30e3)) {
+    try {
+      const me = await api('GET', '/users/me')
+      if (me.username !== LEAD) die(`token belongs to ${me.username}, not ${LEAD}`)
+      BOT = me.id
+      ALLOWED = new Map((await byName(ALLOWED_NAMES)).map(u => [u.id, u.username]))
+      PEERS = new Map((await byName(PEER_NAMES)).map(u => [u.id, u.username]))
+      if (ALLOWED.size === 0) die('no allowed users found')
+      break
+    } catch (e) {
+      if (Date.now() - t0 > 900e3) die(`mattermost unreachable for 15 min: ${e.message}`)
+      log(`mattermost not reachable yet (${e.message}); retrying in ${wait / 1000}s`)
+      await new Promise(r => setTimeout(r, wait))
+    }
+  }
+  log(`start lead=${LEAD} bot=${BOT} allowed=${[...ALLOWED.values()]} peers=${[...PEERS.values()]} pid=${process.pid}`)
+})()
 
 const react = (post_id, emoji_name, remove = false) =>
   (remove ? api('DELETE', `/users/${BOT}/posts/${post_id}/reactions/${emoji_name}`)
@@ -170,6 +186,7 @@ async function handle(msg) {
   if (method === 'notifications/initialized') { ready = true; while (queued.length) send(queued.shift()); return }
   if (method === 'ping') return send({ id, result: {} })
   if (method === 'tools/list') return send({ id, result: { tools: TOOLS } })
+  if (method === 'tools/call' || method === 'notifications/claude/channel/permission_request') await loggedIn
   if (method === 'tools/call' && params?.name === 'fetch_file') {
     try {
       const { dest, info } = await fetchFile(params.arguments?.file_id)
@@ -348,4 +365,4 @@ function connect() {
   }
   ws.onerror = () => {}
 }
-connect()
+loggedIn.then(connect)
