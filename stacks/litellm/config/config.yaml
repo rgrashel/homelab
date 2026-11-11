@@ -57,6 +57,23 @@ litellm_settings:
   drop_params: false
   telemetry: false
 
+# GitHub MCP pilot (Rick 2026-11-11): the official GitHub MCP server, signed in as the ground-control GitHub App
+# (app 5088658, installation 169638460 = org shirelto; it renews its own 1-hour tokens). Leads reach it at
+# /github/mcp with their own LiteLLM key; a key reaches it only when granted (object_permission.mcp_servers).
+# Pilot: READ-ONLY and four toolsets; lab-lead's key only.
+mcp_servers:
+  github:
+    transport: stdio
+    command: /opt/mcp/github-mcp-server
+    args: ["stdio", "--read-only", "--toolsets", "repos,issues,pull_requests,actions"]
+    env:
+      GITHUB_APP_ID: "5088658"
+      GITHUB_APP_INSTALLATION_ID: "169638460"
+      GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app.pem
+    description: "GitHub (shirelto org) as ground-control-app, read-only pilot"
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   database_url: os.environ/DATABASE_URL
+  # A key reaches only the MCP servers it was granted explicitly (no inheritance from its team).
+  require_key_mcp_access_defined: true
