@@ -13,26 +13,30 @@ new=/mnt/backup-new
 [ "$(findmnt -no SOURCE /srv/backup)" = /dev/mapper/ubuntu--vg-backup--temp ] || { echo "/srv/backup is not the temporary LV: nothing to move"; exit 1; }
 
 # 1. The new volume, same checks and layout as setup-backup-volume.sh, mounted at a staging path for now.
-sys=$(lsblk -no PKNAME "$(findmnt -no SOURCE /boot)")
-[ "/dev/$sys" != "$dev" ] || { echo "$dev is the system disk"; exit 1; }
-[ "$(lsblk -no NAME "$dev" | wc -l)" = 1 ] || { echo "$dev has partitions: refusing"; lsblk "$dev"; exit 1; }
-[ -z "$(wipefs -n "$dev")" ] || { echo "$dev has signatures: refusing"; wipefs -n "$dev"; exit 1; }
-vgs backup-vg >/dev/null 2>&1 && { echo "backup-vg already exists"; exit 1; }
-echo "new disk $dev: $(lsblk -dno SIZE,MODEL,SERIAL "$dev")"
-pvcreate -q "$dev"
-vgcreate -q backup-vg "$dev"
-lvcreate -q -n backup -l 100%FREE backup-vg
-mkfs.ext4 -q -L backup -m 0 /dev/backup-vg/backup
-install -d "$new"
-mount -o noatime /dev/backup-vg/backup "$new"
+if [ "$(findmnt -no SOURCE "$new" 2>/dev/null)" = /dev/mapper/backup--vg-backup ]; then
+  echo "resuming: the new volume is already made and mounted at $new"     # a first run stopped after this step
+else
+  sys=$(lsblk -no PKNAME "$(findmnt -no SOURCE /boot)")
+  [ "/dev/$sys" != "$dev" ] || { echo "$dev is the system disk"; exit 1; }
+  [ "$(lsblk -no NAME "$dev" | wc -l)" = 1 ] || { echo "$dev has partitions: refusing"; lsblk "$dev"; exit 1; }
+  [ -z "$(wipefs -n "$dev")" ] || { echo "$dev has signatures: refusing"; wipefs -n "$dev"; exit 1; }
+  vgs backup-vg >/dev/null 2>&1 && { echo "backup-vg already exists"; exit 1; }
+  echo "new disk $dev: $(lsblk -dno SIZE,MODEL,SERIAL "$dev")"
+  pvcreate -q "$dev"
+  vgcreate -q backup-vg "$dev"
+  lvcreate -q -n backup -l 100%FREE backup-vg
+  mkfs.ext4 -q -L backup -m 0 /dev/backup-vg/backup
+  install -d "$new"
+  mount -o noatime /dev/backup-vg/backup "$new"
+fi
 
 # 2. Stop Kopia (the only writer; nightly agents run at 03:30Z, offsite sync at 06:00Z) and copy.
 docker compose -f "$stack/compose.yaml" stop kopia
 trap 'docker compose -f "$stack/compose.yaml" start kopia' EXIT
 echo "copying $(du -sh /srv/backup | cut -f1) ..."
-rsync -aHAX --numeric-ids /srv/backup/ "$new"/
+rsync -aHAX --numeric-ids --delete /srv/backup/ "$new"/
 # Verify: a second pass must find nothing left to copy, and file counts must match.
-left=$(rsync -aHAXn --numeric-ids --out-format='%n' /srv/backup/ "$new"/ | grep -v '/$' | wc -l)
+left=$(rsync -aHAXn --numeric-ids --out-format='%n' /srv/backup/ "$new"/ | { grep -v '/$' || true; } | wc -l)   # grep finds nothing on success
 [ "$left" = 0 ] || { echo "verify failed: $left files differ; new volume left at $new, /srv/backup unchanged"; exit 1; }
 [ "$(find /srv/backup | wc -l)" = "$(find "$new" | wc -l)" ] || { echo "verify failed: file counts differ"; exit 1; }
 
