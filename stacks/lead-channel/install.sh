@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON the target machine (apply.sh): installs the chat bridge for the leads listed in .env (LEADS=...).
-# CHAT in .env picks the chat: slack (default since 2026-11-11, Rick: back to Slack) or mattermost. Both bridges are
-# installed; the MCP config names the chosen one, and lead-session loads that server as the channel. Switching is
-# CHAT=... in env/<host>.env, apply, and a restart of the lead sessions.
-#   ~/.local/share/lead-channel/mattermost-channel.mjs   the bridge (run in a pinned Node container)
+# The chat is Slack (since 2026-11-11; Mattermost was removed the same day, its bridge is in git history).
+#   ~/.local/share/lead-channel/slack-channel.mjs        the bridge (run in a pinned Node container)
 #   ~/.config/lead-channel/<lead>.env                     the lead's bot token (600; moved out of secrets/)
 #   ~/.config/lead-channel/mcp/<lead>.json                the MCP config Claude Code loads
 #   ~/.local/bin/lead-session                             launcher: lead-session <lead> [claude args...]
@@ -15,9 +13,8 @@ cd "$(dirname "$0")"
 IMG=node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (same as dsh)
 share=$HOME/.local/share/lead-channel conf=$HOME/.config/lead-channel state=$HOME/.local/state/lead-channel
 install -d -m 755 "$share" "$HOME/.local/bin" "$state"; install -d -m 700 "$conf" "$conf/mcp"
-CHAT=${CHAT:-slack}
-case $CHAT in slack|mattermost) ;; *) echo "CHAT must be slack or mattermost"; exit 1;; esac
-install -m 644 mattermost-channel.mjs slack-channel.mjs "$share/"
+CHAT=slack
+install -m 644 slack-channel.mjs "$share/"; rm -f "$share/mattermost-channel.mjs"
 install -m 755 bin/lead-session "$HOME/.local/bin/lead-session"
 docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
 for l in $LEADS; do

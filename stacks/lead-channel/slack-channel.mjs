@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Slack channel for a Claude Code lead session (channels research preview). The Slack twin of mattermost-channel.mjs
+// Slack channel for a Claude Code lead session (channels research preview). Port of the former Mattermost bridge (git history)
 // (Rick, 2026-11-11: back to Slack): same rules, same tools, same event kinds, so a lead behaves the same on either.
 //
 // Claude Code starts this as an MCP server over stdio (install.sh / bin/lead-session). It connects to Slack as ONE app
@@ -22,7 +22,7 @@
 //   SLACK_ALLOWED_USERS  Slack usernames whose messages reach the session                         default rgrashel
 //   SLACK_PEERS      the other lead bots (real names)           default lab-lead,ground-control-lead,shirelto-lead
 //   SLACK_ALERT_USERS  automated bots whose top-level posts reach EVERY lead as kind="alert"       default watcher
-//   LEAD_LOG / LEAD_FILES_DIR   as in mattermost-channel.mjs
+//   LEAD_LOG / LEAD_FILES_DIR   the log file and the file exchange directory
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -102,7 +102,7 @@ async function directory() {
   return users
 }
 
-// Login waits for Slack in the background (retry up to 15 min, as the Mattermost bridge does); tool calls wait for it.
+// Login waits for Slack in the background (retry up to 15 min); tool calls wait for it.
 let BOT, ALLOWED = new Map(), PEERS = new Map(), ALERTERS = new Map(), BOT_IDS = new Map(), USERNAME = new Map()
 const loggedIn = (async () => {
   const t0 = Date.now()

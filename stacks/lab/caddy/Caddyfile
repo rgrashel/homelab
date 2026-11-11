@@ -23,10 +23,6 @@
 	handle @grafana {
 		reverse_proxy 100.83.66.56:3000   # monitoring node: Grafana
 	}
-	@chat host chat.lab.shirelto.com
-	handle @chat {
-		reverse_proxy 100.119.236.39:8065   # mattermost node
-	}
 	@llm host llm.lab.shirelto.com
 	handle @llm {
 		reverse_proxy 100.101.97.33:4000   # litellm node

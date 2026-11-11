@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # DUCT TAPE, by Rick's explicit decision (2026-11-10): Claude Code shows a "Loading development channels" dialog on
-# EVERY start when a custom channel (our Slack or Mattermost bridge) is loaded, with no setting to pre-approve it
+# EVERY start when a custom channel (our Slack bridge) is loaded, with no setting to pre-approve it
 # (anthropics/claude-code#42486, open). For unattended starts, wait for that exact dialog in the tmux pane and choose
 # option 1 ("I am using this for local development", the preselected one). Remove this once #42486 is fixed or the
 # bridge loads through an allowlisted plugin.

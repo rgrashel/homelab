@@ -1,7 +1,7 @@
 # Hermes Agent (Nous Research), Rick's personal assistant: fresh install 2026-11-10. Web dashboard + chat at
 # https://hermes.lab.shirelto.com (tailnet only, username/password login), behind its own Tailscale node "hermes".
 # Models through LiteLLM with its own key (local DeepSeek / Qwen). Its commands run INSIDE this container only:
-# no Docker socket, no keys to other machines, no passwords in its settings. Messaging (Mattermost) not set up yet.
+# no Docker socket, no keys to other machines, no passwords in its settings. Messaging not set up yet.
 # All its data (config.yaml, memories, skills, sessions) is in the hermes-data volume, backed up nightly.
 # Apply with ../../apply.sh hermes.
 name: hermes
