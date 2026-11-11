@@ -20,9 +20,9 @@ docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
 for l in $LEADS; do
   install -m 600 "secrets/$l.env" "$conf/$l.env"
   install -d -m 700 "$share/files" "$share/files/$l"
-  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" > "$conf/mcp/$l.json" <<'PY'
+  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" "secrets/$l.mcp-key" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
-lead, img, share, conf, state, ug, chat = sys.argv[1:]
+lead, img, share, conf, state, ug, chat, mcpkey = sys.argv[1:]
 files = f"{share}/files/{lead}"
 args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges", "--memory", "256m", "--label", f"lead-channel={lead}",
@@ -30,7 +30,13 @@ args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "
         "-e", f"LEAD_FILES_DIR={files}", "-v", f"{files}:{files}",   # same path inside and out
         "-v", f"{conf}/{lead}.env:/run/lead.env:ro", "-v", f"{state}:/logs", "-v", f"{share}/{chat}-channel.mjs:/app/{chat}-channel.mjs:ro",
         img, "node", f"/app/{chat}-channel.mjs"]
-print(json.dumps({"mcpServers": {chat: {"command": "docker", "args": args}}}, indent=2))
+servers = {chat: {"command": "docker", "args": args}}
+# GitHub as ground-control-app, through LiteLLM's MCP gateway, with this lead's own key (only where one exists).
+import os
+if os.path.exists(mcpkey):
+    servers["github"] = {"type": "http", "url": "https://llm.lab.shirelto.com/github/mcp",
+                         "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
+print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
 done

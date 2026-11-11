@@ -10,4 +10,6 @@ umask 077
 x() { sops decrypt --extract "[\"$1\"]" secrets.sops.yaml; }
 for l in $LEADS; do k=${l//-/_}
   printf 'SLACK_BOT_TOKEN=%s\nSLACK_APP_TOKEN=%s\n' "$(x slack_bot_$k)" "$(x slack_app_$k)" > "secrets/$l.env"
+  # GitHub through LiteLLM's MCP gateway (pilot 2026-11-11): the lead's own LiteLLM key, granted only the github server.
+  if m=$(x litellm_mcp_key_$k 2>/dev/null); then printf '%s' "$m" > "secrets/$l.mcp-key"; else rm -f "secrets/$l.mcp-key"; fi
 done
