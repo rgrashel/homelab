@@ -1,0 +1,19 @@
+# Local image registry on australia for shirelto's local deploys (Rick 2026-11-11: "this isn't supposed to take 2 minutes").
+# CI (on australia's runners) pushes the image it just built; "Deploy to local" pulls it over the host, in seconds.
+# Docker's official registry (CNCF Distribution). Plain HTTP on australia's tailnet address only (no TLS, no auth):
+# reachable from the CI runners, the rootless local engine and other tailnet devices, not from the LAN or internet.
+# The local engine trusts it via insecure-registries (stack local-docker). Images are throwaway (dev builds).
+services:
+  registry:
+    image: registry@sha256:38907510915c3f1604c7e83d6ab602ab3020d092f73bdaed8696773693ff768c   # registry:3 (2026-11-05)
+    container_name: local-registry
+    restart: unless-stopped
+    ports: ["100.86.175.2:5005:5000"]
+    environment:
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"     # lets old tags be deleted and garbage-collected
+    volumes:
+      - data:/var/lib/registry
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  data: {}

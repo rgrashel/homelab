@@ -49,15 +49,22 @@ sudo install -m 644 user-slice-limits.conf /etc/systemd/system/user-$uid.slice.d
 sudo systemctl daemon-reload
 sudo loginctl enable-linger $U
 
-for d in .config .config/systemd .config/systemd/user; do sudo install -d -o $U -g $U /var/lib/$U/$d; done
+for d in .config .config/systemd .config/systemd/user .config/docker; do sudo install -d -o $U -g $U /var/lib/$U/$d; done
+# Restart the engine only when its unit or daemon.json changed: a restart stops every local container (local's app + MySQL).
+before=$(sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json 2>/dev/null | sha256sum)
 sudo install -o $U -g $U -m 644 docker.service /var/lib/$U/.config/systemd/user/docker.service
+# daemon.json: trusts the local image registry (stack local-registry, plain HTTP on the tailnet address).
+sudo install -o $U -g $U -m 644 daemon.json /var/lib/$U/.config/docker/daemon.json
+after=$(sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json | sha256sum)
 # Linger starts the user's systemd manager, but not instantly (first apply 2026-11-11: "Transport endpoint is not
 # connected"). Start it explicitly and wait until it answers.
 sudo systemctl start user@$uid.service
 for i in $(seq 1 30); do sudo systemctl --user -M $U@ show-environment >/dev/null 2>&1 && break; sleep 1; done
 sudo systemctl --user -M $U@ daemon-reload
 sudo systemctl --user -M $U@ enable docker.service >/dev/null 2>&1
-sudo systemctl --user -M $U@ restart docker.service
+if [ "$before" != "$after" ] || ! sudo systemctl --user -M $U@ is-active -q docker.service; then
+  echo "engine config changed: restarting the local engine"; sudo systemctl --user -M $U@ restart docker.service
+fi
 for i in $(seq 1 30); do sudo -u $U DOCKER_HOST=unix:///srv/local-docker/docker.sock docker info >/dev/null 2>&1 && break; sleep 1; done
 sudo -u $U DOCKER_HOST=unix:///srv/local-docker/docker.sock docker info --format 'local engine up: docker {{.ServerVersion}}, cgroup v{{.CgroupVersion}}, {{.SecurityOptions}}'
 echo "localdeploy gid (the runners' group_add): $(getent group $U | cut -d: -f3)"
