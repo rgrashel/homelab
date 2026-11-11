@@ -73,6 +73,8 @@ apply_local() {
   if [ -x "$dir/post-apply.sh" ]; then "$dir/post-apply.sh"; fi
 }
 
+# Installs a remote stack's systemd/ units and enables its timers ($1 = stack); run through ssh as: bash -c "$REMOTE_UNITS" _ <stack>
+REMOTE_UNITS='bash -c '"'"'cd .homelab/stacks/$1/systemd && for u in *; do sudo install -m 0644 "$u" /etc/systemd/system/; done && sudo systemctl daemon-reload && for t in *.timer; do [ -e "$t" ] && sudo systemctl enable --now "$t" >/dev/null; done; echo "units installed: $(ls | tr "\n" " ")"'"'"' _'
 apply_remote() {
   local h=$1
   $SSH "$h" "mkdir -p .homelab/stacks/$stack"
@@ -87,6 +89,9 @@ apply_remote() {
   if [ ! -f "$dir/compose.yaml" ]; then $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h ./install.sh"; return; fi
   local build=""; if grep -q "^    build:" "$dir/compose.yaml"; then build="HOMELAB_HOST=$h docker compose build --quiet && "; fi
   $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && ${build}HOMELAB_HOST=$h docker compose up -d --remove-orphans"
+  # Timers from the stack's systemd/ folder, as apply_local does (2026-11-11: local-registry's cleanup timer was never
+  # installed on australia because remote applies skipped this).
+  if [ -d "$dir/systemd" ]; then $SSH "$h" "$REMOTE_UNITS" "$stack"; fi
   reload_config "$h"
 }
 
