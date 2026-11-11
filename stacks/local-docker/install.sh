@@ -31,7 +31,10 @@ sudo loginctl enable-linger $U
 
 for d in .config .config/systemd .config/systemd/user; do sudo install -d -o $U -g $U /var/lib/$U/$d; done
 sudo install -o $U -g $U -m 644 docker.service /var/lib/$U/.config/systemd/user/docker.service
-for i in $(seq 1 20); do [ -d /run/user/$uid ] && break; sleep 1; done
+# Linger starts the user's systemd manager, but not instantly (first apply 2026-11-11: "Transport endpoint is not
+# connected"). Start it explicitly and wait until it answers.
+sudo systemctl start user@$uid.service
+for i in $(seq 1 30); do sudo systemctl --user -M $U@ show-environment >/dev/null 2>&1 && break; sleep 1; done
 sudo systemctl --user -M $U@ daemon-reload
 sudo systemctl --user -M $U@ enable docker.service >/dev/null 2>&1
 sudo systemctl --user -M $U@ restart docker.service
