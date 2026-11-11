@@ -14,9 +14,12 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 EnvironmentFile=%h/.config/lead-channel/session/%i.env
-ExecStart=/bin/sh -c 'tmux has-session -t "%i" 2>/dev/null || tmux new-session -d -s "%i" -c "$$LEAD_DIR" -e "PATH=$$PATH" "%h/.local/bin/lead-session %i $$LEAD_ARGS --remote-control %i"'
+# Each lead has its OWN tmux server (socket -L %i): the server lives in the cgroup of the unit that started it, so a
+# shared server meant restarting one lead's unit killed every lead in it (2026-11-11: restarting shirelto-lead killed
+# ground-control-lead). Attach with: tmux -L %i attach
+ExecStart=/bin/sh -c 'tmux -L "%i" has-session -t "%i" 2>/dev/null || tmux -L "%i" new-session -d -s "%i" -c "$$LEAD_DIR" -e "PATH=$$PATH" "%h/.local/bin/lead-session %i $$LEAD_ARGS --remote-control %i"'
 ExecStartPost=-%h/.local/share/lead-channel/accept-dev-channels.sh %i 120
-ExecStop=-/usr/bin/tmux kill-session -t %i
+ExecStop=-/usr/bin/tmux -L %i kill-server
 
 [Install]
 WantedBy=default.target

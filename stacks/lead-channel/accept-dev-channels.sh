@@ -8,9 +8,9 @@
 set -u
 target=${1:?usage: accept-dev-channels.sh <tmux-target> [timeout]}; timeout=${2:-120}
 for i in $(seq 1 "$timeout"); do
-  screen=$(tmux capture-pane -p -t "$target" 2>/dev/null || true)
+  screen=$(tmux -L "$target" capture-pane -p -t "$target" 2>/dev/null || true)   # per-lead tmux server (-L <lead>)
   if grep -q "Loading development channels" <<<"$screen" && grep -q "I am using this for local development" <<<"$screen"; then
-    tmux send-keys -t "$target" Enter
+    tmux -L "$target" send-keys -t "$target" Enter
     echo "accepted the development-channel dialog in $target after ${i}s"
     exit 0
   fi
