@@ -37,6 +37,26 @@ print(json.dumps({"mcpServers": {chat: {"command": "docker", "args": args}}}, in
 PY
   chmod 600 "$conf/mcp/$l.json"
 done
+# Session units: lead-session@<lead>.service per lead (folder + flags from .env DIR_<lead>/ARGS_<lead>). Enabled for
+# boot, NOT started here: starting one while that lead already runs elsewhere (a herdr pane) would open a second copy
+# of the same conversation. Rick starts them once (or the next boot does).
+claude=$(ls -d "$HOME"/.nvm/versions/node/*/bin/claude 2>/dev/null | sort -V | tail -1 || true)
+[ -n "$claude" ] || claude=$HOME/.local/bin/claude
+install -m 755 accept-dev-channels.sh "$share/"
+install -d -m 755 "$HOME/.config/systemd/user"; install -d -m 700 "$conf/session"
+install -m 644 lead-session@.service "$HOME/.config/systemd/user/lead-session@.service"
+systemctl --user daemon-reload
+for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
+  [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
+  printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
+  systemctl --user enable "lead-session@$l.service" 2>/dev/null
+  echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
+done
+# tasmania's older lab-lead.service is replaced by lead-session@lab-lead: off at boot from now on (not stopped here,
+# it holds the running session; it ends at the next restart).
+if [ -f "$HOME/.config/systemd/user/lab-lead.service" ] && systemctl --user is-enabled -q lab-lead.service 2>/dev/null; then
+  systemctl --user disable lab-lead.service 2>/dev/null && echo "lab-lead.service disabled (replaced by lead-session@lab-lead)"
+fi
 # Leads no longer on this machine lose their token.
 for f in "$conf"/*.env; do [ -e "$f" ] || continue; l=$(basename "$f" .env); case " $LEADS " in *" $l "*) ;; *) rm -f "$f" "$conf/mcp/$l.json";; esac; done
 rm -rf secrets

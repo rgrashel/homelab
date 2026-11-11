@@ -1,0 +1,22 @@
+# One lead's Claude Code session (%i = the lead), kept in tmux session "%i" and reachable through Remote Control as
+# "%i". Installed by the lead-channel stack on every host in HOSTS (Rick 2026-11-11: systemd for the australia-dev
+# sessions too; replaces tasmania's lab-lead.service). Started at boot by the user manager (lingering on), no login
+# needed. Creates the tmux session only when none named %i exists, so it never starts a second copy.
+# `systemctl --user stop lead-session@%i` ends the session (daemon-reload or re-enable do not).
+# Per-lead settings (folder, claude flags incl. --resume, PATH) come from env/<host>.env via install.sh. Not the home
+# folder: Claude Code never saves folder trust there, so a start there always stops at the trust question.
+[Unit]
+Description=%i Claude Code session (tmux "%i", Remote Control "%i")
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=%h/.config/lead-channel/session/%i.env
+ExecStart=/bin/sh -c 'tmux has-session -t "%i" 2>/dev/null || tmux new-session -d -s "%i" -c "$$LEAD_DIR" -e "PATH=$$PATH" "%h/.local/bin/lead-session %i $$LEAD_ARGS --remote-control %i"'
+ExecStartPost=-%h/.local/share/lead-channel/accept-dev-channels.sh %i 120
+ExecStop=-/usr/bin/tmux kill-session -t %i
+
+[Install]
+WantedBy=default.target
