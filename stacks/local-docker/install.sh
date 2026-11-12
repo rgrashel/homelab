@@ -52,6 +52,8 @@ set_file() {   # set_file <file> <source>: write when different, owner uid 1001,
 set_file oidc_client_id     secrets/oidc_client_id
 set_file oidc_client_secret secrets/oidc_client_secret
 set_file tailscale_authkey  secrets/tailscale_authkey
+set_file s3_admin_secret_key secrets/s3_admin_secret_key
+set_file s3_app_secret_key   secrets/s3_app_secret_key
 put oidc_client_id           local-dummy-client-id
 put oidc_client_secret       local-dummy-client-secret
 
