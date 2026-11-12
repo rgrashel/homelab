@@ -1,7 +1,7 @@
 # The CI runners for the shirelto org, on australia. Homelab stack since 2026-11-10 (moved unchanged from the hand-made
 # ~/ci-runner folder; same compose project name "ci-runner", so the same containers and volumes). Apply: ./apply.sh ci-runner
 # The image is built by build.sh on australia (not by apply, so an apply never rebuilds and recreates a busy runner).
-# Three runners, each one job at a time, all with the label "australia" so the workflow's runs-on spreads jobs over them.
+# Six runners (4-6: 2026-11-12, shirelto #675's queueing, ground-control-lead for Rick), each one job at a time, all with the label "australia" so the workflow's runs-on spreads jobs over them.
 # Each has its own identity, work folder, Java tool cache, Maven cache and Terraform provider cache (shirelto #621:
 # TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache, one volume per runner, never shared); none sees the host's files.
 # The third runner and the Terraform cache volumes: 2026-11-07, Rick's go in #leads ("apply to dev timing").
@@ -69,6 +69,51 @@ services:
       - tfcache3:/home/runner/.terraform.d/plugin-cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
+  runner4:
+    <<: *runner
+    container_name: ci-runner-4
+    environment:
+      <<: *runner_env
+      RUNNER_NAME: australia-4
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config4:/home/runner/config
+      - work4:/home/runner/actions-runner/_work
+      - toolcache4:/home/runner/toolcache
+      - m24:/home/runner/.m2
+      - tfcache4:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
+  runner5:
+    <<: *runner
+    container_name: ci-runner-5
+    environment:
+      <<: *runner_env
+      RUNNER_NAME: australia-5
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config5:/home/runner/config
+      - work5:/home/runner/actions-runner/_work
+      - toolcache5:/home/runner/toolcache
+      - m25:/home/runner/.m2
+      - tfcache5:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
+  runner6:
+    <<: *runner
+    container_name: ci-runner-6
+    environment:
+      <<: *runner_env
+      RUNNER_NAME: australia-6
+      RUNNER_URL: https://github.com/shirelto
+    volumes:
+      - config6:/home/runner/config
+      - work6:/home/runner/actions-runner/_work
+      - toolcache6:/home/runner/toolcache
+      - m26:/home/runner/.m2
+      - tfcache6:/home/runner/.terraform.d/plugin-cache
+      - /srv/local-docker:/run/local-docker
+      - /srv/local-state:/home/runner/local-state
 volumes:
   config:
   work:
@@ -85,3 +130,18 @@ volumes:
   toolcache3:
   m23:
   tfcache3:
+  config4:
+  work4:
+  toolcache4:
+  m24:
+  tfcache4:
+  config5:
+  work5:
+  toolcache5:
+  m25:
+  tfcache5:
+  config6:
+  work6:
+  toolcache6:
+  m26:
+  tfcache6:
