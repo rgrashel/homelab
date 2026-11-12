@@ -1,0 +1,10 @@
+[Unit]
+Description=Ctrl+Alt+F1..F6 console switching that also works inside the GNOME Kiosk dashboard session
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/bin/vt-hotkeys.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

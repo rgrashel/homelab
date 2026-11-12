@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep a GNOME login screen on console 1 and the dashboard on the local monitor
+After=gdm.service console-on-gpu.service
+Wants=gdm.service
+
+[Service]
+ExecStart=/usr/local/bin/kiosk-console-keeper.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

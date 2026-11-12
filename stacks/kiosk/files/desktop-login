@@ -1,0 +1,4 @@
+#!/bin/sh
+# Open a GNOME login screen on a new console (2026-10-16). The kiosk keeps running on console 2.
+# Run from a text login on the monitor (Ctrl+Alt+F3). Back to the dashboard: Ctrl+Alt+F2.
+exec gdbus call --system --dest org.gnome.DisplayManager --object-path /org/gnome/DisplayManager/LocalDisplayFactory --method org.gnome.DisplayManager.LocalDisplayFactory.CreateTransientDisplay

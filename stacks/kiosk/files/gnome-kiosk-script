@@ -1,0 +1,19 @@
+#!/bin/sh
+# Kiosk session script for the server's local monitor (2026-10-16). GNOME Kiosk runs this after the kiosk account
+# logs in; when it exits, the session runs it again. Chrome shows the Grafana kiosk dashboard full screen.
+# GPU drawing is off so Chrome stays out of the engine's way on the RTX cards. The URL lives in kiosk-url
+# next to this script (Grafana shared-dashboard link, no login).
+URL=$(cat "$HOME/.local/bin/kiosk-url" 2>/dev/null)
+[ -n "$URL" ] || URL="https://grafana.lab.shirelto.com/login"
+/usr/bin/google-chrome-stable \
+  --kiosk "$URL" \
+  --disable-gpu \
+  --no-first-run \
+  --noerrdialogs \
+  --disable-session-crashed-bubble \
+  --disable-infobars \
+  --disable-features=Translate,TranslateUI \
+  --password-store=basic \
+  --user-data-dir="$HOME/.config/kiosk-chrome"
+sleep 2
+exec "$0" "$@"
