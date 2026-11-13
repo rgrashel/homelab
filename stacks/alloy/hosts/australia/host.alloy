@@ -1,0 +1,33 @@
+// australia only: the rootless Docker of the local deploy (stack local-docker: shirelto-app, mysql, s3, mailpit,
+// tailscale). Its socket /srv/local-docker is mounted at /run/local-docker (env/australia.env LOCAL_DOCKER_DIR).
+// Labels: job=docker, env=local, container, compose_project (same as the main Docker, plus env).
+declare "logs" {
+	argument "forward_to" { optional = false }
+
+	discovery.docker "local" {
+		host = "unix:///run/local-docker/docker.sock"
+	}
+
+	discovery.relabel "local" {
+		targets = []
+
+		rule {
+			source_labels = ["__meta_docker_container_name"]
+			regex         = "/(.*)"
+			target_label  = "container"
+		}
+
+		rule {
+			source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+			target_label  = "compose_project"
+		}
+	}
+
+	loki.source.docker "local" {
+		host          = "unix:///run/local-docker/docker.sock"
+		targets       = discovery.docker.local.targets
+		relabel_rules = discovery.relabel.local.rules
+		labels        = {job = "docker", env = "local"}
+		forward_to    = argument.forward_to.value
+	}
+}

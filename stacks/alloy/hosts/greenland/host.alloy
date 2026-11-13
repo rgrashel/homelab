@@ -1,0 +1,4 @@
+// Host-specific log sources for this host (imported by config.alloy as module "host"). None here.
+declare "logs" {
+	argument "forward_to" { optional = false }
+}

@@ -55,3 +55,13 @@ loki.source.docker "containers" {
 	labels        = {job = "docker"}
 	forward_to    = [loki.write.tasmania.receiver]
 }
+
+// Host-specific sources: stacks/alloy/hosts/<host>/host.alloy, mounted at /etc/alloy-host. Every host has one (empty on
+// most); australia's adds the local deploy's rootless Docker.
+import.file "host" {
+	filename = "/etc/alloy-host"
+}
+
+host.logs "extra" {
+	forward_to = [loki.write.tasmania.receiver]
+}
