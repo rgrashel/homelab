@@ -1,0 +1,8 @@
+[Unit]
+Description=Proxy tailnet engine requests to the local engine (127.0.0.1:30000)
+Requires=engine-proxy.socket
+After=engine-proxy.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:30000
+PrivateTmp=yes
