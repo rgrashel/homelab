@@ -17,26 +17,31 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1040px; margin: 0 auto; padding: 40px 16px 56px; }
-  header { margin-bottom: 28px; }
-  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  header p { margin: 0; color: var(--muted); }
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 32px; }
+  header { margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13px; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
-       margin: 32px 0 12px; font-weight: 600; }
-  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-  a.card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
-           padding: 16px 16px 14px; color: inherit; text-decoration: none;
+       margin: 18px 0 8px; font-weight: 600; }
+  .grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  a.card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+           padding: 10px 12px; color: inherit; text-decoration: none;
            transition: border-color .15s, transform .15s, box-shadow .15s; }
   a.card:hover { border-color: var(--accent); transform: translateY(-1px);
                  box-shadow: 0 4px 14px rgba(0,0,0,.06); }
-  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-  .icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent-soft); color: var(--accent);
-          display: grid; place-items: center; font-size: 17px; flex: none; }
-  .name { font-weight: 600; font-size: 15.5px; }
-  .desc { color: var(--muted); font-size: 13.5px; margin: 0 0 8px; }
-  .url { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent);
+  .top { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+  .icon { width: 24px; height: 24px; border-radius: 6px; background: var(--accent-soft); color: var(--accent);
+          display: grid; place-items: center; font-size: 13px; flex: none; }
+  .name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .desc { color: var(--muted); font-size: 12.5px; line-height: 1.35; margin: 0;
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .url { display: none; font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--accent);
          overflow-wrap: anywhere; }
-  footer { margin-top: 40px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media (max-width: 520px) {
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .desc { -webkit-line-clamp: 3; }
+  }
+  footer { margin-top: 24px; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--line); padding-top: 14px; }
   code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 </style>
 </head>
@@ -64,7 +69,7 @@
       <p class="desc">Every server side by side</p><span class="url">grafana.lab.shirelto.com</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/d/systems">
       <div class="top"><span class="icon">🧾</span><span class="name">Systems</span></div>
-      <p class="desc">Hardware and software of every server: CPU, memory, GPUs, drives, OS</p><span class="url">Systems dashboard</span></a>
+      <p class="desc">Every server's CPU, memory, GPUs, drives, OS</p><span class="url">Systems dashboard</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=australia">
       <div class="top"><span class="icon">🖥️</span><span class="name">australia</span></div>
       <p class="desc">GPU server: engine, GPUs, memory, power</p><span class="url">Server dashboard</span></a>
@@ -80,14 +85,18 @@
     <a class="card" href="https://grafana.lab.shirelto.com/d/kiosk?var-host=greenland&amp;kiosk">
       <div class="top"><span class="icon">📺</span><span class="name">Kiosk: greenland</span></div>
       <p class="desc">Big-panel screen</p><span class="url">kiosk</span></a>
+  </div>
+
+  <h2>Logs</h2>
+  <div class="grid">
     <a class="card" href="https://grafana.lab.shirelto.com/explore">
-      <div class="top"><span class="icon">📜</span><span class="name">Logs</span></div>
+      <div class="top"><span class="icon">📜</span><span class="name">All logs</span></div>
       <p class="desc">Loki: system and container logs from every server</p><span class="url">Grafana Explore</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/explore?schemaVersion=1&amp;orgId=1&amp;panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Benv%3D%5C%22local%5C%22%2C%20container%3D%5C%22shirelto-app%5C%22%7D%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D">
-      <div class="top"><span class="icon">🪵</span><span class="name">shirelto logs: local</span></div>
+      <div class="top"><span class="icon">🪵</span><span class="name">shirelto: local</span></div>
       <p class="desc">shirelto-app on local (australia), last hour</p><span class="url">Grafana Explore</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/explore?schemaVersion=1&amp;orgId=1&amp;panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bservice_name%3D%5C%22shirelto%5C%22%2C%20deployment_environment%3D%5C%22dev%5C%22%7D%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D">
-      <div class="top"><span class="icon">🪵</span><span class="name">shirelto logs: dev</span></div>
+      <div class="top"><span class="icon">🪵</span><span class="name">shirelto: dev</span></div>
       <p class="desc">shirelto app on AWS dev, last hour</p><span class="url">Grafana Explore</span></a>
   </div>
 
