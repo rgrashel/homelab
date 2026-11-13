@@ -25,7 +25,7 @@ scrape_configs:
     static_configs:
       - targets: ["100.86.175.2:30000"]     # DeepSeek V4.1 Flash on vLLM, via australia's socket forwarder
         labels: {instance: australia}
-      - targets: ["100.105.211.44:8002"]    # Flash-Next on vLLM
+      - targets: ["100.105.211.44:30000"]   # DeepSeek V4.1 Flash on vLLM (since 2026-11-13), via greenland's engine-proxy stack
         labels: {instance: greenland}
   - job_name: prometheus
     static_configs:
