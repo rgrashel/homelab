@@ -4,10 +4,11 @@
 #   oidc_client_id/_secret   dev's Google sign-in client, copied from AWS Secrets Manager (Rick 2026-11-11), so
 #                            local signs in with Google at https://env-router-local.tail6fa71e.ts.net
 #   s3_admin_secret_key/s3_app_secret_key   random 48-char [A-Za-z0-9] keys for local's SeaweedFS S3 store (shirelto #677)
+#   s3_test_inbox_writer/_reader_secret_key   same kind, for the test-inbox bucket (Haraka writes, tests read; shirelto #743)
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf secrets; install -d -m 700 secrets
 umask 077
-for k in tailscale_authkey oidc_client_id oidc_client_secret s3_admin_secret_key s3_app_secret_key; do
+for k in tailscale_authkey oidc_client_id oidc_client_secret s3_admin_secret_key s3_app_secret_key s3_test_inbox_writer_secret_key s3_test_inbox_reader_secret_key; do
   sops decrypt --extract "[\"$k\"]" secrets.sops.yaml > "secrets/$k" 2>/dev/null || rm -f "secrets/$k"
 done
