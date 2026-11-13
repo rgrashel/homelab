@@ -103,6 +103,7 @@ services:
     command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/otel/config.alloy"]
     volumes:
       - ./otel:/etc/otel:ro   # a folder, not the file (see stacks/alloy)
+      - otel-data:/var/lib/alloy/data   # the image runs as a non-root user: its data folder must be a volume
     depends_on: [tailscale, loki]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -135,3 +136,4 @@ volumes:
   prometheus-data: {}
   grafana-data: {}
   loki-data: {}
+  otel-data: {}
