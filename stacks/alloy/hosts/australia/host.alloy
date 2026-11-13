@@ -28,6 +28,31 @@ declare "logs" {
 		targets       = discovery.docker.local.targets
 		relabel_rules = discovery.relabel.local.rules
 		labels        = {job = "docker", env = "local"}
-		forward_to    = argument.forward_to.value
+		forward_to    = [loki.process.local.receiver]
+	}
+
+	// shirelto-app (Quarkus): one log record = a line starting with a timestamp plus the lines after it (stack traces,
+	// the startup banner), so a trace is one entry with the record's level instead of many "unknown" lines. The level
+	// becomes the `level` label (INFO, WARN, ERROR, ...).
+	loki.process "local" {
+		forward_to = argument.forward_to.value
+
+		stage.match {
+			selector = "{container=\"shirelto-app\"}"
+
+			stage.multiline {
+				firstline     = "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"
+				max_wait_time = "3s"
+				max_lines     = 500
+			}
+
+			stage.regex {
+				expression = "^\\S+ \\S+ (?P<level>[A-Z]+) "
+			}
+
+			stage.labels {
+				values = {level = ""}
+			}
+		}
 	}
 }
