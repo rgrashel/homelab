@@ -67,10 +67,10 @@
       <p class="desc">Hardware and software of every server: CPU, memory, GPUs, drives, OS</p><span class="url">Systems dashboard</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=australia">
       <div class="top"><span class="icon">🖥️</span><span class="name">australia</span></div>
-      <p class="desc">GPU server: DeepSeek V4.1 Flash</p><span class="url">Server dashboard</span></a>
+      <p class="desc">GPU server: engine, GPUs, memory, power</p><span class="url">Server dashboard</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=greenland">
       <div class="top"><span class="icon">🖥️</span><span class="name">greenland</span></div>
-      <p class="desc">GPU server: Qwen 3.8 Flash-Next</p><span class="url">Server dashboard</span></a>
+      <p class="desc">GPU server: engine, GPUs, memory, power</p><span class="url">Server dashboard</span></a>
     <a class="card" href="https://grafana.lab.shirelto.com/d/server?var-host=tasmania">
       <div class="top"><span class="icon">🗄️</span><span class="name">tasmania</span></div>
       <p class="desc">Services: monitoring, chat, gateway, search</p><span class="url">Server dashboard</span></a>
@@ -83,13 +83,16 @@
     <a class="card" href="https://grafana.lab.shirelto.com/explore">
       <div class="top"><span class="icon">📜</span><span class="name">Logs</span></div>
       <p class="desc">Loki: system and container logs from every server</p><span class="url">Grafana Explore</span></a>
+    <a class="card" href="https://grafana.lab.shirelto.com/explore?schemaVersion=1&amp;orgId=1&amp;panes=%7B%22a%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Benv%3D%5C%22local%5C%22%2C%20container%3D%5C%22shirelto-app%5C%22%7D%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22now-1h%22%2C%22to%22%3A%22now%22%7D%7D%7D">
+      <div class="top"><span class="icon">🪵</span><span class="name">shirelto logs: local</span></div>
+      <p class="desc">shirelto-app on local (australia), last hour</p><span class="url">Grafana Explore</span></a>
   </div>
 
   <h2>Agents</h2>
   <div class="grid">
     <a class="card" href="https://dsh.lab.shirelto.com/">
       <div class="top"><span class="icon">🧠</span><span class="name">dsh</span></div>
-      <p class="desc">Chat harness: DeepSeek and Qwen via LiteLLM, web search</p><span class="url">dsh.lab.shirelto.com</span></a>
+      <p class="desc">Chat harness: the lab's models via LiteLLM, web search</p><span class="url">dsh.lab.shirelto.com</span></a>
     <a class="card" href="https://hermes.lab.shirelto.com/">
       <div class="top"><span class="icon">🪽</span><span class="name">Hermes</span></div>
       <p class="desc">Personal assistant: memory, skills, schedules (sign in as rick)</p><span class="url">hermes.lab.shirelto.com</span></a>
