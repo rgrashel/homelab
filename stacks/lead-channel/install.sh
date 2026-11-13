@@ -25,7 +25,7 @@ for l in $LEADS; do
   files=${!d}/.slack-files
   install -d -m 700 "$files" "$files/in" "$files/out"
   if git -C "${!d}" rev-parse --git-dir >/dev/null 2>&1; then
-    ex=$(git -C "${!d}" rev-parse --git-path info/exclude); mkdir -p "$(dirname "$ex")"
+    ex=$(git -C "${!d}" rev-parse --absolute-git-dir)/info/exclude; mkdir -p "$(dirname "$ex")"
     grep -qx '/.slack-files/' "$ex" 2>/dev/null || echo '/.slack-files/' >> "$ex"
   fi
   python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" "secrets/$l.mcp-key" "$files" > "$conf/mcp/$l.json" <<'PY'
