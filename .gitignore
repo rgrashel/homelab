@@ -2,5 +2,6 @@ secrets/
 *.bak*
 .grafana-applied
 .config-applied
+.otel-applied
 .env
 tls/

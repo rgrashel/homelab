@@ -1,0 +1,37 @@
+// OTLP logs gateway on the monitoring node (port 4318, tailnet only).
+// The shirelto app's OpenTelemetry log bridge sends Java (JUL) level names as severity_text (SEVERE, WARNING,
+// FINE...), which Loki/Grafana would show as an unknown level. severity_number is already correct at the
+// source, so set severity_text from it here, then hand the logs to Loki's OTLP endpoint on the same node.
+// Metrics do not come here: they go straight to Prometheus (:9090/api/v1/otlp).
+
+otelcol.receiver.otlp "in" {
+  http { endpoint = "0.0.0.0:4318" }
+  output { logs = [otelcol.processor.transform.level.input] }
+}
+
+otelcol.processor.transform "level" {
+  error_mode = "ignore"
+  log_statements {
+    context = "log"
+    statements = [
+      `set(log.severity_text, "TRACE") where log.severity_number >= 1 and log.severity_number <= 4`,
+      `set(log.severity_text, "DEBUG") where log.severity_number >= 5 and log.severity_number <= 8`,
+      `set(log.severity_text, "INFO") where log.severity_number >= 9 and log.severity_number <= 12`,
+      `set(log.severity_text, "WARN") where log.severity_number >= 13 and log.severity_number <= 16`,
+      `set(log.severity_text, "ERROR") where log.severity_number >= 17 and log.severity_number <= 20`,
+      `set(log.severity_text, "FATAL") where log.severity_number >= 21`,
+    ]
+  }
+  output { logs = [otelcol.processor.batch.out.input] }
+}
+
+otelcol.processor.batch "out" {
+  output { logs = [otelcol.exporter.otlphttp.loki.input] }
+}
+
+otelcol.exporter.otlphttp "loki" {
+  client {
+    endpoint = "http://127.0.0.1:3100/otlp"
+    tls { insecure = true }
+  }
+}

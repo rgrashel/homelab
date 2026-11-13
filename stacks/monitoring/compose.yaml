@@ -94,6 +94,20 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 2g
 
+  # OTLP logs gateway (otel/config.alloy): the shirelto app's logs come in on :4318, get standard level names, go to Loki.
+  otel-gateway:
+    container_name: otel-gateway
+    image: grafana/alloy@sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4   # v1.21.3, same as stacks/alloy
+    restart: unless-stopped
+    network_mode: service:tailscale
+    command: ["run", "--storage.path=/var/lib/alloy/data", "--server.http.listen-addr=127.0.0.1:12345", "/etc/otel/config.alloy"]
+    volumes:
+      - ./otel:/etc/otel:ro   # a folder, not the file (see stacks/alloy)
+    depends_on: [tailscale, loki]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+
   # This host's own metrics. It belongs to the machine, not the stack: host network, docker bridge address only.
   node-exporter:
     container_name: node-exporter

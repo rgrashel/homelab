@@ -61,6 +61,9 @@ apply_local() {
     h=$(find "$dir/grafana" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
     if [ "$(cat "$dir/.grafana-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart grafana; echo "$h" > "$dir/.grafana-applied"; fi
     curl -fsS -X POST 127.0.0.1:9090/-/reload >/dev/null 2>&1 || true
+    # The OTLP logs gateway reads otel/ only at start: restart it when that changed.
+    h=$(find "$dir/otel" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+    if [ "$(cat "$dir/.otel-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart otel-gateway; echo "$h" > "$dir/.otel-applied"; fi
   fi
   # Timers (nightly backups) come from the stack's systemd/ folder.
   if [ -d "$dir/systemd" ]; then
