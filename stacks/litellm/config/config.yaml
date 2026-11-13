@@ -13,6 +13,18 @@ model_list:
       timeout: 1800
     model_info:
       max_input_tokens: 1048576
+  # greenland: the same DeepSeek pack and recipe (2x Max-Q, 2026-11-13), through greenland's engine-proxy stack. Same
+  # model_name = one group of two deployments; router_settings.optional_pre_call_checks session_affinity keeps one
+  # builder attempt (x-litellm-session-id, ground-control #2061) on one engine so its KV prefix cache stays warm.
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: deepseek/deepseek-v4.1-flash
+      api_base: http://100.105.211.44:30000/v1
+      api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
+      timeout: 1800
+    model_info:
+      max_input_tokens: 1048576
   # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q). openai/ passes chat_template_kwargs (the thinking level) unchanged.
   - model_name: qwen3.8-flash-next
     litellm_params:
@@ -80,6 +92,12 @@ mcp_servers:
     auth_type: bearer_token
     auth_value: os.environ/LEAD_TOOLS_TOKEN
     description: "The loop's lead tools (ground-control #1954)"
+
+router_settings:
+  # Spread requests across a group's deployments (default simple-shuffle), but pin a session to the deployment that served
+  # its first request: session id from x-litellm-session-id / x-<name>-session-id headers; pins expire after 1 h idle
+  # (deployment_affinity_ttl_seconds default 3600). Requests without a session id are shuffled.
+  optional_pre_call_checks: ["session_affinity"]
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
