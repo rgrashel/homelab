@@ -31,23 +31,22 @@ declare "logs" {
 		forward_to    = [loki.process.local.receiver]
 	}
 
-	// shirelto-app (Quarkus): one log record = a line starting with a timestamp plus the lines after it (stack traces,
-	// the startup banner), so a trace is one entry with the record's level instead of many "unknown" lines. The level
-	// becomes the `level` label (INFO, WARN, ERROR, ...).
+	// shirelto-app logs JSON, one record per line (shirelto #727, live on local 2026-11-13 06:05Z): stack traces stay
+	// inside the record. The record's `level` becomes the `level` label; JUL names are mapped to the names Grafana knows
+	// (SEVERE -> ERROR, WARNING -> WARN, CONFIG/FINE/FINER/FINEST -> DEBUG); everything else is kept as is.
 	loki.process "local" {
 		forward_to = argument.forward_to.value
 
 		stage.match {
 			selector = "{container=\"shirelto-app\"}"
 
-			stage.multiline {
-				firstline     = "^\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"
-				max_wait_time = "3s"
-				max_lines     = 500
+			stage.json {
+				expressions = {level = "level"}
 			}
 
-			stage.regex {
-				expression = "^\\S+ \\S+ (?P<level>[A-Z]+) "
+			stage.template {
+				source   = "level"
+				template = "{{ if eq .Value \"SEVERE\" }}ERROR{{ else if eq .Value \"WARNING\" }}WARN{{ else if or (eq .Value \"CONFIG\") (eq .Value \"FINE\") (eq .Value \"FINER\") (eq .Value \"FINEST\") }}DEBUG{{ else }}{{ .Value }}{{ end }}"
 			}
 
 			stage.labels {
