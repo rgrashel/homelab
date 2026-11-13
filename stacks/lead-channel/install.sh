@@ -5,7 +5,9 @@
 #   ~/.config/lead-channel/<lead>.env                     the lead's bot token (600; moved out of secrets/)
 #   ~/.config/lead-channel/mcp/<lead>.json                the MCP config Claude Code loads
 #   ~/.local/bin/lead-session                             launcher: lead-session <lead> [claude args...]
-#   ~/.local/share/lead-channel/files/<lead>/{in,out}    attachment exchange (fetch_file saves to in/; attach from out/)
+#   <lead folder>/.slack-files/{in,out}                  attachment exchange (fetch_file saves to in/; attach from out/).
+#     Inside the lead's own folder (DIR_<lead>), so the session reads it without a permission prompt (Rick, 2026-11-13);
+#     git-ignored locally via .git/info/exclude when the folder is a repository; the bridge deletes files older than a week.
 # Logs: ~/.local/state/lead-channel/<lead>.log (no message text, no tokens).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,11 +21,16 @@ install -m 755 bin/lead-session "$HOME/.local/bin/lead-session"
 docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
 for l in $LEADS; do
   install -m 600 "secrets/$l.env" "$conf/$l.env"
-  install -d -m 700 "$share/files" "$share/files/$l"
-  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" "secrets/$l.mcp-key" > "$conf/mcp/$l.json" <<'PY'
+  k=${l//-/_}; d=DIR_$k; [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
+  files=${!d}/.slack-files
+  install -d -m 700 "$files" "$files/in" "$files/out"
+  if git -C "${!d}" rev-parse --git-dir >/dev/null 2>&1; then
+    ex=$(git -C "${!d}" rev-parse --git-path info/exclude); mkdir -p "$(dirname "$ex")"
+    grep -qx '/.slack-files/' "$ex" 2>/dev/null || echo '/.slack-files/' >> "$ex"
+  fi
+  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" "secrets/$l.mcp-key" "$files" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
-lead, img, share, conf, state, ug, chat, mcpkey = sys.argv[1:]
-files = f"{share}/files/{lead}"
+lead, img, share, conf, state, ug, chat, mcpkey, files = sys.argv[1:]
 args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges", "--memory", "256m", "--label", f"lead-channel={lead}",
         "-e", f"LEAD_NAME={lead}", "-e", "LEAD_ENV_FILE=/run/lead.env", "-e", f"LEAD_LOG=/logs/{lead}.log",
