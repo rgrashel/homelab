@@ -15,6 +15,10 @@ H=${HOMELAB_HOST:-$(hostname -s)}
 . "env/$H.env"
 dpkg -s gdm3 >/dev/null 2>&1 || { echo "kiosk: Ubuntu Desktop (gdm3) is not installed on $H; run: sudo apt install ubuntu-desktop"; exit 1; }
 
+put() {   # put <owner> <mode> <dest>: install standard input as a file (via a temp file; install from /dev/stdin fails under sudo)
+  local t; t=$(mktemp); cat > "$t"; sudo install -o "$1" -g "$1" -m "$2" "$t" "$3"; rm -f "$t"
+}
+
 # Packages: Google's Chrome apt source, gnome-kiosk, con2fbmap (fbset), python3-evdev-free hotkeys (stdlib only).
 if [ ! -f /etc/apt/sources.list.d/google-chrome.sources ] && [ ! -f /etc/apt/sources.list.d/google-chrome.list ]; then
   sudo install -d -m 755 /etc/apt/keyrings
@@ -40,10 +44,10 @@ id kiosk >/dev/null 2>&1 || { sudo useradd -m -s /bin/bash -c "Local monitor das
 K=$(getent passwd kiosk | cut -d: -f6)
 sudo install -d -o kiosk -g kiosk "$K/.local" "$K/.local/bin" "$K/.config"
 sudo install -o kiosk -g kiosk -m 755 files/gnome-kiosk-script "$K/.local/bin/gnome-kiosk-script"
-[ -z "$KIOSK_URL" ] || printf '%s\n' "$KIOSK_URL" | sudo install -o kiosk -g kiosk -m 644 /dev/stdin "$K/.local/bin/kiosk-url"
-echo yes | sudo install -o kiosk -g kiosk -m 664 /dev/stdin "$K/.config/gnome-initial-setup-done"
+[ -z "$KIOSK_URL" ] || printf '%s\n' "$KIOSK_URL" | put kiosk 644 "$K/.local/bin/kiosk-url"
+echo yes | put kiosk 664 "$K/.config/gnome-initial-setup-done"
 sudo install -d /var/lib/AccountsService/users
-printf '[User]\nSession=gnome-kiosk-script-wayland\nSystemAccount=false\n' | sudo install -m 600 /dev/stdin /var/lib/AccountsService/users/kiosk
+printf '[User]\nSession=gnome-kiosk-script-wayland\nSystemAccount=false\n' | put root 600 /var/lib/AccountsService/users/kiosk
 if [ -n "$MONITOR_VENDOR" ] && [ -n "$MONITOR_MODE" ]; then
   tmp=$(mktemp); python3 files/make-monitors.py "$tmp" "$MONITOR_VENDOR" "$MONITOR_PRODUCT" "$MONITOR_SERIAL" "$MONITOR_MODE" >/dev/null
   sudo install -o kiosk -g kiosk -m 664 "$tmp" "$K/.config/monitors.xml"; rm -f "$tmp"
@@ -65,7 +69,7 @@ open(p, "w").write(s)
 PY
 
 # Consoles, keeper, hotkeys.
-printf 'MONITOR_GPU_UUID=%s\n' "$MONITOR_GPU_UUID" | sudo install -m 644 /dev/stdin /etc/default/kiosk-console
+printf 'MONITOR_GPU_UUID=%s\n' "$MONITOR_GPU_UUID" | put root 644 /etc/default/kiosk-console
 for f in console-on-gpu.sh kiosk-console-keeper.sh vt-hotkeys.py desktop-login; do sudo install -m 755 "files/$f" "/usr/local/bin/$f"; done
 for u in console-on-gpu kiosk-console-keeper vt-hotkeys; do sudo install -m 644 "files/$u.service" "/etc/systemd/system/$u.service"; done
 sudo install -d /etc/systemd/system/nvidia-persistenced.service.d
