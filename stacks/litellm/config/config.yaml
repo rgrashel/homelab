@@ -68,6 +68,10 @@ search_tools:
 litellm_settings:
   drop_params: false
   telemetry: false
+  # Prometheus metrics at /metrics/ (2026-11-14, Rick via ground-control-lead: the board's tokens/s for both engines). Scraped by the
+  # lab Prometheus (job litellm). No key, like Loki and Prometheus themselves: the tailnet is the boundary.
+  callbacks: ["prometheus"]
+  require_auth_for_metrics_endpoint: false
 
 # GitHub MCP pilot (Rick 2026-11-11): the official GitHub MCP server, signed in as the ground-control GitHub App
 # (app 5088658, installation 169638460 = org shirelto; it renews its own 1-hour tokens). Leads reach it at

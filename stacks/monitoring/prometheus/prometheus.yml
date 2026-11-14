@@ -35,6 +35,13 @@ scrape_configs:
         labels: {instance: australia}
       - targets: ["100.105.211.44:30000"]   # DeepSeek V4.1 Flash on vLLM (since 2026-11-13), via greenland's engine-proxy stack
         labels: {instance: greenland}
+  - job_name: litellm                     # per-deployment tokens, time to first token (LiteLLM's /metrics/, no key)
+    scheme: https
+    metrics_path: /metrics/
+    tls_config: {server_name: litellm.tail6fa71e.ts.net}   # no MagicDNS in this namespace: by address, cert by name
+    static_configs:
+      - targets: ["100.101.97.33:443"]
+        labels: {instance: litellm}
   - job_name: prometheus
     static_configs:
       - targets: ["localhost:9090"]
