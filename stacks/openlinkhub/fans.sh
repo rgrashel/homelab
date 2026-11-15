@@ -1,27 +1,32 @@
 #!/usr/bin/env bash
-# Runs ON the host from install.sh: makes sure the hub's fans follow the GPUs. Fan profile "GPU": sensor 11 ("Multi GPUs",
-# the hottest of config.json's nvidiaGpuIndex), fan duty by temperature as in POINTS (x = deg C, y = % duty), applied to
-# every channel. Only creates or reapplies when something differs, so curves Rick edits in the web UI are kept unless
-# FORCE=1. (2026-11-15: greenland's Max-Q GPUs idle ~55 C, run 80-89 C under load, slow down at ~92 C.)
+# Runs ON the host from install.sh: the hub's fans follow the GPUs, in speed and in color (Rick 2026-11-15: GPU heat means
+# the box is doing work). Thresholds from greenland's last 3 days (Prometheus): idle 38/45 C, working 70/78 C, peak 86/90 C,
+# slowdown ~92 C.
+# - Speed profile "GPU": sensor 11 ("Multi GPUs" = the hotter of config.json's nvidiaGpuIndex); duty by temperature, POINTS.
+# - Lighting "gpu-temperature" on every fan: blue <= 50 C (idle), purple 70 C (working), red >= 85 C (hot). It reads
+#   config.json's defaultNvidiaGPU (1, the hotter card).
+# Applied only when these settings change in the repo (hash in $O/.homelab-fans), so edits made in the web UI are kept until then.
 set -euo pipefail
-A=http://127.0.0.1:27003/api; P=GPU
-POINTS='[{"x":0,"y":30},{"x":50,"y":30},{"x":65,"y":45},{"x":75,"y":65},{"x":82,"y":85},{"x":87,"y":100},{"x":100,"y":100}]'
+cd "$(dirname "$0")"
+A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub
+POINTS='[{"x":0,"y":30},{"x":50,"y":30},{"x":65,"y":45},{"x":75,"y":65},{"x":82,"y":85},{"x":85,"y":100},{"x":100,"y":100}]'
+COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
+ "startColor":{"red":0,"green":80,"blue":255,"brightness":1,"temperature":50},
+ "middleColor":{"red":160,"green":0,"blue":255,"brightness":1,"temperature":70},
+ "endColor":{"red":255,"green":0,"blue":0,"brightness":1,"temperature":85}'
+want=$(sha256sum "$0" | cut -c1-16)
+[ "$(sudo cat $O/.homelab-fans 2>/dev/null)" = "$want" ] && { echo "fans: settings already applied"; exit 0; }
+ok() { echo "$1" | grep -q '"status":1' || { echo "fans: $2 FAILED: $1"; exit 1; }; }
 hub=$(curl -fs $A/devices/ | python3 -c 'import json,sys; print(next(s for s,d in json.load(sys.stdin)["devices"].items() if d["Product"]=="iCUE LINK System Hub"))')
-new=0
-if ! curl -fs $A/temperatures/ | python3 -c "import json,sys; d=json.load(sys.stdin)['data']; sys.exit(0 if '$P' in d else 1)"; then
-  curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":11,\"static\":false,\"zeroRpm\":false,\"linear\":false}" >/dev/null
-  new=1; echo "fans: created profile $P"
+chans=$(curl -fs $A/devices/ | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']; print(','.join(c for c,f in d.items() if f.get('HasSpeed')))")
+if ! curl -fs $A/temperatures/ | python3 -c "import json,sys; sys.exit(0 if '$P' in json.load(sys.stdin)['data'] else 1)"; then
+  ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":11,\"static\":false,\"zeroRpm\":false,\"linear\":false}")" "create profile $P"
 fi
-if [ $new = 1 ] || [ "${FORCE:-0}" = 1 ]; then
-  r=$(curl -fs -X PUT $A/temperatures/updateGraph -d "{\"profile\":\"$P\",\"updateType\":1,\"points\":$POINTS}")
-  echo "$r" | grep -q "\"status\":1" || { echo "fans: curve NOT set: $r"; exit 1; }; echo "fans: curve set"
-fi
-# Every fan channel on profile GPU (channel -1 = all).
-if curl -fs $A/devices/ | python3 -c "
-import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']
-sys.exit(0 if all(f['profile']=='$P' for f in d.values() if f.get('HasSpeed')) else 1)"; then :; else
-  curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"$P\"}" >/dev/null; echo "fans: all channels on $P"
-fi
+ok "$(curl -fs -X PUT $A/temperatures/updateGraph -d "{\"profile\":\"$P\",\"updateType\":1,\"points\":$POINTS}")" "fan curve"
+ok "$(curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"$P\"}")" "fans on $P"
+ok "$(curl -fs -X PUT $A/color/change -d "{\"deviceId\":\"$hub\",\"profile\":\"gpu-temperature\",$COLOR}")" "gpu-temperature colors"
+ok "$(curl -fs -X POST $A/color -d "{\"deviceId\":\"$hub\",\"channelIds\":[$chans],\"profile\":\"gpu-temperature\"}")" "lighting on channels $chans"
+echo "$want" | sudo tee $O/.homelab-fans >/dev/null
 curl -fs $A/devices/ | python3 -c "
 import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']
-print('fans:', ', '.join(f\"ch{c} {f['profile']} {f['rpm']}rpm\" for c,f in sorted(d.items()) if f.get('HasSpeed')))"
+print('fans:', ', '.join(f\"ch{c} {f['profile']}/{f['rgb']} {f['rpm']}rpm\" for c,f in sorted(d.items()) if f.get('HasSpeed')))"
