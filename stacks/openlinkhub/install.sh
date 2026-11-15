@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs ON the host (apply.sh): OpenLinkHub (github.com/jurkovic-nikola/OpenLinkHub), the open source iCUE replacement,
+# for the iCUE LINK System Hub and its fans (greenland: 3 x QX140 front, 2026-11-15). Installs the pinned release's files
+# into /opt/OpenLinkHub without the package's maintainer scripts (they install a udev rule that grants every Corsair
+# device, PSUs included); the udev rule, unit and config.json come from this folder. Web UI on 127.0.0.1:27003,
+# published on the tailnet only: https://<host>.tail6fa71e.ts.net:27003. Fan/RGB profiles live in /opt/OpenLinkHub/database
+# (the app's own data, kept across upgrades).
+set -euo pipefail
+cd "$(dirname "$0")"
+VERSION=0.9.4
+SHA256=3a832dc9cf460d2cb7d638ee2c8ff3dccdc7a3f52b1f4e2ad0ede0218a2b9392   # = the release asset's GitHub digest
+O=/opt/OpenLinkHub; changed=0
+id openlinkhub >/dev/null 2>&1 || { sudo useradd -r -s /bin/false openlinkhub; echo "openlinkhub: user created"; }
+if [ "$(cat $O/.homelab-version 2>/dev/null)" != "$VERSION" ]; then
+  t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
+  curl -fsSL -o "$t/o.deb" "https://github.com/jurkovic-nikola/OpenLinkHub/releases/download/$VERSION/OpenLinkHub_${VERSION}_amd64.deb"
+  echo "$SHA256  $t/o.deb" | sha256sum -c --quiet
+  dpkg-deb -x "$t/o.deb" "$t/x"
+  sudo systemctl stop OpenLinkHub 2>/dev/null || true
+  sudo install -d $O
+  # Program files replaced; database/ only adds files that are missing, so saved profiles survive an upgrade.
+  sudo rsync -a --exclude database/ --exclude config.json "$t/x$O/" $O/
+  sudo rsync -a --ignore-existing "$t/x$O/database/" $O/database/
+  echo "$VERSION" | sudo tee $O/.homelab-version >/dev/null; changed=1; echo "openlinkhub: installed $VERSION"
+fi
+put() { if ! sudo cmp -s "$1" "$2"; then sudo install -m "$3" "$1" "$2"; changed=1; echo "openlinkhub: updated $2"; fi; }
+put 99-openlinkhub.rules /etc/udev/rules.d/99-openlinkhub.rules 644
+put OpenLinkHub.service /etc/systemd/system/OpenLinkHub.service 644
+put config.json $O/config.json 644
+sudo chown -R openlinkhub:openlinkhub $O
+sudo udevadm control --reload-rules; sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=1b1c
+sudo systemctl daemon-reload; sudo systemctl enable -q OpenLinkHub
+if [ $changed = 1 ]; then sudo systemctl restart OpenLinkHub; else sudo systemctl start OpenLinkHub; fi
+sudo tailscale serve --bg --https=27003 http://127.0.0.1:27003 >/dev/null
+for i in $(seq 1 30); do curl -fsS -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
+echo "openlinkhub: $(systemctl is-active OpenLinkHub), web UI $(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:27003/)"

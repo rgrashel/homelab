@@ -1,0 +1,21 @@
+# The package's 0.9.4 unit, installed from the repo (the package's maintainer scripts are not run).
+[Unit]
+Description=OpenLinkHub: open source interface for the iCUE LINK System Hub
+After=sleep.target systemd-udevd.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+User=openlinkhub
+Group=openlinkhub
+WorkingDirectory=/opt/OpenLinkHub
+ExecStartPre=+/usr/bin/udevadm control --reload-rules
+ExecStartPre=+/usr/bin/udevadm trigger --subsystem-match=usb --attr-match=idVendor=1b1c
+ExecStartPre=+/usr/bin/udevadm settle --timeout=30
+ExecStart=/opt/OpenLinkHub/OpenLinkHub
+ExecReload=/bin/kill -s HUP $MAINPID
+RestartSec=5
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
