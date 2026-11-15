@@ -28,9 +28,9 @@ put 99-openlinkhub.rules /etc/udev/rules.d/99-openlinkhub.rules 644
 put OpenLinkHub.service /etc/systemd/system/OpenLinkHub.service 644
 put config.json $O/config.json 644
 sudo chown -R openlinkhub:openlinkhub $O
-sudo udevadm control --reload-rules; sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=1b1c
+sudo udevadm control --reload-rules; sudo udevadm trigger --subsystem-match=hidraw --action=change; sudo udevadm settle
 sudo systemctl daemon-reload; sudo systemctl enable -q OpenLinkHub
 if [ $changed = 1 ]; then sudo systemctl restart OpenLinkHub; else sudo systemctl start OpenLinkHub; fi
 sudo tailscale serve --bg --https=27003 http://127.0.0.1:27003 >/dev/null
-for i in $(seq 1 30); do curl -fsS -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
+for i in $(seq 1 30); do curl -fs -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
 echo "openlinkhub: $(systemctl is-active OpenLinkHub), web UI $(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:27003/)"
