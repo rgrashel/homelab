@@ -1,0 +1,3 @@
+# Distro packages for the leads on australia-dev, one per line; installed by install.sh, never removed by it.
+# mysql-client: read-only troubleshooting/profiling of Shirelto's databases over the tailnet (shirelto-lead, Rick's go-ahead 2026-11-15). Client only.
+mysql-client
