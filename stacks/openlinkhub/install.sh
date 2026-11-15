@@ -34,3 +34,4 @@ if [ $changed = 1 ]; then sudo systemctl restart OpenLinkHub; else sudo systemct
 sudo tailscale serve --bg --https=27003 http://127.0.0.1:27003 >/dev/null
 for i in $(seq 1 30); do curl -fs -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
 echo "openlinkhub: $(systemctl is-active OpenLinkHub), web UI $(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:27003/)"
+./fans.sh
