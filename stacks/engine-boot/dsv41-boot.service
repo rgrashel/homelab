@@ -1,0 +1,17 @@
+# Starts the DeepSeek engine at boot (2026-11-15, Rick: engines come back by themselves after a reboot).
+# User unit (linger is on), so it runs at boot without a login. It only calls the host's existing start script,
+# which keeps every preflight: no other engine running, GPUs free, enough host RAM; plus the DIMM-temperature guard.
+# Script path: ENGINE_START from ~/.config/dsv41-boot.env (written by install.sh per host).
+[Unit]
+Description=Start the DeepSeek engine (dsv41) at boot
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/dsv41-boot.env
+# Docker and the GPU driver come up as system services: wait for both (up to 5 min).
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 150); do docker info >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1 && exit 0; sleep 2; done; echo "docker or GPUs not ready"; exit 1'
+ExecStart=/bin/bash -c '$ENGINE_START'
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

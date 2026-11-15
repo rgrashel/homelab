@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Runs ON the host (apply.sh): installs and enables the user unit dsv41-boot, which starts the DeepSeek engine at boot.
+# Enable only: never starts the engine now (an engine may already be running; the start script would refuse anyway).
+set -euo pipefail
+cd "$(dirname "$0")"
+case ${HOMELAB_HOST:?} in
+  australia) start=/home/rick/llm/ds41-start.sh ;;
+  greenland) start=/home/rick/llm/ds41/ds41-start.sh ;;
+  *) echo "engine-boot: no engine on $HOMELAB_HOST"; exit 1 ;;
+esac
+[ -x "$start" ] || { echo "engine-boot: $start missing"; exit 1; }
+mkdir -p ~/.config/systemd/user
+echo "ENGINE_START=$start" > ~/.config/dsv41-boot.env
+install -m 644 dsv41-boot.service ~/.config/systemd/user/dsv41-boot.service
+systemctl --user daemon-reload
+systemctl --user enable dsv41-boot.service
+[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || echo "engine-boot: WARNING linger is off, user units will not start at boot"
+echo "engine-boot: enabled on $HOMELAB_HOST ($(systemctl --user is-enabled dsv41-boot.service)), start script $start"
