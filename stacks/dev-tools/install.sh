@@ -18,3 +18,10 @@ if [ -s secrets/database_readonly_password ]; then
   printf '[client]\nuser=shirelto-readonly\npassword=%s\nhost=env-router-local.tail6fa71e.ts.net\nport=3306\n' "$(cat secrets/database_readonly_password)" > "$t"
   if cmp -s "$t" "$d/my.cnf"; then rm -f "$t"; else install -m 600 "$t" "$d/my.cnf"; rm -f "$t"; echo "dev-tools: updated $d/my.cnf"; fi
 fi
+
+# Subnet routes: reach dev's VPC (10.1.0.0/16, advertised by env-router-dev) over the tailnet, for shirelto-lead's
+# read-only sign-in to dev's Aurora on 3306 (Rick: read-only DB access in every environment "over the tailnet", 2026-11-15).
+# The tailnet policy already allows it (grants * -> *). Also accepts tasmania's BMC /32 route; harmless here.
+if [ "$(tailscale debug prefs | python3 -c 'import json,sys; print(json.load(sys.stdin)["RouteAll"])')" != True ]; then
+  sudo tailscale set --accept-routes; echo "dev-tools: tailscale now accepts subnet routes"
+fi
