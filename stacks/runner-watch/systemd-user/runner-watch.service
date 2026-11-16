@@ -1,0 +1,6 @@
+[Unit]
+Description=Post CI runner trouble to Slack #loop-alerts (homelab stack runner-watch)
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.homelab/stacks/runner-watch/runner-watch.py
+TimeoutStartSec=110
