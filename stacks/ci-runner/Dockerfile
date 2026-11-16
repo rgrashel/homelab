@@ -1,5 +1,6 @@
-# The GitHub Actions runner for rgrashel/ground-control, on australia. Built by build.sh (homelab stack ci-runner).
-FROM ubuntu:24.04
+# The GitHub Actions runners for the shirelto org, on australia. Built by build.sh (homelab stack ci-runner).
+# Ubuntu 26.04 (Python 3.14) since 2026-11-16: one Python version for CI and the loop host (B3, Rick via ground-control-lead).
+FROM ubuntu:26.04
 ARG RUNNER_VERSION=2.337.0
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates curl git python3 nodejs tar gzip unzip openssl     && rm -rf /var/lib/apt/lists/*     && useradd -m -u 1001 runner
