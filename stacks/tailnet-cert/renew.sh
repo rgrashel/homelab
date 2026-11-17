@@ -7,8 +7,8 @@ set -euo pipefail
 D=/etc/homelab/tls
 fqdn=$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')
 install -d -m 755 $D
-before=$(cat $D/tailnet.crt 2>/dev/null | sha256sum)
-tailscale cert --cert-file $D/tailnet.crt.new --key-file $D/tailnet.key.new "$fqdn" >/dev/null 2>&1
+before=$( { sha256sum < $D/tailnet.crt; } 2>/dev/null || echo none)
+tailscale cert --cert-file $D/tailnet.crt.new --key-file $D/tailnet.key.new "$fqdn" >/dev/null
 chmod 644 $D/tailnet.crt.new; chmod 600 $D/tailnet.key.new
 mv -f $D/tailnet.key.new $D/tailnet.key; mv -f $D/tailnet.crt.new $D/tailnet.crt
 after=$(sha256sum < $D/tailnet.crt)
