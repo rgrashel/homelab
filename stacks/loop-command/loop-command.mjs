@@ -20,6 +20,7 @@ if (!APP_TOKEN?.startsWith('xapp-')) { console.error('no SLACK_APP_TOKEN (xapp-)
 const log = m => { const line = `${new Date().toISOString()} ${m}\n`; process.stderr.write(line); if (LOG) try { appendFileSync(LOG, line) } catch {} }
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const link = (url, label) => url ? `<${url}|${esc(label)}>` : esc(label)
+const num = v => '#' + String(v ?? '').replace(/^#+/, '')   // the board's issue field may already carry its #
 const cut = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s }
 
 async function board() {
@@ -38,7 +39,7 @@ function render(b, all) {
   const w = b.waiting_on_you || []
   if (w.length) {
     out.push(`*Waiting on you (${w.length})*`)
-    for (const x of w) out.push(`• ${link(x.url, `${x.repo.split('/').pop()} #${x.issue}`)} ${esc(cut(x.title, 90))}` +
+    for (const x of w) out.push(`• ${link(x.url, `${x.repo.split('/').pop()} ${num(x.issue)}`)} ${esc(cut(x.title, 90))}` +
       (x.question ? `\n    _${esc(cut(x.question, 200))}_` : ''))
   }
   for (const r of b.repos || []) {
@@ -49,7 +50,7 @@ function render(b, all) {
     for (const c of cols) {
       if (!(c.cards || []).length) continue
       out.push(`_${esc(c.name || c.stage)} (${c.cards.length})_`)
-      for (const k of c.cards) out.push(`• ${link(k.url, `#${k.issue}`)} ${esc(cut(k.title, 80))}` +
+      for (const k of c.cards) out.push(`• ${link(k.url, num(k.issue))} ${esc(cut(k.title, 80))}` +
         [k.time, k.sub].filter(Boolean).map(v => ` · ${esc(cut(v, 40))}`).join(''))
     }
   }
