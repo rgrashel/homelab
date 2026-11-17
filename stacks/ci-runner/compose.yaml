@@ -4,6 +4,7 @@
 # Six runners (4-6: 2026-11-12, shirelto #675's queueing, ground-control-lead for Rick), each one job at a time, all with the label "australia" so the workflow's runs-on spreads jobs over them.
 # Each has its own identity, work folder, Java tool cache, Maven cache and Terraform provider cache (shirelto #621:
 # TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache, one volume per runner, never shared); none sees the host's files.
+# Tools baked into the image, plus a per-runner npm/Playwright cache volume at /home/runner/.cache (2026-11-17, #leads).
 # The third runner and the Terraform cache volumes: 2026-11-07, Rick's go in #leads ("apply to dev timing").
 x-runner: &runner
   image: ci-runner:local
@@ -37,6 +38,7 @@ services:
       - toolcache:/home/runner/toolcache
       - m2:/home/runner/.m2
       - tfcache:/home/runner/.terraform.d/plugin-cache
+      - cache:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
   runner2:
@@ -52,6 +54,7 @@ services:
       - toolcache2:/home/runner/toolcache
       - m22:/home/runner/.m2
       - tfcache2:/home/runner/.terraform.d/plugin-cache
+      - cache2:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
   runner3:
@@ -67,6 +70,7 @@ services:
       - toolcache3:/home/runner/toolcache
       - m23:/home/runner/.m2
       - tfcache3:/home/runner/.terraform.d/plugin-cache
+      - cache3:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
   runner4:
@@ -82,6 +86,7 @@ services:
       - toolcache4:/home/runner/toolcache
       - m24:/home/runner/.m2
       - tfcache4:/home/runner/.terraform.d/plugin-cache
+      - cache4:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
   runner5:
@@ -97,6 +102,7 @@ services:
       - toolcache5:/home/runner/toolcache
       - m25:/home/runner/.m2
       - tfcache5:/home/runner/.terraform.d/plugin-cache
+      - cache5:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
   runner6:
@@ -112,6 +118,7 @@ services:
       - toolcache6:/home/runner/toolcache
       - m26:/home/runner/.m2
       - tfcache6:/home/runner/.terraform.d/plugin-cache
+      - cache6:/home/runner/.cache
       - /srv/local-docker:/run/local-docker
       - /srv/local-state:/home/runner/local-state
 volumes:
@@ -120,28 +127,34 @@ volumes:
   toolcache:
   m2:
   tfcache:
+  cache:
   config2:
   work2:
   toolcache2:
   m22:
   tfcache2:
+  cache2:
   config3:
   work3:
   toolcache3:
   m23:
   tfcache3:
+  cache3:
   config4:
   work4:
   toolcache4:
   m24:
   tfcache4:
+  cache4:
   config5:
   work5:
   toolcache5:
   m25:
   tfcache5:
+  cache5:
   config6:
   work6:
   toolcache6:
   m26:
   tfcache6:
+  cache6:
