@@ -3,9 +3,9 @@
 // gc-board-web on this machine; its JSON view (GET 127.0.0.1:8765/cards.json, ground-control #2411) is built in the same
 // pass as the /board page, so Slack shows what the page shows. No model, no GitHub reads, no lead session is woken.
 // The "loop" Slack app talks to us over Socket Mode (no public endpoint). Node built-ins only (fetch, WebSocket).
-//   /loop          waiting on Rick + every issue past Queued, per repository
-//   /loop all      the same plus the Queued column
-//   /loop public   post the answer in the channel instead of only to the caller (combines with "all")
+//   /loop          waiting on Rick + every column, Queued included, per repository (Rick 2026-11-17: default = all)
+//   /loop active   the same without the Queued column
+//   /loop public   post the answer in the channel instead of only to the caller (combines with "active")
 // Env: LOOP_ENV_FILE (SLACK_APP_TOKEN=xapp-…), BOARD_URL (default http://127.0.0.1:8765/cards.json), LOOP_LOG.
 import { readFileSync, appendFileSync } from 'node:fs'
 
@@ -61,7 +61,7 @@ function render(b, all) {
 
 async function answer(p) {
   const words = (p.text || '').toLowerCase().split(/\s+/).filter(Boolean)
-  const all = words.includes('all'), pub = words.includes('public')
+  const all = !words.includes('active'), pub = words.includes('public')
   let text
   try {
     const b = await board()

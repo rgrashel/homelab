@@ -10,7 +10,7 @@
       {
         "command": "/loop",
         "description": "Show the Ground Control board: in-progress issues per repository",
-        "usage_hint": "[all] [public]",
+        "usage_hint": "[active] [public]",
         "should_escape": false
       }
     ]
