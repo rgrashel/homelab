@@ -52,10 +52,15 @@ RUN set -e; t=$(mktemp -d) && cd $t && printf '%s\n' 'terraform {' '  required_p
       '    docker = { source = "kreuzwerker/docker", version = "3.6.2" }' '  }' '}' > main.tf \
     && terraform providers mirror -platform=linux_amd64 /opt/terraform/mirror && cd / && rm -rf $t \
     && mkdir -p /home/runner/.cache && chown runner:runner /home/runner/.cache
+# Package caches on australia (stack package-proxy, 2026-11-17): Maven through global settings (workflows pass
+# -gs /opt/maven/settings.xml), the Maven wrapper's download and npm through the variables below.
+COPY maven-settings.xml /opt/maven/settings.xml
 COPY --chown=runner:runner entrypoint.sh /home/runner/entrypoint.sh
 USER runner
 # npm and Playwright caches live in the per-runner "cache" volume (compose), kept between jobs.
 ENV RUNNER_TOOL_CACHE=/home/runner/toolcache AGENT_TOOLSDIRECTORY=/home/runner/toolcache \
     TF_CLI_CONFIG_FILE=/opt/terraform/terraformrc TFLINT_PLUGIN_DIR=/opt/tflint/plugins \
-    npm_config_cache=/home/runner/.cache/npm PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright
+    npm_config_cache=/home/runner/.cache/npm PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright \
+    npm_config_registry=http://100.86.175.2:4873/ MVNW_REPOURL=http://100.86.175.2:5007/central \
+    MAVEN_GLOBAL_SETTINGS=/opt/maven/settings.xml
 ENTRYPOINT ["bash", "/home/runner/entrypoint.sh"]
