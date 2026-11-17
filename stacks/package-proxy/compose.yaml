@@ -1,0 +1,51 @@
+# Package proxies on australia (Rick 2026-11-17 in #leads: "Go ahead and build it."). Each one caches what it fetches,
+# so builds keep working fast when a public registry is slow or down. Read-only caches: nothing is published here.
+# Plain HTTP on australia's tailnet address only (like local-registry): reachable from the CI runners, the rootless local
+# engine and other tailnet devices, not from the LAN or the internet. Chosen over Nexus CE (proprietary, usage caps
+# since 3.87) and Artifactory OSS (Maven only); see #leads 2026-11-17.
+#   npm:          http://100.86.175.2:4873/          Verdaccio, upstream https://registry.npmjs.org/
+#   Maven:        http://100.86.175.2:5007/central   Reposilite, upstream https://repo.maven.apache.org/maven2
+#   Docker Hub:   100.86.175.2:5006                  CNCF registry in pull-through mode, upstream registry-1.docker.io
+services:
+  npm:
+    image: verdaccio/verdaccio@sha256:5623458a61100ff2c89526752e8ea2db58ae2d494fa202c18bf4a508ec46892c   # 7.0.2 (2026-10-26)
+    container_name: npm-proxy
+    restart: unless-stopped
+    ports: ["100.86.175.2:4873:4873"]
+    environment:
+      VERDACCIO_PUBLIC_URL: http://100.86.175.2:4873   # tarball links point here, not at the container's own name
+    volumes:
+      - ./config/verdaccio.yaml:/verdaccio/conf/config.yaml:ro
+      - npm:/verdaccio/storage
+    mem_limit: 768m
+    security_opt: ["no-new-privileges:true"]
+  maven:
+    image: dzikoysk/reposilite@sha256:2438ab2a01392ea53d62ba83cdca1afe963603518f4282af4712076d39e1dd22   # 3.6.6 (2026-11-02)
+    container_name: maven-proxy
+    restart: unless-stopped
+    ports: ["100.86.175.2:5007:8080"]
+    environment:
+      JAVA_OPTS: -Xmx512m
+      # The repositories come from this file (read-only), so the web UI can't drift from the repo.
+      REPOSILITE_OPTS: --shared-configuration=/config/reposilite-shared.json
+    volumes:
+      - ./config/reposilite-shared.json:/config/reposilite-shared.json:ro
+      - maven:/app/data
+    mem_limit: 768m
+    security_opt: ["no-new-privileges:true"]
+  dockerhub:
+    image: registry@sha256:38907510915c3f1604c7e83d6ab602ab3020d092f73bdaed8696773693ff768c   # registry:3, same as local-registry
+    container_name: dockerhub-proxy
+    restart: unless-stopped
+    ports: ["100.86.175.2:5006:5000"]
+    environment:
+      REGISTRY_PROXY_REMOTEURL: https://registry-1.docker.io
+      REGISTRY_PROXY_TTL: 168h          # cached images are dropped after 7 days unused
+    volumes:
+      - dockerhub:/var/lib/registry
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  npm: {}
+  maven: {}
+  dockerhub: {}

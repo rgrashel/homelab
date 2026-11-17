@@ -1,0 +1,29 @@
+# Verdaccio as a read-only npm cache (stack package-proxy). Everything comes from npmjs and is kept in storage;
+# nobody can register or publish.
+storage: /verdaccio/storage
+auth:
+  htpasswd:
+    file: /verdaccio/storage/htpasswd
+    max_users: -1
+uplinks:
+  npmjs:
+    url: https://registry.npmjs.org/
+    timeout: 60s
+    maxage: 30m          # package metadata is re-checked at most every 30 min; served from cache if npmjs is down
+    fail_timeout: 2m
+    cache: true
+packages:
+  '@*/*':
+    access: $all
+    publish: $nobody
+    proxy: npmjs
+  '**':
+    access: $all
+    publish: $nobody
+    proxy: npmjs
+server:
+  keepAliveTimeout: 60
+web:
+  enable: true
+  title: npm cache (australia)
+log: { type: stdout, format: pretty, level: warn }
