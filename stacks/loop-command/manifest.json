@@ -1,0 +1,25 @@
+{
+  "display_information": {
+    "name": "loop",
+    "description": "/loop: the Ground Control board (/board) in Slack (homelab stack loop-command)",
+    "background_color": "#1f2d3d"
+  },
+  "features": {
+    "bot_user": { "display_name": "loop", "always_online": true },
+    "slash_commands": [
+      {
+        "command": "/loop",
+        "description": "Show the Ground Control board: in-progress issues per repository",
+        "usage_hint": "[all] [public]",
+        "should_escape": false
+      }
+    ]
+  },
+  "oauth_config": { "scopes": { "bot": ["commands"] } },
+  "settings": {
+    "interactivity": { "is_enabled": false },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": true,
+    "token_rotation_enabled": false
+  }
+}
