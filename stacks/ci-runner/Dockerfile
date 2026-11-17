@@ -3,7 +3,7 @@
 FROM ubuntu:26.04
 ARG RUNNER_VERSION=2.337.0
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates curl git python3 nodejs tar gzip unzip openssl     && rm -rf /var/lib/apt/lists/*     && useradd -m -u 1001 runner
+RUN apt-get update && apt-get install -y --no-install-recommends       ca-certificates curl git python3 tar gzip unzip openssl xz-utils     && rm -rf /var/lib/apt/lists/*     && useradd -m -u 1001 runner
 WORKDIR /home/runner/actions-runner
 RUN curl -fsSL -o /tmp/runner.tgz https://github.com/actions/runner/releases/download/v${RUNNER_VERSION}/actions-runner-linux-x64-${RUNNER_VERSION}.tar.gz     && tar -xzf /tmp/runner.tgz && rm /tmp/runner.tgz     && ./bin/installdependencies.sh && rm -rf /var/lib/apt/lists/*     && mkdir -p /home/runner/config /home/runner/toolcache /home/runner/.m2 /home/runner/actions-runner/_work /home/runner/.terraform.d/plugin-cache     && chown -R runner:runner /home/runner
 # Docker CLI (client only) for shirelto's "Deploy to local" (docker load / tag against the rootless local engine, which
@@ -43,6 +43,15 @@ RUN set -e; cd /tmp \
     && echo "${ACTIONLINT_SHA256}  al.tgz" | sha256sum -c - && tar -xzf al.tgz -C /usr/local/bin actionlint \
     && rm -f /tmp/*.zip /tmp/*.tgz \
     && terraform version && tflint --version && aws --version && crane version && actionlint -version
+# Node.js from nodejs.org (replaces Ubuntu's nodejs package, 2026-11-17): the version shirelto's front-end build pins,
+# so Quinoa uses this one instead of downloading Node on a cold runner (shirelto-lead's zero-public-pulls ask).
+# Change it here and in shirelto's pom together. SHA-256 from nodejs.org's SHASUMS256.txt, checked 2026-11-17.
+ARG NODE_VERSION=22.23.4
+ARG NODE_SHA256=1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce
+RUN set -e; cd /tmp && curl -fsSL -o node.txz https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz \
+    && echo "${NODE_SHA256}  node.txz" | sha256sum -c - && mkdir -p /opt/node && tar -xJf node.txz -C /opt/node --strip-components=1 \
+    && rm node.txz && for b in node npm npx corepack; do ln -s /opt/node/bin/$b /usr/local/bin/$b; done \
+    && node --version && npm --version
 # Terraform providers both repos' lock files pin, as a local mirror (terraformrc): these never come from the registry
 # again, and a version missing here fails at once. Any other provider still installs directly.
 COPY terraformrc /opt/terraform/terraformrc
@@ -53,7 +62,8 @@ RUN set -e; t=$(mktemp -d) && cd $t && printf '%s\n' 'terraform {' '  required_p
     && terraform providers mirror -platform=linux_amd64 /opt/terraform/mirror && cd / && rm -rf $t \
     && mkdir -p /home/runner/.cache && chown runner:runner /home/runner/.cache
 # Package caches on australia (stack package-proxy, 2026-11-17): Maven through global settings (workflows pass
-# -gs /opt/maven/settings.xml), the Maven wrapper's download and npm through the variables below.
+# -gs /opt/maven/settings.xml), the Maven wrapper's download and npm through the variables below. IMAGE_CACHE_*: the
+# HTTPS pull-through caches for Docker Hub and mcr.microsoft.com; jobs swap the registry host and keep the digest.
 COPY maven-settings.xml /opt/maven/settings.xml
 COPY --chown=runner:runner entrypoint.sh /home/runner/entrypoint.sh
 USER runner
@@ -62,5 +72,6 @@ ENV RUNNER_TOOL_CACHE=/home/runner/toolcache AGENT_TOOLSDIRECTORY=/home/runner/t
     TF_CLI_CONFIG_FILE=/opt/terraform/terraformrc TFLINT_PLUGIN_DIR=/opt/tflint/plugins \
     npm_config_cache=/home/runner/.cache/npm PLAYWRIGHT_BROWSERS_PATH=/home/runner/.cache/ms-playwright \
     npm_config_registry=http://100.86.175.2:4873/ MVNW_REPOURL=http://100.86.175.2:5007/central \
-    MAVEN_GLOBAL_SETTINGS=/opt/maven/settings.xml
+    MAVEN_GLOBAL_SETTINGS=/opt/maven/settings.xml \
+    IMAGE_CACHE_DOCKERHUB=australia.tail6fa71e.ts.net:5006 IMAGE_CACHE_MCR=australia.tail6fa71e.ts.net:5008
 ENTRYPOINT ["bash", "/home/runner/entrypoint.sh"]
