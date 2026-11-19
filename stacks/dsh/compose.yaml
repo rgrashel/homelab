@@ -55,6 +55,7 @@ services:
     volumes:
       - documents:/home/node/Documents
       - general:/home/node/General
+    working_dir: /home/node/General   # dsh's working folder too: a relative filename ("shot.png") lands where dsh looks
     shm_size: 1g
     mem_limit: 2g
     cap_drop: [ALL]
