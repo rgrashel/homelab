@@ -47,7 +47,7 @@ services:
     restart: unless-stopped
     network_mode: service:tailscale
     depends_on: [tailscale]
-    command: ["--host", "127.0.0.1", "--port", "8931", "--isolated", "--viewport-size", "1280,900"]
+    command: ["--host", "127.0.0.1", "--port", "8931", "--allowed-hosts", "127.0.0.1:8931,localhost:8931", "--isolated", "--viewport-size", "1280,900"]
     shm_size: 1g
     mem_limit: 2g
     cap_drop: [ALL]
