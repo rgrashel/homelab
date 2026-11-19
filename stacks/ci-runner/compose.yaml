@@ -2,7 +2,7 @@
 # ~/ci-runner folder; same compose project name "ci-runner", so the same containers and volumes). Apply: ./apply.sh ci-runner
 # The image is built by build.sh on australia (not by apply, so an apply never rebuilds and recreates a busy runner).
 # Six runners (4-6: 2026-11-12, shirelto #675's queueing, ground-control-lead for Rick), each one job at a time.
-# Since 2026-11-19 (D3): runners 1-4 = label "australia" (CI, pull requests); 5-6 = label "australia-deploy" (see below).
+# Since 2026-11-19 (D3, renamed the same day at Rick's request): runners ci-1..ci-4 = label "ci" (CI, pull requests); deploy-1, deploy-2 = label "deploy" (see below).
 # Each has its own identity, work folder, Java tool cache, Maven cache and Terraform provider cache (shirelto #621:
 # TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache, one volume per runner, never shared); none sees the host's files.
 # Tools baked into the image, plus a per-runner npm/Playwright cache volume at /home/runner/.cache (2026-11-17, #leads).
@@ -16,27 +16,28 @@ x-runner: &runner
   mem_limit: 14g   # 12 -> 14 GB 2026-11-11: room for the Terraform + smoke-test client of local deploys
   environment: &runner_env
     LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry; shirelto's CI pushes, Deploy to local pulls
+    RUNNER_LABELS: ci                         # CI and pull-request runners; the deploy runners override it (x-deploy-env)
   pids_limit: 4096
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
   # other name to the normal resolvers. Only the runner containers use it; nothing else on the tailnet changes.
   dns: ["100.86.175.2"]
-# Deploy runners (5 and 6, label "australia-deploy"; D3 of the 2026-11-19 Codex review, Rick's yes in #leads): only
+# Deploy runners (deploy-1 and deploy-2 = services runner5, runner6; label "deploy"; D3 of the 2026-11-19 Codex review, Rick's yes in #leads): only
 # these reach the shared "local" engine (homelab stack local-docker, a ROOTLESS Docker running as user localdeploy,
-# gid 951, never australia's own Docker) and local's state and secrets folder. Runners 1-4 (label "australia") run
+# gid 951, never australia's own Docker) and local's state and secrets folder. Runners ci-1..ci-4 (label "ci") run
 # CI and pull-request jobs with neither, so code from a pull request cannot read local's secrets, drive local's engine
-# or leave anything in a deploy runner's caches. shirelto's privileged jobs say runs-on: australia-deploy.
+# or leave anything in a deploy runner's caches. shirelto's privileged jobs say runs-on: deploy; everything else runs-on: ci.
 x-deploy-env: &deploy_env
   <<: *runner_env
   DOCKER_HOST: unix:///run/local-docker/docker.sock
-  RUNNER_LABELS: australia-deploy
+  RUNNER_LABELS: deploy
 services:
   runner:
     <<: *runner
     container_name: ci-runner
     environment:
       <<: *runner_env
-      RUNNER_NAME: australia
+      RUNNER_NAME: ci-1
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config:/home/runner/config
@@ -50,7 +51,7 @@ services:
     container_name: ci-runner-2
     environment:
       <<: *runner_env
-      RUNNER_NAME: australia-2
+      RUNNER_NAME: ci-2
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config2:/home/runner/config
@@ -64,7 +65,7 @@ services:
     container_name: ci-runner-3
     environment:
       <<: *runner_env
-      RUNNER_NAME: australia-3
+      RUNNER_NAME: ci-3
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config3:/home/runner/config
@@ -78,7 +79,7 @@ services:
     container_name: ci-runner-4
     environment:
       <<: *runner_env
-      RUNNER_NAME: australia-4
+      RUNNER_NAME: ci-4
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config4:/home/runner/config
@@ -93,7 +94,7 @@ services:
     group_add: ["951"]
     environment:
       <<: *deploy_env
-      RUNNER_NAME: australia-5
+      RUNNER_NAME: deploy-1
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config5:/home/runner/config
@@ -110,7 +111,7 @@ services:
     group_add: ["951"]
     environment:
       <<: *deploy_env
-      RUNNER_NAME: australia-6
+      RUNNER_NAME: deploy-2
       RUNNER_URL: https://github.com/shirelto
     volumes:
       - config6:/home/runner/config
