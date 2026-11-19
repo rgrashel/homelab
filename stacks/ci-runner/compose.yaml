@@ -1,7 +1,8 @@
 # The CI runners for the shirelto org, on australia. Homelab stack since 2026-11-10 (moved unchanged from the hand-made
 # ~/ci-runner folder; same compose project name "ci-runner", so the same containers and volumes). Apply: ./apply.sh ci-runner
 # The image is built by build.sh on australia (not by apply, so an apply never rebuilds and recreates a busy runner).
-# Six runners (4-6: 2026-11-12, shirelto #675's queueing, ground-control-lead for Rick), each one job at a time, all with the label "australia" so the workflow's runs-on spreads jobs over them.
+# Six runners (4-6: 2026-11-12, shirelto #675's queueing, ground-control-lead for Rick), each one job at a time.
+# Since 2026-11-19 (D3): runners 1-4 = label "australia" (CI, pull requests); 5-6 = label "australia-deploy" (see below).
 # Each has its own identity, work folder, Java tool cache, Maven cache and Terraform provider cache (shirelto #621:
 # TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache, one volume per runner, never shared); none sees the host's files.
 # Tools baked into the image, plus a per-runner npm/Playwright cache volume at /home/runner/.cache (2026-11-17, #leads).
@@ -13,17 +14,22 @@ x-runner: &runner
   security_opt: ["no-new-privileges:true"]
   cpus: 24
   mem_limit: 14g   # 12 -> 14 GB 2026-11-11: room for the Terraform + smoke-test client of local deploys
-  # The shared "local" engine (homelab stack local-docker): a ROOTLESS Docker running as user localdeploy (gid 951),
-  # never australia's own Docker. Its socket folder and the shared Terraform state folder are the only host paths.
-  group_add: ["951"]
   environment: &runner_env
-    DOCKER_HOST: unix:///run/local-docker/docker.sock
     LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry; shirelto's CI pushes, Deploy to local pulls
   pids_limit: 4096
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
   # other name to the normal resolvers. Only the runner containers use it; nothing else on the tailnet changes.
   dns: ["100.86.175.2"]
+# Deploy runners (5 and 6, label "australia-deploy"; D3 of the 2026-11-19 Codex review, Rick's yes in #leads): only
+# these reach the shared "local" engine (homelab stack local-docker, a ROOTLESS Docker running as user localdeploy,
+# gid 951, never australia's own Docker) and local's state and secrets folder. Runners 1-4 (label "australia") run
+# CI and pull-request jobs with neither, so code from a pull request cannot read local's secrets, drive local's engine
+# or leave anything in a deploy runner's caches. shirelto's privileged jobs say runs-on: australia-deploy.
+x-deploy-env: &deploy_env
+  <<: *runner_env
+  DOCKER_HOST: unix:///run/local-docker/docker.sock
+  RUNNER_LABELS: australia-deploy
 services:
   runner:
     <<: *runner
@@ -39,8 +45,6 @@ services:
       - m2:/home/runner/.m2
       - tfcache:/home/runner/.terraform.d/plugin-cache
       - cache:/home/runner/.cache
-      - /srv/local-docker:/run/local-docker
-      - /srv/local-state:/home/runner/local-state
   runner2:
     <<: *runner
     container_name: ci-runner-2
@@ -55,8 +59,6 @@ services:
       - m22:/home/runner/.m2
       - tfcache2:/home/runner/.terraform.d/plugin-cache
       - cache2:/home/runner/.cache
-      - /srv/local-docker:/run/local-docker
-      - /srv/local-state:/home/runner/local-state
   runner3:
     <<: *runner
     container_name: ci-runner-3
@@ -71,8 +73,6 @@ services:
       - m23:/home/runner/.m2
       - tfcache3:/home/runner/.terraform.d/plugin-cache
       - cache3:/home/runner/.cache
-      - /srv/local-docker:/run/local-docker
-      - /srv/local-state:/home/runner/local-state
   runner4:
     <<: *runner
     container_name: ci-runner-4
@@ -87,13 +87,12 @@ services:
       - m24:/home/runner/.m2
       - tfcache4:/home/runner/.terraform.d/plugin-cache
       - cache4:/home/runner/.cache
-      - /srv/local-docker:/run/local-docker
-      - /srv/local-state:/home/runner/local-state
   runner5:
     <<: *runner
     container_name: ci-runner-5
+    group_add: ["951"]
     environment:
-      <<: *runner_env
+      <<: *deploy_env
       RUNNER_NAME: australia-5
       RUNNER_URL: https://github.com/shirelto
     volumes:
@@ -108,8 +107,9 @@ services:
   runner6:
     <<: *runner
     container_name: ci-runner-6
+    group_add: ["951"]
     environment:
-      <<: *runner_env
+      <<: *deploy_env
       RUNNER_NAME: australia-6
       RUNNER_URL: https://github.com/shirelto
     volumes:
