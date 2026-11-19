@@ -62,6 +62,8 @@ systemctl --user daemon-reload
 for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
   printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
+  # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
+  [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   systemctl --user enable "lead-session@$l.service" 2>/dev/null
   echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
 done
