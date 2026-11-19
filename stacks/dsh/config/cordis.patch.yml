@@ -28,3 +28,14 @@
 - id: workspace-controller
   config:
     documentsDirectory: /home/node/Documents
+
+# Browser: the dsh-browser container (Playwright MCP, headless Chromium) on this node's 127.0.0.1:8931. Its tools show
+# up as mcp__browser__* (open a page, click, type, read the page, screenshot). Rick 2026-11-19.
+- insert:
+    - id: mcp-browser
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: browser
+        transport: streamable-http
+        url: http://127.0.0.1:8931/mcp
+        toolCallTimeoutMs: 120000

@@ -37,6 +37,22 @@ services:
       - documents:/home/node/Documents
     mem_limit: 3g
 
+  # A browser for dsh's agents (Rick 2026-11-19: "I am asking DSH questions that require a browser"): Microsoft's
+  # Playwright MCP server with headless Chromium, as an MCP tool server (config/cordis.patch.yml, mcp-browser).
+  # Shares the tailscale node's network namespace like dsh and listens on 127.0.0.1 only, so only dsh reaches it.
+  # No saved logins, no profile kept between restarts (--isolated), no volumes. v0.0.83 (built 2026-10-09).
+  browser:
+    container_name: dsh-browser
+    image: mcr.microsoft.com/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb
+    restart: unless-stopped
+    network_mode: service:tailscale
+    depends_on: [tailscale]
+    command: ["--host", "127.0.0.1", "--port", "8931", "--isolated", "--viewport-size", "1280,900"]
+    shm_size: 1g
+    mem_limit: 2g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
 volumes:
   tailscale-state: {}
   dsh-home: {}
