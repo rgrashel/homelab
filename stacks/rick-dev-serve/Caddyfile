@@ -1,0 +1,27 @@
+# Mailpit gate on rick-dev (homelab stacks/rick-dev-serve). Tailscale Serve (https :10000) -> here -> Mailpit 127.0.0.1:18025.
+# Mailpit's inbox holds live sign-in links, so only Rick's own devices get through: his tailnet login AND the device
+# address. Every tailnet machine is registered to Rick's login (loop hosts included), so the login alone is not enough.
+# Serve replaces client-sent X-Forwarded-For and Tailscale-User-* headers (measured 2026-11-20), and only Serve and
+# processes inside the VM can reach this loopback port.
+{
+	admin off
+	auto_https off
+	servers {
+		trusted_proxies static 127.0.0.1/32
+		client_ip_headers X-Forwarded-For
+	}
+}
+http://127.0.0.1:18026 {
+	bind 127.0.0.1
+	@rick {
+		header Tailscale-User-Login rgrashel@gmail.com
+		# CAYMAN (laptop), RICK's Z Fold8 Ultra (phone)
+		client_ip 100.115.225.77 100.124.71.87
+	}
+	handle @rick {
+		reverse_proxy 127.0.0.1:18025
+	}
+	handle {
+		respond "Mailpit on rick-dev is limited to Rick's laptop and phone." 403
+	}
+}
