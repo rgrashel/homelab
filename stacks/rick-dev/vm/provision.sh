@@ -12,7 +12,7 @@ if [ "$(/opt/node/bin/node --version 2>/dev/null)" != "v$NODE" ]; then
 fi
 # npm global installs go to ~/.npm-global for rick (no sudo), on PATH via /etc/profile.d.
 printf 'case ":$PATH:" in *":$HOME/.npm-global/bin:"*) ;; *) PATH="$HOME/.npm-global/bin:$PATH" ;; esac\n' > /etc/profile.d/npm-global.sh
-sudo -u rick -H npm config set prefix /home/rick/.npm-global >/dev/null
+(cd / && sudo -u rick -H npm config set --location=user prefix /home/rick/.npm-global)
 # Tailscale from its own apt repo (Tailscale's install script); Rick signs in once with the link `tailscale up` prints.
 command -v tailscale >/dev/null || (curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1)
 systemctl enable --now tailscaled >/dev/null 2>&1
