@@ -2,23 +2,33 @@
 # Runs ON the host (apply.sh): OpenAI's Codex CLI for Rick's own development on tasmania (Rick 2026-11-20, Slack DM:
 # "I want to do some development on shirelto on tasmania. But I want to use codex."). Signs in with Rick's ChatGPT
 # account (he logs in himself: `codex login --device-auth`), so it gets the models his plan has.
-# Source: the official release binary from github.com/openai/codex (statically linked musl build), pinned by version and
-# sha256 (the release asset digest). NOT the snap "codex": that one is published by a third party (jcat), not OpenAI.
-# No bwrap is installed (Rick: "Bwrap should not be added.").
+# Source: OpenAI's official release package from github.com/openai/codex (codex-package-<target>.tar.gz: the CLI plus
+# its exec server, rg and its own sandbox helper), pinned by version and sha256 (the release asset digest). The bare
+# `codex-<target>` binary is not enough (0.171.0, tested 2026-11-20): it refuses to start ("this CLI has no complete local package").
+# Laid out exactly as OpenAI's standalone installer (chatgpt.com/codex/install.sh) does: the package in
+# ~/.codex/packages/standalone/releases/<ver>-<target>, `current` -> it, ~/.local/bin/codex -> current/bin/codex.
+# NOT the snap "codex": that one is published by a third party (jcat), not OpenAI.
+# The package's bundled bwrap is Codex's own sandbox helper for Rick's sessions on this host; nothing is installed system
+# wide and the CI runners are untouched (Rick's "Bwrap should not be added", 2026-11-18, was about the runners).
 # Bump: set VERSION and SHA256 from `gh api repos/openai/codex/releases/tags/rust-v<ver>` (asset
-# codex-x86_64-unknown-linux-musl.tar.gz, field digest), commit, apply.
+# codex-package-x86_64-unknown-linux-musl.tar.gz, field digest), commit, apply.
 set -euo pipefail
 VERSION=0.171.0
-SHA256=01baa2e47809f8597be5b2f8abd4e4dfe3fb5bcb6e504c2fbaaad97056c15e8d
-dest="$HOME/.local/bin/codex"
-have=$("$dest" --version 2>/dev/null | awk '{print $2}' || true)
-if [ "$have" != "$VERSION" ]; then
+TARGET=x86_64-unknown-linux-musl
+SHA256=8391d67757496bfd14893eca6cbf0c96994bf2627566ff1f018f70600c9ef6b3
+root="$HOME/.codex/packages/standalone"
+rel="$root/releases/$VERSION-$TARGET"
+bin="$HOME/.local/bin/codex"
+if [ ! -x "$rel/bin/codex" ] || [ "$("$rel/bin/codex" --version 2>/dev/null | awk '{print $2}')" != "$VERSION" ]; then
   d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
-  curl -fsSL -o "$d/codex.tar.gz" "https://github.com/openai/codex/releases/download/rust-v$VERSION/codex-x86_64-unknown-linux-musl.tar.gz"
-  echo "$SHA256  $d/codex.tar.gz" | sha256sum -c --quiet
-  tar -xzf "$d/codex.tar.gz" -C "$d" codex-x86_64-unknown-linux-musl
-  install -d "$HOME/.local/bin"
-  install -m 755 "$d/codex-x86_64-unknown-linux-musl" "$dest"
-  echo "codex-cli: ${have:-none} -> $VERSION"
+  curl -fsSL -o "$d/pkg.tar.gz" "https://github.com/openai/codex/releases/download/rust-v$VERSION/codex-package-$TARGET.tar.gz"
+  echo "$SHA256  $d/pkg.tar.gz" | sha256sum -c --quiet
+  mkdir -p "$d/pkg" && tar -xzf "$d/pkg.tar.gz" -C "$d/pkg"
+  ln -sf bin/codex "$d/pkg/codex"
+  mkdir -p "$root/releases" && rm -rf "$rel" && mv "$d/pkg" "$rel"
+  echo "codex-cli: installed package $VERSION"
 fi
-echo "codex-cli: $("$dest" --version)"
+[ "$(readlink "$root/current" 2>/dev/null)" = "$rel" ] || { ln -sfn "$rel" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
+mkdir -p "$HOME/.local/bin"
+[ "$(readlink "$bin" 2>/dev/null)" = "$root/current/bin/codex" ] || { rm -f "$bin"; ln -s "$root/current/bin/codex" "$bin"; }
+echo "codex-cli: $("$bin" --version) -> $(readlink -f "$bin")"
