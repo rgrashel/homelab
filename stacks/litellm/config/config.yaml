@@ -15,32 +15,30 @@ model_list:
       id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
       max_input_tokens: 1048576
       supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
-  # greenland: OUT OF ROTATION since 2026-11-19 ~23:1xZ (Rick, terminal: "Can you pull Greenland out? I want to bring it
-  # down."; GPU upgrade). To put it back, uncomment both entries below and apply.
   # greenland: the same DeepSeek pack and recipe (2x Max-Q, 2026-11-13), through greenland's engine-proxy stack. Same
   # model_name = one group of two deployments; router_settings.optional_pre_call_checks session_affinity keeps one
   # builder attempt (x-litellm-session-id, ground-control #2061) on one engine so its KV prefix cache stays warm.
-  # - model_name: deepseek-v4.1-flash
-  #   litellm_params:
-  #     model: deepseek/deepseek-v4.1-flash
-  #     api_base: http://100.105.211.44:30000/v1
-  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
-  #     allowed_openai_params: ["reasoning_effort"]
-  #     timeout: 1800
-  #   model_info:
-  #     id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
-  #     max_input_tokens: 1048576
-  #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: deepseek/deepseek-v4.1-flash
+      api_base: http://100.105.211.44:30000/v1
+      api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
+      timeout: 1800
+    model_info:
+      id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
+      max_input_tokens: 1048576
+      supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q). openai/ passes chat_template_kwargs (the thinking level) unchanged.
-  # - model_name: qwen3.8-flash-next
-  #   litellm_params:
-  #     model: openai/qwen3.8-flash-next-fp8
-  #     api_base: http://100.105.211.44:8002/v1
-  #     api_key: none
-  #     timeout: 1800
-  #   model_info:
-  #     max_input_tokens: 131072
-  #     supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
+  - model_name: qwen3.8-flash-next
+    litellm_params:
+      model: openai/qwen3.8-flash-next-fp8
+      api_base: http://100.105.211.44:8002/v1
+      api_key: none
+      timeout: 1800
+    model_info:
+      max_input_tokens: 131072
+      supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
 
   # Claude through each user's own Claude subscription (Pro/Max): no API key here. Claude Code keeps its own login and
   # sends its OAuth token; LiteLLM forwards it to Anthropic and adds the OAuth beta header. Clients authenticate to
