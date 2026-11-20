@@ -11,7 +11,9 @@
 		client_ip_headers X-Forwarded-For
 	}
 }
-http://127.0.0.1:18026 {
+# Any Host: requests arrive with the tailnet name (rick-dev.tail6fa71e.ts.net:10000); a 127.0.0.1 site address matched
+# nothing and Caddy answered an empty 200 without proxying (found in testing 2026-11-20).
+http://:18026 {
 	bind 127.0.0.1
 	@rick {
 		header Tailscale-User-Login rgrashel@gmail.com
