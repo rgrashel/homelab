@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON the host (apply.sh): OpenAI's Codex CLI for Rick's own development on tasmania (Rick 2026-11-20, Slack DM:
+# Runs ON the host (apply.sh): OpenAI's Codex CLI for Rick's own development on tasmania and his dev VM rick-dev (Rick 2026-11-20, Slack DM:
 # "I want to do some development on shirelto on tasmania. But I want to use codex."). Signs in with Rick's ChatGPT
 # account (he logs in himself: `codex login --device-auth`), so it gets the models his plan has.
 # Source: OpenAI's official release package from github.com/openai/codex (codex-package-<target>.tar.gz: the CLI plus
