@@ -41,9 +41,11 @@ model_list:
   #   model_info:
   #     max_input_tokens: 131072
   #     supports_reasoning: true   # lets Responses-API clients (Codex) send a reasoning effort
-  # greenland, direct (Rick 2026-11-21): its own name, always greenland's 4-card engine (DeepSeek-V4.1-Flash-1017-
-  # abliterated, mrfakename @517efab, vLLM-Moet r21 TP4, ~/llm/moet-r21 on greenland), in addition to the pool entry.
-  - model_name: deepseek-v4.1-flash-abliterated
+  # greenland, direct (Rick 2026-11-21): its own name, always greenland's 4-card engine (vLLM-Moet r21 TP4,
+  # ~/llm/moet-r21 on greenland), in addition to the pool entry. Since 2026-11-21 21:04Z the engine serves STOCK
+  # deepseek-ai/DeepSeek-V4.1-Flash-1017 @08c8657 (Rick did not like the abliterated build), hence the rename from
+  # deepseek-v4.1-flash-abliterated.
+  - model_name: deepseek-v4.1-flash-greenland
     litellm_params:
       model: deepseek/deepseek-v4.1-flash
       api_base: http://100.105.211.44:30000/v1
@@ -51,7 +53,7 @@ model_list:
       allowed_openai_params: ["reasoning_effort"]
       timeout: 1800
     model_info:
-      id: deepseek-greenland-abliterated   # fixed deployment id: Prometheus model_id label
+      id: deepseek-greenland-direct        # fixed deployment id: Prometheus model_id label
       max_input_tokens: 1048576
       supports_vision: true
 
