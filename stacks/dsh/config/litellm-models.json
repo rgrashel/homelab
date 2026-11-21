@@ -14,6 +14,13 @@
       "reasoningEfforts": { "low": "low", "high": "high", "max": "max" },
       "compat": { "thinkingFormat": "deepseek", "supportsReasoningEffort": true }
     },
+    "deepseek-v4.1-flash-abliterated": {
+      "name": "DeepSeek V4.1 Flash abliterated (greenland, 4 cards)",
+      "contextWindow": 262144, "maxTokens": 32768,
+      "input": ["text", "image"],
+      "reasoningEfforts": { "low": "low", "high": "high", "max": "max" },
+      "compat": { "thinkingFormat": "deepseek", "supportsReasoningEffort": true }
+    },
     "qwen3.8-flash-next": {
       "name": "Qwen 3.8 Flash-Next (greenland)",
       "contextWindow": 131072, "maxTokens": 32768,
