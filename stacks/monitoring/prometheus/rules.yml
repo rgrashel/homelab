@@ -3,7 +3,8 @@ groups:
   - name: homelab-constants
     interval: 1m
     rules:
-      # GPU power limit per card (nvidia-smi power.limit, 2026-11-09). Update when a cap is changed.
+      # GPU power limit per card (nvidia-smi power.limit, 2026-11-09). Update when a cap is changed. greenland: since
+      # 2026-11-21 the middle cards (slots 3, 5) are at 275 W and top/bottom at 300 W (stack gpu-power); 300 = highest.
       - record: homelab:gpu_power_cap_watts
         expr: label_replace(vector(350), "instance", "australia", "", "")
       - record: homelab:gpu_power_cap_watts
