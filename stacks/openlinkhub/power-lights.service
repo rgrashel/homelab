@@ -1,0 +1,14 @@
+[Unit]
+# The front fans' lighting follows the GPUs' power draw (homelab stack openlinkhub, power-lights.py).
+Description=Fan lighting by GPU power draw (homelab openlinkhub)
+After=OpenLinkHub.service
+Wants=OpenLinkHub.service
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/homelab/power-lights.py
+Restart=always
+RestartSec=10
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target

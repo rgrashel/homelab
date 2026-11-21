@@ -35,3 +35,10 @@ sudo tailscale serve --bg --https=27003 http://127.0.0.1:27003 >/dev/null
 for i in $(seq 1 30); do curl -fs -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
 echo "openlinkhub: $(systemctl is-active OpenLinkHub), web UI $(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:27003/)"
 ./fans.sh
+# The fans' lighting by GPU power draw (Rick 2026-11-21): power-lights.py as a system service.
+sudo install -d /usr/local/lib/homelab
+lc=0; sudo cmp -s power-lights.py /usr/local/lib/homelab/power-lights.py || { sudo install -m 644 power-lights.py /usr/local/lib/homelab/power-lights.py; lc=1; }
+sudo cmp -s power-lights.service /etc/systemd/system/power-lights.service || { sudo install -m 644 power-lights.service /etc/systemd/system/power-lights.service; sudo systemctl daemon-reload; lc=1; }
+sudo systemctl enable -q power-lights.service
+if [ $lc = 1 ] || [ $changed = 1 ]; then sudo systemctl restart power-lights.service; else sudo systemctl start power-lights.service; fi
+echo "power-lights: $(systemctl is-active power-lights.service)"

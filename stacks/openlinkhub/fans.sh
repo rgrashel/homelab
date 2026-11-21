@@ -4,7 +4,7 @@
 # slowdown ~92 C.
 # - Speed profile "GPU": sensor 11 ("Multi GPUs" = the hottest of config.json's nvidiaGpuIndex, all 4 cards since 2026-11-21);
 #   duty by temperature, POINTS.
-# - Lighting "gpu-temperature" on every fan: blue <= 50 C (idle), purple 70 C (working), red >= 85 C (hot). It reads
+# - Lighting (until 2026-11-21; now power-lights.py, by power draw) "gpu-temperature": blue <= 50 C, purple 70 C, red >= 85 C. It reads
 #   config.json's defaultNvidiaGPU: 0 since 2026-11-21 = bus 01, slot 3, the hottest of the 4 cards (was 1, which with 4
 #   cards is the bottom, coolest card, so the lights stayed purple under load).
 # Applied only when these settings change in the repo (hash in $O/.homelab-fans), so edits made in the web UI are kept until then.
@@ -19,7 +19,11 @@ COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
 want=$(sha256sum "$0" | cut -c1-16)
 [ "$(sudo cat $O/.homelab-fans 2>/dev/null)" = "$want" ] && { echo "fans: settings already applied"; exit 0; }
 ok() { echo "$1" | grep -q '"status":1' || { echo "fans: $2 FAILED: $1"; exit 1; }; }
-hub=$(curl -fs $A/devices/ | python3 -c 'import json,sys; print(next(s for s,d in json.load(sys.stdin)["devices"].items() if d["Product"]=="iCUE LINK System Hub"))')
+# After a restart OpenLinkHub answers before it has found the hub again (2026-11-21: StopIteration): wait up to 30 s.
+for i in $(seq 1 30); do
+  hub=$(curl -fs $A/devices/ | python3 -c 'import json,sys; print(next(s for s,d in json.load(sys.stdin)["devices"].items() if d["Product"]=="iCUE LINK System Hub"))' 2>/dev/null) && break; sleep 1
+done
+[ -n "${hub:-}" ] || { echo "fans: the iCUE LINK hub did not appear within 30 s"; exit 1; }
 chans=$(curl -fs $A/devices/ | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']; print(','.join(c for c,f in d.items() if f.get('HasSpeed')))")
 if ! curl -fs $A/temperatures/ | python3 -c "import json,sys; sys.exit(0 if '$P' in json.load(sys.stdin)['data'] else 1)"; then
   ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":11,\"static\":false,\"zeroRpm\":false,\"linear\":false}")" "create profile $P"
@@ -27,7 +31,9 @@ fi
 ok "$(curl -fs -X PUT $A/temperatures/updateGraph -d "{\"profile\":\"$P\",\"updateType\":1,\"points\":$POINTS}")" "fan curve"
 ok "$(curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"$P\"}")" "fans on $P"
 ok "$(curl -fs -X PUT $A/color/change -d "{\"deviceId\":\"$hub\",\"profile\":\"gpu-temperature\",$COLOR}")" "gpu-temperature colors"
-ok "$(curl -fs -X POST $A/color -d "{\"deviceId\":\"$hub\",\"channelIds\":[$chans],\"profile\":\"gpu-temperature\"}")" "lighting on channels $chans"
+# Since 2026-11-21 the channels show "static", whose colour power-lights.py sets from the GPUs' power draw (the
+# gpu-temperature profile above stays defined, so switching back is this one word).
+ok "$(curl -fs -X POST $A/color -d "{\"deviceId\":\"$hub\",\"channelIds\":[$chans],\"profile\":\"static\"}")" "lighting on channels $chans"
 echo "$want" | sudo tee $O/.homelab-fans >/dev/null
 curl -fs $A/devices/ | python3 -c "
 import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']
