@@ -24,9 +24,11 @@
   "ramTempViaHwmon": true,
   "nvidiaGpuIndex": [
     0,
-    1
+    1,
+    2,
+    3
   ],
-  "defaultNvidiaGPU": 1,
+  "defaultNvidiaGPU": 0,
   "openRGBPort": 6743,
   "enableOpenRGBTargetServer": false,
   "enableGamepad": false,

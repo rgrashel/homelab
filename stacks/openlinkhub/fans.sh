@@ -2,9 +2,11 @@
 # Runs ON the host from install.sh: the hub's fans follow the GPUs, in speed and in color (Rick 2026-11-15: GPU heat means
 # the box is doing work). Thresholds from greenland's last 3 days (Prometheus): idle 38/45 C, working 70/78 C, peak 86/90 C,
 # slowdown ~92 C.
-# - Speed profile "GPU": sensor 11 ("Multi GPUs" = the hotter of config.json's nvidiaGpuIndex); duty by temperature, POINTS.
+# - Speed profile "GPU": sensor 11 ("Multi GPUs" = the hottest of config.json's nvidiaGpuIndex, all 4 cards since 2026-11-21);
+#   duty by temperature, POINTS.
 # - Lighting "gpu-temperature" on every fan: blue <= 50 C (idle), purple 70 C (working), red >= 85 C (hot). It reads
-#   config.json's defaultNvidiaGPU (1, the hotter card).
+#   config.json's defaultNvidiaGPU: 0 since 2026-11-21 = bus 01, slot 3, the hottest of the 4 cards (was 1, which with 4
+#   cards is the bottom, coolest card, so the lights stayed purple under load).
 # Applied only when these settings change in the repo (hash in $O/.homelab-fans), so edits made in the web UI are kept until then.
 set -euo pipefail
 cd "$(dirname "$0")"
