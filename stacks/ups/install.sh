@@ -43,6 +43,9 @@ os.chown(sys.argv[2] + ".new", 0, __import__("grp").getgrnam("nut").gr_gid); os.
 done
 
 sudo systemctl enable nut-driver-enumerator.path nut-driver.target nut-server.service nut-monitor.service >/dev/null 2>&1
+# The package starts the services with its unconfigured defaults on install, which fail until systemd stops
+# retrying ("Start request repeated too quickly"): clear that before restarting.
+sudo systemctl reset-failed nut-server.service nut-monitor.service 2>/dev/null || true
 sudo systemctl restart nut-driver-enumerator.service
 sudo systemctl restart "nut-driver@$ups.service" nut-server.service nut-monitor.service
 
