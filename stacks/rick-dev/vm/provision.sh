@@ -22,9 +22,22 @@ if [ "$(/usr/local/bin/aws --version 2>/dev/null | cut -d' ' -f1)" != "aws-cli/$
   echo "$AWSCLI_SHA  $t/awscli.zip" | sha256sum -c --quiet
   (cd "$t" && unzip -q awscli.zip && ./aws/install --update >/dev/null); rm -rf "$t"
 fi
+# Reading AWS dev's database read-only (Rick 2026-11-22; shirelto infra/environments/README.md "Reading dev's database"):
+# the MySQL 8.4 client (same as australia-dev) and the RDS CA bundle for --ssl-mode=VERIFY_IDENTITY, pinned by sha256
+# (truststore.pki.rds.amazonaws.com, fetched 2026-11-22; a new AWS bundle fails this check, then re-pin).
+dpkg -s mysql-client >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -q mysql-client >/dev/null
+RDS_CA=/usr/local/share/rds/global-bundle.pem; RDS_CA_SHA=90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b
+if ! echo "$RDS_CA_SHA  $RDS_CA" | sha256sum -c --quiet 2>/dev/null; then
+  install -d -m 755 "$(dirname "$RDS_CA")"; t=$(mktemp)
+  curl -fsSL -o "$t" https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+  echo "$RDS_CA_SHA  $t" | sha256sum -c --quiet || { rm -f "$t"; echo "rick-dev: RDS CA bundle changed upstream: re-pin RDS_CA_SHA"; exit 1; }
+  install -m 644 "$t" "$RDS_CA"; rm -f "$t"
+fi
 # Tailscale from its own apt repo (Tailscale's install script); Rick signs in once with the link `tailscale up` prints.
 command -v tailscale >/dev/null || (curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1)
 systemctl enable --now tailscaled >/dev/null 2>&1
+# Use routes other nodes advertise: dev's VPC (10.1.0.0/16) through env-router-dev, for the database above.
+[ "$(tailscale status --json 2>/dev/null | jq -r .BackendState)" = Running ] && tailscale set --accept-routes=true
 {
   echo "provisioned $(date -u +%Y-%m-%dT%H:%M:%SZ) on $(. /etc/os-release; echo "$PRETTY_NAME"), kernel $(uname -r)"
   echo "java $(java -version 2>&1 | head -1)"
@@ -34,5 +47,6 @@ systemctl enable --now tailscaled >/dev/null 2>&1
   echo "git $(git --version | cut -d' ' -f3), gh $(gh --version | head -1 | cut -d' ' -f3)"
   echo "tailscale $(tailscale version | head -1)"
   echo "aws $(aws --version | cut -d' ' -f1 | cut -d/ -f2)"
+  echo "mysql $(mysql --version | awk '{print $3}')"
 } > /etc/dev-vm-versions
 cat /etc/dev-vm-versions
