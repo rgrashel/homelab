@@ -1,0 +1,5 @@
+# The one NUT user: the local shutdown monitor (upsmon). install.sh fills in the password from /etc/nut/upsmon.pass.
+[upsmon]
+  password = @PASS@
+  upsmon primary
+  instcmds = beeper.disable beeper.enable beeper.mute

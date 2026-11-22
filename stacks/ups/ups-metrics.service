@@ -1,0 +1,15 @@
+[Unit]
+Description=Write UPS readings (Network UPS Tools) as Prometheus metrics for node-exporter (homelab ups)
+After=nut-server.service
+Wants=nut-server.service
+
+[Service]
+EnvironmentFile=/etc/default/ups-metrics
+ExecStart=/usr/local/bin/ups-metrics.sh
+Restart=always
+RestartSec=5
+User=nut
+Group=nut
+
+[Install]
+WantedBy=multi-user.target

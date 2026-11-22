@@ -1,0 +1,10 @@
+#!/bin/sh
+# Called by upssched when a timer fires (homelab stack ups, same policy as australia since 2026-10-16).
+# onbatt-10min: the UPS has been on battery for 10 minutes, so ask upsmon for a forced shutdown. Backstops: NUT
+# raises low battery when charge drops below 40 % or the runtime estimate below 5 minutes (ups.conf).
+# The host powers off cleanly (containers stopped by Docker), the UPS cuts its outlets and restores them when wall
+# power returns, and the board's power-restore policy (always-on) boots the server.
+case "$1" in
+  onbatt-10min) logger -t upssched "on battery 10 min: forcing a clean shutdown"; /sbin/upsmon -c fsd ;;
+  *) logger -t upssched "unknown timer: $1" ;;
+esac
