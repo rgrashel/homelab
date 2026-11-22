@@ -49,6 +49,8 @@ sudo systemctl reset-failed nut-server.service nut-monitor.service 2>/dev/null |
 sudo systemctl restart nut-driver-enumerator.service
 sudo systemctl restart "nut-driver@$ups.service" nut-server.service nut-monitor.service
 
+# ups-metrics.sh runs as nut and writes into node-exporter's textfile folder (root writes bmc/inventory there too).
+sudo install -d -m 775 -g nut /var/lib/node_exporter/textfile
 sudo install -m 755 ups-metrics.sh /usr/local/bin/ups-metrics.sh
 sudo install -m 644 "$h/ups-metrics.env" /etc/default/ups-metrics
 sudo install -m 644 ups-metrics.service /etc/systemd/system/ups-metrics.service
