@@ -9,4 +9,9 @@ h model.base_url http://100.101.97.33:4000/v1          # LiteLLM's tailnet node 
 h model.api_key '${LITELLM_API_KEY}'                     # expanded by Hermes from secrets/hermes.env
 h model.default deepseek-v4.1-flash
 h model.context_length 262144
+# GitHub (Rick 2026-11-23: "give Hermes access to the ground-control Github app"): LiteLLM's GitHub MCP server, which acts
+# as ground-control-app, READ-ONLY (repos, issues, pull requests, Actions in the shirelto org). The app's private key stays
+# in LiteLLM; Hermes signs with its own LiteLLM key (key "hermes", granted only that MCP server).
+h mcp_servers.github.url http://100.101.97.33:4000/github/mcp
+h mcp_servers.github.headers.x-litellm-api-key '${LITELLM_API_KEY}'
 docker exec hermes hermes config get model.default
