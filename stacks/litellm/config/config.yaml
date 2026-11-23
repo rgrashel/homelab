@@ -17,6 +17,18 @@ model_list:
   #     id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
   #     max_input_tokens: 1048576
   #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  # australia, direct (2026-11-23, side-by-side test vs greenland): its own name, always australia's 2-card engine.
+  - model_name: deepseek-v4.1-flash-australia
+    litellm_params:
+      model: deepseek/deepseek-v4.1-flash
+      api_base: http://100.86.175.2:30000/v1
+      api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
+      timeout: 1800
+    model_info:
+      id: deepseek-australia-direct        # fixed deployment id: Prometheus model_id label
+      max_input_tokens: 1048576
+      supports_vision: true
   # greenland: BACK IN THE POOL 2026-11-23 (Rick: "greenland should also be available on LiteLLM!"), now its 4-card
   # engine (vLLM-Moet r21 TP4, stock DeepSeek-V4.1-Flash-1017, default effort max like australia). Was out since
   # 2026-11-21 02:55Z for that engine's prototype. The Qwen entry stays off.
