@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Runs ON the host (apply.sh): Google's Antigravity CLI (`agy`) on Rick's dev VM rick-dev (Rick 2026-11-23, Slack DM:
+# "Can you install antigravity on rick-dev?"). rick-dev has no desktop, so this is the terminal surface; the Antigravity
+# desktop app on Rick's laptop can also open rick-dev over SSH and sets up its own remote server there (antigravity.google/docs/ssh).
+# Rick signs in himself on first run of `agy`.
+# Source: Google's release manifest (the one antigravity.google/cli/install.sh reads:
+# https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json), pinned here by
+# URL and sha512. The tarball holds one binary, `antigravity`, installed as ~/.local/bin/agy (already on PATH via
+# ~/.profile). Google's installer then runs `agy install`, which edits shell profiles; not needed here, so skipped.
+# EXCEPTION to pinning: agy updates itself in the background into ~/.local/bin/agy (Google's design; opting out via
+# AGY_CLI_DISABLE_AUTO_UPDATE is reported unreliable). So the pin is a floor: this installs VERSION only when agy is
+# missing or older, and never downgrades a self-updated agy.
+# Bump: read the manifest above, set VERSION, URL, SHA512, commit, apply.
+set -euo pipefail
+VERSION=1.5.14
+URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.14-5302690847260672/linux-x64/cli_linux_x64.tar.gz
+SHA512=83311d3f354567612dc16c1ae2ea9b503d6f6833aa4e138d39aa229da3f3bb99b0e4d7cca0bce4796b0060d6a51d8113eb7449ed5dc0e7900bf217107ea5bff9
+bin="$HOME/.local/bin/agy"
+have=$([ -x "$bin" ] && AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 20 "$bin" --version 2>/dev/null || true)
+if [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$have" "$VERSION" | sort -V | head -1)" != "$VERSION" ]; then
+  d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+  curl -fsSL -o "$d/cli.tar.gz" "$URL"
+  echo "$SHA512  $d/cli.tar.gz" | sha512sum -c --quiet
+  tar -xzf "$d/cli.tar.gz" -C "$d" antigravity
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 "$d/antigravity" "$bin.tmp" && mv -f "$bin.tmp" "$bin"
+  echo "antigravity-cli: installed $VERSION"
+fi
+echo "antigravity-cli: agy $(AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 20 "$bin" --version) at $bin"
