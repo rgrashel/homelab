@@ -3,6 +3,8 @@
 # "Can you install antigravity on rick-dev?"). rick-dev has no desktop, so this is the terminal surface; the Antigravity
 # desktop app on Rick's laptop can also open rick-dev over SSH and sets up its own remote server there (antigravity.google/docs/ssh).
 # Rick signs in himself on first run of `agy`.
+# Also on australia-dev (Rick installed it there himself 2026-11-24 14:41Z to try Gemini 4 Neon next to the lead sessions;
+# recorded here so the host is in the repo — the version check below leaves his self-updated agy alone).
 # Source: Google's release manifest (the one antigravity.google/cli/install.sh reads:
 # https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json), pinned here by
 # URL and sha512. The tarball holds one binary, `antigravity`, installed as ~/.local/bin/agy (already on PATH via
