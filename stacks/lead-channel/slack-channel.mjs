@@ -420,6 +420,11 @@ async function inbound(ev) {
     lastPlace = { channel_id: ev.channel, root_id: root || (isDm ? undefined : ev.ts) }
     inflight.set(`${ev.channel}:${lastPlace.root_id || ''}`, ev.ts)
     react(ev.channel, ev.ts, 'eyes')
+  } else if (kind === 'peer') {
+    // Receipts on other leads' messages too (Rick 2026-11-24: "it gives me a sense if a lead is receiving another lead's
+    // messages"): 👀 on delivery, ✅ when this lead replies in that channel; an FYI left unanswered keeps 👀.
+    inflight.set(`${ev.channel}:peer:${ev.ts}`, ev.ts)
+    react(ev.channel, ev.ts, 'eyes')
   }
   notify('notifications/claude/channel', { content: text, meta })
   log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)

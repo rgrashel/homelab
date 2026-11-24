@@ -1065,6 +1065,12 @@ async function inbound(ev) {
     inflight.set(inflightKey, ev.ts)
     react(ev.channel, ev.ts, 'eyes')
     lastRickChannel = ev.channel
+  } else if (kind === 'peer') {
+    // Receipts on other leads' messages too (Rick 2026-11-24: "it gives me a sense if a lead is receiving another lead's
+    // messages"): 👀 when it reaches this lead, ✅ when this lead replies in that channel. An FYI the lead rightly leaves
+    // unanswered keeps 👀 (received, no answer needed).
+    inflight.set(`${ev.channel}:peer:${ev.ts}`, ev.ts)
+    react(ev.channel, ev.ts, 'eyes')
   }
   enqueueChannelEvent(text, meta)
   log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)

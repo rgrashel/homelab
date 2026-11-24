@@ -39,3 +39,13 @@ if [ "$AGY_USERNS" = 1 ]; then
 elif [ -f "$prof" ]; then
   sudo apparmor_parser -R "$prof" && sudo rm -f "$prof" && echo "antigravity-cli: AppArmor profile agy removed"
 fi
+# Remote Control daemon: only where this host's env file says AGY_REMOTE_CONTROL=1. agy installs and manages its own
+# user unit (antigravity-cli-daemon.service, started at boot); EXCEPTION to repo-managed units: it is agy's, so this only
+# starts or stops it. Undo: AGY_REMOTE_CONTROL=0, apply (runs `agy remote-control stop`, which unregisters it).
+AGY_REMOTE_CONTROL=0; [ -f .env ] && . ./.env
+rc_state=$(AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 30 "$bin" remote-control status 2>&1 | grep -oE 'Daemon status: [a-z]+' | cut -d' ' -f3 || true)
+if [ "$AGY_REMOTE_CONTROL" = 1 ] && [ "$rc_state" != active ]; then
+  AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 120 "$bin" remote-control start --name "$(hostname)" && echo "antigravity-cli: Remote Control daemon started"
+elif [ "$AGY_REMOTE_CONTROL" != 1 ] && [ "$rc_state" = active ]; then
+  AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 60 "$bin" remote-control stop && echo "antigravity-cli: Remote Control daemon stopped"
+fi
