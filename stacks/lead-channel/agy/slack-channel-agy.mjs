@@ -73,6 +73,37 @@ function buildTools(leadName, filesDir) {
       properties: { file_id: { type: 'string' } },
       required: ['file_id'],
     },
+  }, {
+    name: 'watch_start',
+    description: 'Watch something in the background WITHOUT staying in your turn (agy keeps a turn open while a command runs, ' +
+      'so never wait or poll in a command: Rick\'s messages would wait too). End your turn after starting a watch; when it ' +
+      'fires, the bridge sends you a <watch> event as a new message. Kinds: "files" = follow log files (like tail -F) and ' +
+      'report new lines matching `pattern` (regex; omit for every line), batched; "exists" = report once when a path appears ' +
+      '(`*` allowed in the file name), then stop; "url" = GET a local URL every interval_seconds and report when `pattern` ' +
+      'starts matching the body (or, without pattern, when the body changes). Paths must be under the allowed folders, URLs on ' +
+      'the allowed hosts (an error names them). Watches end after timeout_minutes and do not survive a bridge restart (you ' +
+      'are told if one was lost).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        kind: { type: 'string', enum: ['files', 'exists', 'url'] },
+        description: { type: 'string', description: 'What you watch for and why (shown back to you in every event)' },
+        paths: { type: 'array', items: { type: 'string' }, description: 'files/exists: absolute paths (~ allowed)' },
+        url: { type: 'string', description: 'url: http(s) URL on an allowed host' },
+        pattern: { type: 'string', description: 'JavaScript regular expression' },
+        timeout_minutes: { type: 'number', description: 'default 60, max 1440' },
+        interval_seconds: { type: 'number', description: 'exists/url polling interval, default 30, min 5' },
+      },
+      required: ['kind', 'description'],
+    },
+  }, {
+    name: 'watch_list',
+    description: 'List your running watches.',
+    inputSchema: { type: 'object', properties: {} },
+  }, {
+    name: 'watch_stop',
+    description: 'Stop a running watch by id.',
+    inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
   }]
 }
 
@@ -533,6 +564,15 @@ async function handleRpc(msg) {
         return { id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } }
       }
     }
+    if (['watch_start', 'watch_list', 'watch_stop'].includes(params?.name)) {
+      try {
+        const text = watchTool(params.name, params.arguments || {})
+        return { id, result: { content: [{ type: 'text', text }] } }
+      } catch (e) {
+        log(`${params.name} refused: ${e.message}`)
+        return { id, result: { isError: true, content: [{ type: 'text', text: `${params.name}: ${e.message}` }] } }
+      }
+    }
     return { id, result: { isError: true, content: [{ type: 'text', text: `unknown tool ${params?.name}` }] } }
   }
   return { id, error: { code: -32601, message: `unknown method ${method}` } }
@@ -753,6 +793,147 @@ function enqueueChannelEvent(content, meta) {
   eventQueue.push({ xml, kind: meta.kind || 'unknown' })
   pumpQueue()
 }
+
+// ---------------------------------------------------------------- Watches (agy's stand-in for Monitor) -
+// agy keeps a turn open while a command runs (measured 2026-11-24: a background `sleep 45` held the turn 68 s), so a lead
+// that waits in a command is deaf to Slack. The bridge watches instead and sends a <watch> event when something happens.
+// Reads only, done by the bridge itself: files under WATCH_ROOTS (':'-separated, default the lead's folder) and GET on
+// WATCH_HOSTS (',', default 127.0.0.1,localhost). No command ever runs here, so nothing bypasses agy's sandbox or guardian.
+const homeExp = p => p.replace(/^~(?=\/|$)/, os.homedir())
+const WATCH_ROOTS = (process.env.WATCH_ROOTS || LEAD_DIR).split(':').filter(Boolean).map(p => path.resolve(homeExp(p)))
+const WATCH_HOSTS = (process.env.WATCH_HOSTS || '127.0.0.1,localhost').split(',').map(x => x.trim()).filter(Boolean)
+const WATCH_FILE = path.join(path.dirname(CONV_FILE), `${LEAD}-agy.watches.json`)
+const watches = new Map()
+let watchSeq = 0
+function watchSave() {
+  const list = [...watches.values()].map(w => ({ id: w.id, kind: w.kind, description: w.description, started: w.started }))
+  try { fs.writeFileSync(WATCH_FILE, JSON.stringify(list), { mode: 0o600 }) } catch {}
+}
+function realOrParent(p) {
+  try { return fs.realpathSync(p) } catch { return path.join(fs.realpathSync(path.dirname(p)), path.basename(p)) }
+}
+function allowedPath(p) {
+  if (typeof p !== 'string' || !p) throw new Error('empty path')
+  const abs = path.resolve(homeExp(p))
+  const dir = path.dirname(abs)
+  let real
+  try { real = path.join(realOrParent(dir), path.basename(abs)) } catch { throw new Error(`folder does not exist: ${dir}`) }
+  if (!WATCH_ROOTS.some(r => real === r || real.startsWith(r + path.sep))) throw new Error(`${p} is outside the allowed folders (${WATCH_ROOTS.join(', ')})`)
+  return real
+}
+function watchEvent(w, text) {
+  eventQueue.push({ kind: 'watch', xml: `<watch id="${xmlAttr(w.id)}" kind="${w.kind}" description="${xmlAttr(w.description)}">\n${text}\n</watch>` })
+  log(`watch ${w.id} fired chars=${text.length}`)
+  pumpQueue()
+}
+function watchStop(w, why) {
+  if (!watches.has(w.id)) return
+  watches.delete(w.id)
+  clearInterval(w.timer); clearTimeout(w.deadline); clearTimeout(w.flushTimer)
+  log(`watch ${w.id} stopped (${why})`)
+  watchSave()
+}
+function watchTool(name, a) {
+  if (name === 'watch_list') {
+    if (!watches.size) return 'no running watches'
+    return [...watches.values()].map(w => `${w.id} ${w.kind} since ${w.started}, ends ${w.ends}: ${w.description}`).join('\n')
+  }
+  if (name === 'watch_stop') {
+    const w = watches.get(a.id)
+    if (!w) throw new Error(`no running watch ${a.id}`)
+    watchStop(w, 'stopped by the lead')
+    return `stopped ${a.id}`
+  }
+  const kind = a.kind, description = String(a.description || '').slice(0, 200)
+  if (!description) throw new Error('description is required')
+  if (watches.size >= 10) throw new Error('10 watches are running already; stop one first')
+  const minutes = Math.min(Math.max(Number(a.timeout_minutes) || 60, 1), 1440)
+  const interval = Math.max(Number(a.interval_seconds) || 30, 5) * 1000
+  let re = null
+  if (a.pattern) { try { re = new RegExp(a.pattern) } catch (e) { throw new Error(`bad pattern: ${e.message}`) } }
+  const w = { id: `w${++watchSeq}`, kind, description, started: new Date().toISOString().slice(0, 19) + 'Z' }
+  w.ends = new Date(Date.now() + minutes * 60e3).toISOString().slice(0, 19) + 'Z'
+  if (kind === 'files') {
+    const paths = (a.paths || []).map(allowedPath)
+    if (!paths.length || paths.length > 10) throw new Error('files needs 1 to 10 paths')
+    const st = new Map()
+    for (const p of paths) { try { const t = fs.statSync(p); st.set(p, { pos: t.size, ino: t.ino, carry: '' }) } catch { st.set(p, { pos: 0, ino: null, carry: '' }) } }
+    let pending = [], events = []
+    const flush = () => {
+      w.flushTimer = null
+      if (!pending.length) return
+      const now = Date.now(); events = events.filter(t => now - t < 600e3); events.push(now)
+      const n = pending.length, shown = pending.slice(0, 30); pending = []
+      watchEvent(w, shown.join('\n') + (n > shown.length ? `\n… and ${n - shown.length} more lines` : ''))
+      if (events.length >= 20) { watchStop(w, 'flood'); watchEvent(w, 'This watch fired 20 times in 10 minutes and was stopped. Start a narrower one (pattern) if you still need it.') }
+    }
+    w.timer = setInterval(() => {
+      for (const [p, s0] of st) {
+        let t; try { t = fs.statSync(p) } catch { continue }
+        if (s0.ino !== null && (t.ino !== s0.ino || t.size < s0.pos)) { s0.pos = 0; s0.carry = '' }   // rotated or truncated
+        s0.ino = t.ino
+        if (t.size <= s0.pos) continue
+        const len = Math.min(t.size - s0.pos, 1 << 20), buf = Buffer.alloc(len)
+        const fd = fs.openSync(p, 'r'); try { fs.readSync(fd, buf, 0, len, s0.pos) } finally { fs.closeSync(fd) }
+        s0.pos += len
+        const lines = (s0.carry + buf.toString('utf8')).split('\n'); s0.carry = lines.pop()
+        for (const l of lines) if (!re || re.test(l)) pending.push(`${path.basename(p)}: ${l.slice(0, 500)}`)
+      }
+      if (pending.length && !w.flushTimer) w.flushTimer = setTimeout(flush, 3000)
+    }, 1000)
+  } else if (kind === 'exists') {
+    const paths = (a.paths || []).map(allowedPath)
+    if (!paths.length || paths.length > 10) throw new Error('exists needs 1 to 10 paths')
+    const glob = p => {
+      const b = path.basename(p)
+      if (!b.includes('*')) return fs.existsSync(p) ? [p] : []
+      const rx = new RegExp('^' + b.split('*').map(x => x.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
+      try { return fs.readdirSync(path.dirname(p)).filter(n => rx.test(n)).map(n => path.join(path.dirname(p), n)) } catch { return [] }
+    }
+    const check = () => {
+      const found = paths.flatMap(glob)
+      if (found.length) { watchStop(w, 'found'); watchEvent(w, `appeared: ${found.slice(0, 20).join(', ')}`) }
+    }
+    w.timer = setInterval(check, Math.min(interval, 15000))
+    setImmediate(check)
+  } else if (kind === 'url') {
+    let u; try { u = new URL(a.url) } catch { throw new Error('url is not a valid URL') }
+    if (!/^https?:$/.test(u.protocol) || !WATCH_HOSTS.includes(u.hostname)) throw new Error(`url must be http(s) on ${WATCH_HOSTS.join(', ')}`)
+    let last = null, matched = false
+    const poll = async () => {
+      try {
+        const r = await fetch(u, { redirect: 'manual', signal: AbortSignal.timeout(10000) })
+        const body = (await r.text()).slice(0, 1 << 20)
+        if (re) {
+          const m = re.exec(body)
+          if (m && !matched) watchEvent(w, `HTTP ${r.status}, pattern now matches: …${body.slice(Math.max(0, m.index - 200), m.index + 300)}…`)
+          matched = Boolean(m)
+        } else {
+          if (last !== null && body !== last) watchEvent(w, `HTTP ${r.status}, body changed (${body.length} chars): ${body.slice(0, 500)}`)
+          last = body
+        }
+      } catch (e) { log(`watch ${w.id} poll error: ${e.message}`) }
+    }
+    w.timer = setInterval(poll, interval)
+    poll()
+  } else {
+    throw new Error('kind must be files, exists or url')
+  }
+  w.deadline = setTimeout(() => { watchStop(w, 'timeout'); watchEvent(w, `Watch ended after ${minutes} minutes without being stopped. Start it again if you still need it.`) }, minutes * 60e3)
+  watches.set(w.id, w)
+  watchSave()
+  log(`watch ${w.id} started kind=${kind} minutes=${minutes}`)
+  return `started ${w.id} (${kind}, ends ${w.ends}). End your turn now; you get a <watch id="${w.id}"> event when it fires.`
+}
+// Watches do not survive a restart: tell the lead which ones were lost.
+try {
+  const lost = JSON.parse(fs.readFileSync(WATCH_FILE, 'utf8'))
+  if (Array.isArray(lost) && lost.length) {
+    eventQueue.push({ kind: 'watch', xml: `<watch-notice>The bridge restarted; these watches stopped and are gone: ${lost.map(w => `${w.id} (${w.kind}: ${xmlAttr(w.description)})`).join('; ')}. Start them again if you still need them.</watch-notice>` })
+  }
+} catch {}
+try { fs.writeFileSync(WATCH_FILE, '[]', { mode: 0o600 }) } catch {}
+setTimeout(() => pumpQueue(), 5000)
 
 // ---------------------------------------------------------------- Slack inbound (Socket Mode) --------
 const seen = new Set()

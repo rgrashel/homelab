@@ -79,7 +79,10 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   e=ENGINE_$k m=AGY_MODEL_$k; engine=${!e:-claude}
   if [ "$engine" = agy ]; then
     [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
-    printf 'AGY_MODEL=%s\n' "${!m:-gemini-4-neon-high}" > "$conf/session/$l-agy.env"
+    wr=WATCH_ROOTS_$k wh=WATCH_HOSTS_$k
+    { printf 'AGY_MODEL=%s\n' "${!m:-gemini-4-neon-high}"
+      [ -n "${!wr:-}" ] && printf 'WATCH_ROOTS=%s\n' "${!wr}"
+      [ -n "${!wh:-}" ] && printf 'WATCH_HOSTS=%s\n' "${!wh}"; true; } > "$conf/session/$l-agy.env"
     al=AGY_ALLOW_$k; install -d -m 700 "$conf/agy"
     printf '%s\n' "${!al:-}" | sed 's/ ;; /\n/g' | sed '/^$/d' > "$conf/agy/$l.allow"; chmod 600 "$conf/agy/$l.allow"
     systemctl --user disable "lead-session@$l.service" 2>/dev/null || true

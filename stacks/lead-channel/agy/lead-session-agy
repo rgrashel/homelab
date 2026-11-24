@@ -136,6 +136,12 @@ if [ ! -d "$mem" ] && [ -d "$proj/memory" ]; then
 fi
 cat >> "$LEAD_DIR/.agents/rules/slack-channel.md" <<EOF
 
+## Watching and waiting
+Never wait inside a command (sleep, until-loops, tail -f, long polls): Antigravity keeps your turn open while a command
+runs, and Rick's messages wait until it ends. Use the \`slack\` MCP tools \`watch_start\` / \`watch_list\` / \`watch_stop\`
+instead, then end your turn; the bridge sends you a \`<watch id=…>\` event when it fires (follow log lines, wait for a file,
+poll a local URL). Answer a watch event like any other message: act, and tell Rick only what he needs to know.
+
 ## GitHub
 Use GitHub only through your MCP tools: \`lead-tools\` (the loop's checked actions) and \`github\` (read-only, as
 ground-control-app). Never the \`gh\` command (Rick 2026-11-24: "gh should not be used anymore. only the lead tools should be
