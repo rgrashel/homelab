@@ -73,8 +73,22 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
   # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
-  systemctl --user enable "lead-session@$l.service" 2>/dev/null
-  echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
+  # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
+  # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
+  # stops a session; switching a running lead is: stop the old unit, start the new one.
+  e=ENGINE_$k m=AGY_MODEL_$k; engine=${!e:-claude}
+  if [ "$engine" = agy ]; then
+    [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
+    printf 'AGY_MODEL=%s\n' "${!m:-gemini-4-neon-high}" > "$conf/session/$l-agy.env"
+    systemctl --user disable "lead-session@$l.service" 2>/dev/null || true
+    systemctl --user enable "lead-session-agy@$l.service" 2>/dev/null
+    [ "$(systemctl --user is-active "lead-session@$l.service" || true)" = active ] && echo "WARNING: lead-session@$l (claude) still runs; stop it before starting lead-session-agy@$l"
+    echo "lead-session-agy@$l: enabled, agy model ${!m:-gemini-4-neon-high} ($(systemctl --user is-active "lead-session-agy@$l.service" || true)), folder ${!d}"
+  else
+    systemctl --user disable "lead-session-agy@$l.service" 2>/dev/null || true
+    systemctl --user enable "lead-session@$l.service" 2>/dev/null
+    echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
+  fi
 done
 # tasmania's older lab-lead.service is replaced by lead-session@lab-lead: off at boot from now on (not stopped here,
 # it holds the running session; it ends at the next restart).
