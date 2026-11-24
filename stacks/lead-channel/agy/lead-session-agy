@@ -77,6 +77,11 @@ if os.path.isfile(claude_cfg_path):
         elif "command" in entry:
             servers[name] = {k: entry[k] for k in ("command", "args", "env") if k in entry}
 
+# Web search: the same SearXNG MCP server the Claude leads have at user scope (~/.claude.json, hand-installed script).
+searx = os.path.expanduser("~/.claude/mcp/searxng-search.mjs")
+if os.path.isfile(searx):
+    servers["searxng"] = {"command": node_bin, "args": [searx], "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
+
 servers["slack"] = {
     "command": node_bin,
     "args": [bridge, "--mcp-stdio", sock, lead, files_dir],
@@ -152,7 +157,19 @@ install -d -m 700 "$HOME/.config/lead-channel/agy"
 AGY_SETTINGS_FILE="$HOME/.config/lead-channel/agy/${lead}.settings.json"
 # gh is denied (Rick 2026-11-24: "gh should not be used anymore. only the lead tools should be used at this point."):
 # GitHub only through the lead's MCP tools. agy enforces deny rules in every mode (measured: blocked before running).
-printf '%s\n' '{"permissions":{"allow":["mcp(slack/*)","mcp(github/*)","mcp(lead-tools/*)"],"deny":["command(gh)"]}}' > "$AGY_SETTINGS_FILE"
+# Per-lead extra allow rules: ~/.config/lead-channel/agy/<lead>.allow, one rule per line (written by install.sh from
+# AGY_ALLOW_<lead> in the stack's env file, rules separated by " ;; "). Measured 2026-11-24: an allowed command still fails in the
+# sandbox first, then runs outside it without the guardian (5-15 s); without a rule the guardian decides.
+python3 - "$AGY_SETTINGS_FILE" <<'PY'
+import json, os, sys
+allow = ["mcp(slack/*)", "mcp(github/*)", "mcp(lead-tools/*)", "mcp(searxng/*)"]
+extra = os.path.join(os.path.dirname(sys.argv[1]), os.path.basename(sys.argv[1]).replace(".settings.json", ".allow"))
+if os.path.isfile(extra):
+    allow += [l.strip() for l in open(extra) if l.strip()]
+fd = os.open(sys.argv[1], os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w") as f:
+    json.dump({"permissions": {"allow": allow, "deny": ["command(gh)"]}}, f)
+PY
 export AGY_SETTINGS_FILE
 
 # Keep git status clean if LEAD_DIR is a git repo without modifying committed .gitignore.

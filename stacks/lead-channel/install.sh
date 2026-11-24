@@ -80,6 +80,8 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   if [ "$engine" = agy ]; then
     [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
     printf 'AGY_MODEL=%s\n' "${!m:-gemini-4-neon-high}" > "$conf/session/$l-agy.env"
+    al=AGY_ALLOW_$k; install -d -m 700 "$conf/agy"
+    printf '%s\n' "${!al:-}" | sed 's/ ;; /\n/g' | sed '/^$/d' > "$conf/agy/$l.allow"; chmod 600 "$conf/agy/$l.allow"
     systemctl --user disable "lead-session@$l.service" 2>/dev/null || true
     systemctl --user enable "lead-session-agy@$l.service" 2>/dev/null
     [ "$(systemctl --user is-active "lead-session@$l.service" || true)" = active ] && echo "WARNING: lead-session@$l (claude) still runs; stop it before starting lead-session-agy@$l"
