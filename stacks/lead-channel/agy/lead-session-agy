@@ -82,6 +82,21 @@ searx = os.path.expanduser("~/.claude/mcp/searxng-search.mjs")
 if os.path.isfile(searx):
     servers["searxng"] = {"command": node_bin, "args": [searx], "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
 
+# Browser for testing deployed apps (Rick 2026-11-24: shirelto-lead "needs a few tools added for testing of deployed
+# applications on local and/or dev"): Microsoft's Playwright MCP server (same image as stack dsh) in a locked-down
+# container on the host network, OUTSIDE agy's sandbox, but it can only drive a headless browser, only to the origins
+# in BROWSER_ORIGINS (';'-separated; everything else ERR_BLOCKED_BY_CLIENT, measured). Output in the lead's Slack out/ folder (kept 7 days).
+origins = os.environ.get("BROWSER_ORIGINS", "").strip()
+if origins:
+    out = os.path.join(files_dir, "out")   # the Slack exchange folder: the lead reads screenshots there and attaches them as-is
+    os.makedirs(out, exist_ok=True)
+    img = "mcr.microsoft.com/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb"
+    servers["browser"] = {"command": "docker", "args": [
+        "run", "-i", "--rm", "--network", "host", "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
+        "--shm-size", "1g", "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+        "--label", f"lead-browser={lead}", "-v", f"{out}:{out}", img,
+        "--headless", "--isolated", "--viewport-size", "1280,900", "--allowed-origins", origins, "--output-dir", out]}
+
 servers["slack"] = {
     "command": node_bin,
     "args": [bridge, "--mcp-stdio", sock, lead, files_dir],
@@ -168,7 +183,7 @@ AGY_SETTINGS_FILE="$HOME/.config/lead-channel/agy/${lead}.settings.json"
 # sandbox first, then runs outside it without the guardian (5-15 s); without a rule the guardian decides.
 python3 - "$AGY_SETTINGS_FILE" <<'PY'
 import json, os, sys
-allow = ["mcp(slack/*)", "mcp(github/*)", "mcp(lead-tools/*)", "mcp(searxng/*)"]
+allow = ["mcp(slack/*)", "mcp(github/*)", "mcp(lead-tools/*)", "mcp(searxng/*)", "mcp(browser/*)"]
 extra = os.path.join(os.path.dirname(sys.argv[1]), os.path.basename(sys.argv[1]).replace(".settings.json", ".allow"))
 if os.path.isfile(extra):
     allow += [l.strip() for l in open(extra) if l.strip()]
