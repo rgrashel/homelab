@@ -119,18 +119,26 @@ You are the lead called **${lead}**. Rick reaches you from Slack (workspace The 
   - Outgoing attachments: pass \`files: [{name, content}]\` for text you generate, or \`files: [{path}]\` for a file copied into \`${LEAD_FILES_DIR}/out\`.
 EOF
 
-# What this lead knew as a Claude Code session: its memory (and, for lookups only, its transcript). Same folder rule as
-# Claude Code: ~/.claude/projects/<LEAD_DIR with / and . replaced by ->/.
+# Memory. The agy lead owns <LEAD_DIR>/memory (inside its workspace, so it can write it; Rick 2026-11-24 chose this over
+# opening ~/.claude to writes). Seeded ONCE from the Claude Code lead's memory, which stays as a frozen archive for
+# rollback (a rolled-back Claude lead does not see what the agy lead learned afterwards). Claude Code's folder rule:
+# ~/.claude/projects/<LEAD_DIR with / and . replaced by ->/.
 proj="$HOME/.claude/projects/$(printf '%s' "$LEAD_DIR" | sed 's#[/.]#-#g')"
 claude_sess=$(grep -oE -- '--resume [0-9a-f-]{36}' "$session_env" 2>/dev/null | awk '{print $2}' | head -1 || true)
+mem="$LEAD_DIR/memory"
+if [ ! -d "$mem" ] && [ -d "$proj/memory" ]; then
+  cp -a "$proj/memory" "$mem" && echo "lead-session-agy: seeded $mem from $proj/memory" >&2
+fi
 cat >> "$LEAD_DIR/.agents/rules/slack-channel.md" <<EOF
 
-## What you already know (from the Claude Code ${lead})
-Until now ${lead} ran as a Claude Code session. Its knowledge is yours; read it before acting on anything non-trivial:
-- Memory index: \`${proj}/memory/MEMORY.md\` (one line per memory file in the same folder). Read the index at the start of
-  every new conversation and open the files relevant to the task. Rick's rules recorded there still apply.
-- Its full transcript (very large, search only, never load whole, never print secrets found in it):
-  \`${proj}/${claude_sess:-<session id>}.jsonl\`.
+## Your memory
+Your memory is \`${mem}/\`: \`MEMORY.md\` is the index (one line per file in the same folder). It holds what the Claude
+Code ${lead} learned before you (Rick's rules and decisions, which still apply) and what you add.
+- At the start of every new conversation read the index, then the files relevant to the task.
+- When you learn something lasting (a decision or rule from Rick, a fact that is not in the code or git history), save it
+  as its own file there and add one line to the index. Update a file rather than duplicating it; never store secrets.
+- Archive, read-only: the Claude lead's original memory \`${proj}/memory/\` and its transcript
+  \`${proj}/${claude_sess:-<session id>}.jsonl\` (very large; search only; it contains secrets printed by tools: never copy one).
 EOF
 
 # Per-lead agy settings for this session only (never saved to Rick's own agy settings): allow this lead's MCP tools.
