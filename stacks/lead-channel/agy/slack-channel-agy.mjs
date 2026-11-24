@@ -591,6 +591,16 @@ const eventQueue = []
 let currentTurnEvents = null
 let deniedThisTurn = null       // agy's refusal notice for the running turn (stderr), reported when the turn ends
 let lastRickChannel = null      // where Rick last wrote: refusals are reported there
+let lastTurnNoticeOnly = false  // the turn that just ended carried only a bridge notice (no second notice for it)
+function reportRefusal(line, noticeOnlyTurn) {
+  const notice = line.replace(/^jetski:\s*/, '').slice(0, 400)
+  log(`agy refusal reported`)
+  if (lastRickChannel) post(lastRickChannel, `@${ALLOWED_NAMES[0]} ${LEAD}: an action was refused by Antigravity's auto mode and my turn ended there.\n> ${notice}`).catch(e => log(`refusal post FAILED: ${e.message}`))
+  if (!noticeOnlyTurn) {
+    eventQueue.push({ kind: 'bridge', xml: `<bridge-notice>Your previous turn ended because Antigravity's auto mode refused an action (headless mode cannot ask Rick): ${notice} Rick has been told in Slack. Tell him briefly what you wanted to do and why, and suggest a safer way if there is one. Do not try to get around the refusal.</bridge-notice>` })
+    pumpQueue()
+  }
+}
 
 function saveConvId(id) {
   if (!id || id === convId) return
@@ -682,12 +692,8 @@ function startAgy() {
         const noticeOnlyTurn = Boolean(currentTurnEvents?.length) && currentTurnEvents.every(e => e.kind === 'bridge')
         currentTurnEvents = null
         log(`agy result status=${res.status} turns=${res.num_turns} dur=${res.duration_seconds}s replied=${repliedThisTurn}${res.error ? ` err=${res.error}` : ''}`)
-        if (deniedThisTurn) {
-          const notice = deniedThisTurn.replace(/^jetski:\s*/, '').slice(0, 400); deniedThisTurn = null
-          log(`agy refusal reported`)
-          if (lastRickChannel) post(lastRickChannel, `@${ALLOWED_NAMES[0]} ${LEAD}: an action was refused by Antigravity's auto mode and my turn ended there.\n> ${notice}`).catch(e => log(`refusal post FAILED: ${e.message}`))
-          if (!noticeOnlyTurn) eventQueue.push({ kind: 'bridge', xml: `<bridge-notice>Your previous turn ended because Antigravity's auto mode refused an action (headless mode cannot ask Rick): ${notice} Rick has been told in Slack. Tell him briefly what you wanted to do and why, and suggest a safer way if there is one. Do not try to get around the refusal.</bridge-notice>` })
-        }
+        lastTurnNoticeOnly = noticeOnlyTurn
+        if (deniedThisTurn) { const d = deniedThisTurn; deniedThisTurn = null; reportRefusal(d, noticeOnlyTurn) }
         if (res.status === 'ERROR' && convId && /conversation|not found|invalid/i.test(res.error || '') && !agyInitialized) {
           log(`agy resume failed for conv=${convId}; resetting to a fresh conversation`)
           convId = null
@@ -708,7 +714,10 @@ function startAgy() {
       const line = errBuf.slice(0, i).trim()
       errBuf = errBuf.slice(i + 1)
       if (line) log(`agy stderr: ${line}`)
-      if (/auto-denied|was denied|cannot prompt for/i.test(line)) deniedThisTurn = line
+      if (/auto-denied|was denied|cannot prompt for/i.test(line)) {
+        if (agyBusy) deniedThisTurn = line
+        else reportRefusal(line, lastTurnNoticeOnly)
+      }
     }
   })
 
