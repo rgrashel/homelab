@@ -1,0 +1,26 @@
+# One lead's Antigravity (`agy`) session (%i = the lead), wired to Slack via slack-channel-agy.mjs.
+# Side-by-side alternative to lead-session@%i.service — does NOT modify or stop the Claude Code unit.
+#
+# IMPORTANT: Do not run lead-session@%i and lead-session-agy@%i at the same time (Slack Socket Mode splits
+# events across connections using the same app token). To switch a lead over to Antigravity:
+#   systemctl --user stop lead-session@%i
+#   systemctl --user start lead-session-agy@%i
+#
+# Optional Antigravity overrides (model, effort, extra flags) can be placed in:
+#   ~/.config/lead-channel/session/%i-agy.env   (e.g. AGY_MODEL=gemini-4-neon-high)
+[Unit]
+Description=%i Antigravity CLI lead session (Slack bridge)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=-%h/.config/lead-channel/session/%i-agy.env
+ExecStart=%h/.local/bin/lead-session-agy %i
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

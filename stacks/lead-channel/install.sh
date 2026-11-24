@@ -58,6 +58,15 @@ claude=$(ls -d "$HOME"/.nvm/versions/node/*/bin/claude 2>/dev/null | sort -V | t
 install -m 755 accept-dev-channels.sh "$share/"
 install -d -m 755 "$HOME/.config/systemd/user"; install -d -m 700 "$conf/session"
 install -m 644 lead-session@.service "$HOME/.config/systemd/user/lead-session@.service"
+# Antigravity (agy) variant of a lead session, side by side with the Claude one (Rick 2026-11-24: replace the
+# australia-dev leads with Gemini 4 Neon sessions; ported by Neon, reviewed and changed by lab-lead, agy/). Installed only
+# where agy is (stack antigravity-cli); never enabled or started here: a lead switches by stopping lead-session@<lead>
+# and starting lead-session-agy@<lead> (same Slack bot, so never both at once), and back the same way.
+if [ -x "$HOME/.local/bin/agy" ]; then
+  install -m 755 agy/slack-channel-agy.mjs "$share/slack-channel-agy.mjs"
+  install -m 755 agy/lead-session-agy "$HOME/.local/bin/lead-session-agy"
+  install -m 644 agy/lead-session-agy@.service "$HOME/.config/systemd/user/lead-session-agy@.service"
+fi
 systemctl --user daemon-reload
 for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
