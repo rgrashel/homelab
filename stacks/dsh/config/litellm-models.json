@@ -3,12 +3,12 @@
   "provider": {
     "displayName": "LiteLLM (home lab)",
     "baseURL": "http://100.101.97.33:4000/v1",
-    "reasoning": "high"
+    "reasoning": "max"
   },
   "default": { "contextWindow": 131072, "maxTokens": 32768 },
   "models": {
     "deepseek-v4.1-flash": {
-      "name": "DeepSeek V4.1 Flash (australia)",
+      "name": "DeepSeek V4.1 Flash 1017",
       "contextWindow": 262144, "maxTokens": 32768,
       "input": ["text", "image"],
       "reasoningEfforts": { "low": "low", "high": "high", "max": "max" },
