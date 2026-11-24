@@ -131,6 +131,11 @@ if [ ! -d "$mem" ] && [ -d "$proj/memory" ]; then
 fi
 cat >> "$LEAD_DIR/.agents/rules/slack-channel.md" <<EOF
 
+## GitHub
+Use GitHub only through your MCP tools: \`lead-tools\` (the loop's checked actions) and \`github\` (read-only, as
+ground-control-app). Never the \`gh\` command (Rick 2026-11-24: "gh should not be used anymore. only the lead tools should be
+used at this point."); it is blocked. If a lead tool can't do what you need, say so to Rick instead of working around it.
+
 ## Your memory
 Your memory is \`${mem}/\`: \`MEMORY.md\` is the index (one line per file in the same folder). It holds what the Claude
 Code ${lead} learned before you (Rick's rules and decisions, which still apply) and what you add.
@@ -145,7 +150,9 @@ EOF
 # Everything else is decided by agy's auto mode (sandbox + guardian); refusals are reported in Slack by the bridge.
 install -d -m 700 "$HOME/.config/lead-channel/agy"
 AGY_SETTINGS_FILE="$HOME/.config/lead-channel/agy/${lead}.settings.json"
-printf '%s\n' '{"permissions":{"allow":["mcp(slack/*)","mcp(github/*)","mcp(lead-tools/*)"]}}' > "$AGY_SETTINGS_FILE"
+# gh is denied (Rick 2026-11-24: "gh should not be used anymore. only the lead tools should be used at this point."):
+# GitHub only through the lead's MCP tools. agy enforces deny rules in every mode (measured: blocked before running).
+printf '%s\n' '{"permissions":{"allow":["mcp(slack/*)","mcp(github/*)","mcp(lead-tools/*)"],"deny":["command(gh)"]}}' > "$AGY_SETTINGS_FILE"
 export AGY_SETTINGS_FILE
 
 # Keep git status clean if LEAD_DIR is a git repo without modifying committed .gitignore.
