@@ -1,0 +1,14 @@
+# AppArmor profile for Google's Antigravity CLI (`agy`), installed only where env/<host>.env sets AGY_USERNS=1.
+# Ubuntu blocks unprivileged user namespaces (kernel.apparmor_restrict_unprivileged_userns=1); agy's auto mode needs them
+# for its terminal sandbox. This lets ONLY this binary create them, the same pattern as Ubuntu's own profiles for
+# Chrome and VS Code (/etc/apparmor.d/chrome, /etc/apparmor.d/code): unconfined otherwise, plus `userns`.
+# Rick 2026-11-24 (terminal): "Yes." to "add the AppArmor profile for agy on australia-dev and test auto mode", for
+# Gemini 4 Neon lead sessions. Undo: AGY_USERNS=0 (or remove the env file), apply.
+abi <abi/5.0>,
+include <tunables/global>
+
+profile agy /home/rick/.local/bin/agy flags=(unconfined) {
+  userns,
+  @{exec_path} mr,
+  include if exists <local/agy>
+}

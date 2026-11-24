@@ -29,3 +29,13 @@ if [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$have" "$VERSION" | sort -V | head 
   echo "antigravity-cli: installed $VERSION"
 fi
 echo "antigravity-cli: agy $(AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 20 "$bin" --version) at $bin"
+# AppArmor: only where this host's env/<host>.env (copied to .env by apply.sh) says AGY_USERNS=1; see apparmor/agy.
+AGY_USERNS=0; [ -f .env ] && . ./.env
+prof=/etc/apparmor.d/agy
+if [ "$AGY_USERNS" = 1 ]; then
+  if ! sudo cmp -s apparmor/agy "$prof"; then
+    sudo install -m 644 apparmor/agy "$prof" && sudo apparmor_parser -r "$prof" && echo "antigravity-cli: AppArmor profile agy loaded (userns allowed for $bin)"
+  fi
+elif [ -f "$prof" ]; then
+  sudo apparmor_parser -R "$prof" && sudo rm -f "$prof" && echo "antigravity-cli: AppArmor profile agy removed"
+fi
