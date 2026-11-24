@@ -77,14 +77,18 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
   # stops a session; switching a running lead is: stop the old unit, start the new one.
   e=ENGINE_$k m=AGY_MODEL_$k; engine=${!e:-claude}
-  if [ "$engine" = agy ]; then
-    [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
-    wr=WATCH_ROOTS_$k wh=WATCH_HOSTS_$k
+  # The agy variant's settings, for every lead where agy exists (also when it runs on Claude, so a test switch or a
+  # rollforward finds them): model, watch folders/hosts, extra allow rules.
+  if [ -x "$HOME/.local/bin/agy" ]; then
+    wr=WATCH_ROOTS_$k wh=WATCH_HOSTS_$k al=AGY_ALLOW_$k
     { printf 'AGY_MODEL=%s\n' "${!m:-gemini-4-neon-high}"
       [ -n "${!wr:-}" ] && printf 'WATCH_ROOTS=%s\n' "${!wr}"
       [ -n "${!wh:-}" ] && printf 'WATCH_HOSTS=%s\n' "${!wh}"; true; } > "$conf/session/$l-agy.env"
-    al=AGY_ALLOW_$k; install -d -m 700 "$conf/agy"
+    install -d -m 700 "$conf/agy"
     printf '%s\n' "${!al:-}" | sed 's/ ;; /\n/g' | sed '/^$/d' > "$conf/agy/$l.allow"; chmod 600 "$conf/agy/$l.allow"
+  fi
+  if [ "$engine" = agy ]; then
+    [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
     systemctl --user disable "lead-session@$l.service" 2>/dev/null || true
     systemctl --user enable "lead-session-agy@$l.service" 2>/dev/null
     [ "$(systemctl --user is-active "lead-session@$l.service" || true)" = active ] && echo "WARNING: lead-session@$l (claude) still runs; stop it before starting lead-session-agy@$l"

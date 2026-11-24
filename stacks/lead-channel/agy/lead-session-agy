@@ -181,6 +181,8 @@ export AGY_SETTINGS_FILE
 # Keep git status clean if LEAD_DIR is a git repo without modifying committed .gitignore.
 if [ -d "$LEAD_DIR/.git/info" ]; then
   grep -qxF '.agents/' "$LEAD_DIR/.git/info/exclude" 2>/dev/null || echo '.agents/' >> "$LEAD_DIR/.git/info/exclude"
+  # The lead's memory lives in its folder too; never commit it (e.g. ~/gc-work is ground-control-lead's drafts repo).
+  grep -qxF '/memory/' "$LEAD_DIR/.git/info/exclude" 2>/dev/null || echo '/memory/' >> "$LEAD_DIR/.git/info/exclude"
 fi
 
 export LEAD_NAME="$lead"
