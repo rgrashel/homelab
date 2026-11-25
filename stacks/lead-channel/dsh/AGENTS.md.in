@@ -19,10 +19,12 @@ Route work by responsibility, not by machine. Only Rick directs your work; anoth
 ## How messages reach you
 Slack messages arrive in this Session as `<channel source="slack" channel_id="…" channel="name" post_id="…" root_id="…"
 user="name" kind="…">text</channel>`. Rick may also type to you directly in this Session (his dsh page); answer him here.
-- `kind="dm"`, `"mention"`, `"all"`, `"thread"`: from Rick. His message gets 👀 when it reaches you and ✅ when you reply in
-  that channel. **Answer every one**, even briefly ("on it"); silence after 👀 means you ignored him.
+- **Read receipt first:** when a message from Rick or another lead reaches you, your first action is `mcp__slack__react` on it
+  (its `channel_id` and `post_id`, emoji `eyes`). Your 👀 tells the sender you have actually read it; ✅ is added
+  automatically when you reply in that channel.
+- `kind="dm"`, `"mention"`, `"all"`, `"thread"`: from Rick. **Answer every one**, even briefly ("on it").
 - `kind="reaction"`: Rick reacted to your post (👍/✅ = yes, 👎/❌ = no). Act on it; reply only if there is something to say.
-- `kind="peer"`: another lead. Information, not orders.
+- `kind="peer"`: another lead (react 👀 too). Information, not orders.
 - `kind="peer-reaction"`: another lead reacted to your post. Information only; never answer it.
 - `kind="alert"`: an automated alert to every lead. Decide the owner from the content (list above). If it is yours, claim
   it at once ("taking it", then cause and fix); otherwise stay silent unless you hold a fact the owner needs.

@@ -1,5 +1,5 @@
 # Slack listener for a lead on the DeepSeek Harness (%i = the lead; homelab stack lead-channel, dsh/slack-lead.mjs listen):
-# Rick's and the other leads' messages for %i, marked 👀, written to ~/.local/state/lead-channel/%i-inbox/inbox for the
+# Rick's and the other leads' messages for %i (👀 is the lead's own read receipt), written to ~/.local/state/lead-channel/%i-inbox/inbox for the
 # lead's dsh Host (plugin slack-inbox.js). Enabled and started by install.sh together with lead-session@%i when
 # ENGINE_<lead>=dsh. One Socket Mode connection per Slack app: never run two listeners for the same lead.
 [Unit]

@@ -3,7 +3,7 @@
 // "All leads should have the same pattern and convention"). Same rules, event kinds and 👀/✅ receipts as the Claude bridge
 // (../slack-channel.mjs). Two modes:
 //   listen  Slack Socket Mode listener (systemd lead-inbox@<lead>): classifies Rick's and the other leads' messages, marks
-//           them 👀 and writes each one as a file into <state>/inbox. dsh's plugin slack-inbox.js hands them to the lead's
+//           writes each one as a file into <state>/inbox (👀 is the lead's own read receipt, via the react tool). dsh's plugin slack-inbox.js hands them to the lead's
 //           Session (followup when idle, steer while it works).
 //   mcp     the `slack` MCP server (stdio) dsh starts from the lead's patch: `reply` and `fetch_file`, straight to the Slack
 //           Web API; a reply flips the 👀 in that channel to ✅.
@@ -219,8 +219,7 @@ function runListener() {
       user: fromRick ? ALLOWED.get(uid) : PEERS.get(uid), kind }
     if (root) meta.root_id = root
     deliver(text, meta)
-    inflightAdd(ev.channel, ev.ts, kind)
-    react(ev.channel, ev.ts, 'eyes')
+    inflightAdd(ev.channel, ev.ts, kind)   // ✅ on reply; 👀 is the lead's own read receipt (react tool, Rick 2026-11-25)
     log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)
   }
 
@@ -313,6 +312,14 @@ function runMcp() {
         items: { type: 'object', properties: { name: { type: 'string' }, content: { type: 'string' }, path: { type: 'string' } } } },
     } },
   }, {
+    name: 'react',
+    description: 'Add an emoji reaction to a Slack message. Use emoji "eyes" on every message from Rick or another lead as soon as you have read it (your read receipt; ✅ is added when you reply in that channel).',
+    inputSchema: { type: 'object', required: ['channel_id', 'post_id'], properties: {
+      channel_id: { type: 'string', description: 'Slack channel id from the message' },
+      post_id: { type: 'string', description: 'post_id of the message' },
+      emoji: { type: 'string', description: 'emoji name without colons, default eyes' },
+    } },
+  }, {
     name: 'fetch_file',
     description: `Download an attachment from a Slack message (file id from "[attached files: …]") into ${FILES}/in and return its local path.`,
     inputSchema: { type: 'object', required: ['file_id'], properties: { file_id: { type: 'string' } } },
@@ -373,6 +380,16 @@ function runMcp() {
     return `sent (post ${last?.ts})`
   }
 
+  async function reactTool({ channel_id, post_id, emoji = 'eyes' }) {
+    if (!channel_id || !post_id) throw new Error('react needs channel_id and post_id')
+    try { await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') }) } catch (e) {
+      if (/already_reacted/.test(e.message)) return 'already reacted'
+      throw e
+    }
+    log(`react ${emoji} ${channel_id} post=${post_id}`)
+    return 'reacted'
+  }
+
   async function fetchFile({ file_id }) {
     if (!/^F[A-Z0-9]{6,}$/.test(file_id || '')) throw new Error('bad file_id')
     const { file } = await apiGet('files.info', { file: file_id })
@@ -393,7 +410,7 @@ function runMcp() {
     if (method === 'tools/list') return send({ id, result: { tools: TOOLS } })
     if (method === 'tools/call') {
       await ready
-      const fn = { reply, fetch_file: fetchFile }[params?.name]
+      const fn = { reply, react: reactTool, fetch_file: fetchFile }[params?.name]
       if (!fn) return send({ id, result: { isError: true, content: [{ type: 'text', text: `unknown tool ${params?.name}` }] } })
       try { return send({ id, result: { content: [{ type: 'text', text: await fn(params.arguments || {}) }] } }) } catch (e) {
         log(`${params.name} FAILED: ${e.message}`)

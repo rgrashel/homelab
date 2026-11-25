@@ -11,7 +11,8 @@
 //   out : `reply` posts as this bot (standard Markdown via markdown_text; optional file attachments); `fetch_file`
 //         saves an attachment from Rick into the exchange directory.
 //   perm: permission prompts are posted where Rick last wrote; "yes <id>" / "no <id>" from Rick answers them.
-//   receipts: 👀 on Rick's message when delivered, ✅ (and 👀 removed) when the lead replies there.
+//   receipts: 👀 is added by the lead itself (react tool) when it has read a message (Rick 2026-11-25: not automatic on
+//   delivery); ✅ (and 👀 removed) when the lead replies there.
 //
 // Mentions: Slack sends <@U…> / <!channel>; the session sees @name / @channel. Outgoing @rgrashel / @<lead> become real
 // mentions. No third-party packages: Node built-ins only (fetch, WebSocket); MCP stdio spoken directly.
@@ -206,8 +207,9 @@ const INSTRUCTIONS =
   `Events arrive as <channel source="slack" channel_id="…" channel="name" post_id="…" root_id="…" user="name" ` +
   `kind="dm|mention|all|thread|reaction|peer|peer-reaction|alert">text</channel> (post_id/root_id are Slack message timestamps; ` +
   `kind="all": Rick wrote to every lead — @channel/@here/@all, or a top-level post naming no lead; kind="thread": Rick replied without an @mention in a thread you are part of — it is for you, answer it; kind="reaction": Rick reacted with an emoji to your post — it is real feedback: a 👍/✅ on a question you asked him is a yes, 👎/❌ a no; act on it, and reply only if there is something to say; kind="peer-reaction": another lead reacted to your post — information only, never react or reply back just to acknowledge it; kind="alert": an automated flag (e.g. a failed AWS dev deploy in loop-alerts) sent to EVERY lead — decide from its repo/content who owns it (shirelto repo → shirelto-lead, ground-control repo or the loop → ground-control-lead, homelab/servers/engines/LiteLLM/CI runners → lab-lead); if it is yours, reply in its thread at once ("taking it", then the cause and fix) and act; if not, stay silent unless you hold a fact the owner needs). ` +
-  `Rules agreed with Rick: the bridge marks Rick's message 👀 on delivery and ✅ when you reply, so ` +
-  `answer every dm/mention/all/thread event (even briefly: "on it") — silence after 👀 means you ignored him. ` +
+  `Receipts (Rick 2026-11-25): when a dm/mention/all/thread or peer event reaches you, FIRST call the slack react tool on it ` +
+  `(its channel_id and post_id, emoji eyes): your 👀 tells the sender you have actually read it. The bridge adds ✅ when you ` +
+  `reply in that channel. Answer every dm/mention/all/thread event (even briefly: "on it"). ` +
   `Start every reply to Rick with @${ALLOWED_NAMES[0]} (the bridge turns it into a real mention). Attachments: Rick's files are listed as ` +
   `[attached files: …]; read one with the fetch_file tool. To send a file (instead of pasting a long block), pass ` +
   `reply's files: [{name, content}] for text you write, or [{path}] for a file copied into ${FILES}/out. Answer with the slack reply tool: pass ` +
@@ -240,6 +242,14 @@ const TOOLS = [{
     required: ['channel_id', 'text'],
   },
 }, {
+  name: 'react',
+  description: 'Add an emoji reaction to a Slack message. Use emoji "eyes" on every dm/mention/all/thread or peer message as soon as you have read it (that is your read receipt; the bridge adds ✅ when you reply).',
+  inputSchema: { type: 'object', properties: {
+    channel_id: { type: 'string', description: 'Slack channel id from the event' },
+    post_id: { type: 'string', description: 'post_id of the message' },
+    emoji: { type: 'string', description: 'emoji name without colons, default eyes' },
+  }, required: ['channel_id', 'post_id'] },
+}, {
   name: 'fetch_file',
   description: `Download an attachment from a Slack message (file id from "[attached files: …]") into ${FILES}/in and return its local path; then read it with your Read tool.`,
   inputSchema: { type: 'object', properties: { file_id: { type: 'string' } }, required: ['file_id'] },
@@ -263,6 +273,18 @@ async function handle(msg) {
   if (method === 'ping') return send({ id, result: {} })
   if (method === 'tools/list') return send({ id, result: { tools: TOOLS } })
   if (method === 'tools/call' || method === 'notifications/claude/channel/permission_request') await loggedIn
+  if (method === 'tools/call' && params?.name === 'react') {
+    const { channel_id, post_id, emoji = 'eyes' } = params.arguments || {}
+    if (!channel_id || !post_id) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'react needs channel_id and post_id' }] } })
+    try {
+      await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') })
+      log(`react ${emoji} ${channel_id} post=${post_id}`)
+      return send({ id, result: { content: [{ type: 'text', text: 'reacted' }] } })
+    } catch (e) {
+      if (/already_reacted/.test(e.message)) return send({ id, result: { content: [{ type: 'text', text: 'already reacted' }] } })
+      return send({ id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } })
+    }
+  }
   if (method === 'tools/call' && params?.name === 'fetch_file') {
     try {
       const { dest, info } = await fetchFile(params.arguments?.file_id)
@@ -418,13 +440,11 @@ async function inbound(ev) {
   if (root) meta.root_id = root
   if (fromRick) {
     lastPlace = { channel_id: ev.channel, root_id: root || (isDm ? undefined : ev.ts) }
-    inflight.set(`${ev.channel}:${lastPlace.root_id || ''}`, ev.ts)
-    react(ev.channel, ev.ts, 'eyes')
+    inflight.set(`${ev.channel}:${root || ev.ts}`, ev.ts)
   } else if (kind === 'peer') {
-    // Receipts on other leads' messages too (Rick 2026-11-24: "it gives me a sense if a lead is receiving another lead's
-    // messages"): 👀 on delivery, ✅ when this lead replies in that channel; an FYI left unanswered keeps 👀.
+    // Receipts on other leads' messages too (Rick 2026-11-24): ✅ when this lead replies in that channel. 👀 is the lead's
+    // own read receipt (react tool), not added here (Rick 2026-11-25).
     inflight.set(`${ev.channel}:peer:${ev.ts}`, ev.ts)
-    react(ev.channel, ev.ts, 'eyes')
   }
   notify('notifications/claude/channel', { content: text, meta })
   log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)
