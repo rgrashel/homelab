@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# A lead on the DeepSeek Harness (dsh): its dsh web Host, run by `lead-session <lead>` inside lead-session@<lead>.service
+# (tmux session <lead>, same unit and convention as the Claude leads; ENGINE_<lead>=dsh in the stack's env file).
+# Everything it needs is written by install.sh: DSH_HOME ~/.local/share/lead-channel/dsh-home/<lead> (patch, AGENTS.md
+# with the rules of the road, sessions), the session env (DSH_VERSION, DSH_PORT, DSH_PUBLIC_URL), the LiteLLM key.
+# The lead's one Session is created and fed by the slack-inbox plugin; Slack messages come from lead-inbox@<lead>.
+# Rick watches and types in the same Session at DSH_PUBLIC_URL (tailnet only): the redirector in front adds dsh's
+# per-start login token, so the plain address works.
+set -euo pipefail
+lead=${1:?usage: lead-session-dsh <lead>}
+: "${LEAD_DIR:?}" "${DSH_VERSION:?}" "${DSH_PORT:?}" "${DSH_PUBLIC_URL:?}"
+share=$HOME/.local/share/lead-channel conf=$HOME/.config/lead-channel state=$HOME/.local/state/lead-channel
+export DSH_HOME=$share/dsh-home/$lead DSH_TELEMETRY_DISABLED=1
+export LITELLM_KEY; LITELLM_KEY=$(cat "$conf/$lead.litellm-key")
+dsh=$share/dsh-$DSH_VERSION/node_modules/.bin/dsh
+log=$state/$lead-dsh-web.log
+host=$(printf '%s' "$DSH_PUBLIC_URL" | sed -E 's#^https?://##; s#/.*$##')
+
+# Front door: tailscale serve (https, tailnet only) -> redirector (127.0.0.1:DSH_PORT+1) -> dsh web (127.0.0.1:DSH_PORT).
+DSH_REDIRECT_PORT=$((DSH_PORT + 1)) DSH_REDIRECT_BIND=127.0.0.1 DSH_PORT=$DSH_PORT DSH_LOG=$log \
+  node "$share/dsh/redirector.js" 2>>"$state/$lead-redirector.log" &
+red=$!
+trap 'kill $red 2>/dev/null' EXIT
+
+cd "$LEAD_DIR"
+: > "$log"; chmod 600 "$log"
+"$dsh" web --host 127.0.0.1 --port "$DSH_PORT" --no-open --public-url "$DSH_PUBLIC_URL/" --trusted-host "$host" 2>&1 | tee -a "$log"

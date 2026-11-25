@@ -68,15 +68,16 @@ if [ -x "$HOME/.local/bin/agy" ]; then
   install -m 644 agy/lead-session-agy@.service "$HOME/.config/systemd/user/lead-session-agy@.service"
 fi
 systemctl --user daemon-reload
-for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
+for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
-  printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
+  engine=${!e:-claude}
+  printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nLEAD_ENGINE=%s\nNODE_BIN=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$engine" "$(dirname "$claude")/node" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
   # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
   # stops a session; switching a running lead is: stop the old unit, start the new one.
-  e=ENGINE_$k m=AGY_MODEL_$k; engine=${!e:-claude}
+  m=AGY_MODEL_$k
   # The agy variant's settings, for every lead where agy exists (also when it runs on Claude, so a test switch or a
   # rollforward finds them): model, watch folders/hosts, extra allow rules.
   if [ -x "$HOME/.local/bin/agy" ]; then
@@ -88,7 +89,20 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k
     install -d -m 700 "$conf/agy"
     printf '%s\n' "${!al:-}" | sed 's/ ;; /\n/g' | sed '/^$/d' > "$conf/agy/$l.allow"; chmod 600 "$conf/agy/$l.allow"
   fi
-  if [ "$engine" = agy ]; then
+  if [ "$engine" = dsh ]; then
+    # DeepSeek Harness lead (Rick 2026-11-25: ui-design-lead; "All leads should have the same pattern and convention"):
+    # the same lead-session@ unit (tmux, lead-session -> lead-session-dsh runs its dsh web Host) plus lead-inbox@, its
+    # Slack listener. Settings: DSH_VERSION, DSH_PORT_<lead>, DSH_HTTPS_<lead>, BROWSER_ORIGINS_<lead> in .env.
+    p=DSH_PORT_$k h=DSH_HTTPS_$k bo=BROWSER_ORIGINS_$k
+    printf 'DSH_VERSION=%s\nDSH_PORT=%s\nDSH_PUBLIC_URL=https://%s:%s\n' "${DSH_VERSION:?}" "${!p:?}" \
+      "$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')" "${!h:?}" >> "$conf/session/$l.env"
+    LEAD_DIR=${!d} FILES_DIR=${!d}/.slack-files DSH_PORT=${!p} DSH_HTTPS=${!h} BROWSER_ORIGINS=${!bo:-} NODE_BIN="$(dirname "$claude")/node" \
+      bash dsh/install-dsh-lead.sh "$l"
+    systemctl --user daemon-reload
+    systemctl --user disable "lead-session-agy@$l.service" 2>/dev/null || true
+    systemctl --user enable "lead-session@$l.service" "lead-inbox@$l.service" 2>/dev/null
+    echo "lead-session@$l (dsh): enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), lead-inbox@$l ($(systemctl --user is-active "lead-inbox@$l.service" || true)), folder ${!d}"
+  elif [ "$engine" = agy ]; then
     [ -x "$HOME/.local/bin/agy" ] || { echo "ENGINE_$k=agy but no agy on this host"; exit 1; }
     systemctl --user disable "lead-session@$l.service" 2>/dev/null || true
     systemctl --user enable "lead-session-agy@$l.service" 2>/dev/null

@@ -7,6 +7,7 @@
 #   accept-dev-channels.sh <tmux-target> [timeout-seconds]
 set -u
 target=${1:?usage: accept-dev-channels.sh <tmux-target> [timeout]}; timeout=${2:-120}
+[ "${LEAD_ENGINE:-claude}" = claude ] || exit 0   # only Claude Code shows the dialog (a dsh lead has none)
 for i in $(seq 1 "$timeout"); do
   screen=$(tmux -L "$target" capture-pane -p -t "$target" 2>/dev/null || true)   # per-lead tmux server (-L <lead>)
   if grep -q "Loading development channels" <<<"$screen" && grep -q "I am using this for local development" <<<"$screen"; then

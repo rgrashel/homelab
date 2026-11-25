@@ -3,6 +3,8 @@
 # Installed by the homelab lead-channel stack. The first start asks to confirm the development channel.
 set -euo pipefail
 lead=${1:?usage: lead-session <lead> [claude args...]}; shift
+# A lead on the DeepSeek Harness (LEAD_ENGINE=dsh in its session env) runs its dsh web Host instead; claude args are unused.
+[ "${LEAD_ENGINE:-claude}" = dsh ] && exec "$HOME/.local/bin/lead-session-dsh" "$lead"
 cfg=$HOME/.config/lead-channel/mcp/$lead.json
 [ -f "$cfg" ] || { echo "no lead-channel config for $lead on this machine"; exit 1; }
 claude=$(command -v claude || echo "$HOME/.local/bin/claude")

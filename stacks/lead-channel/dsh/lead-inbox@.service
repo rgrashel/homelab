@@ -1,0 +1,20 @@
+# Slack listener for a lead on the DeepSeek Harness (%i = the lead; homelab stack lead-channel, dsh/slack-lead.mjs listen):
+# Rick's and the other leads' messages for %i, marked 👀, written to ~/.local/state/lead-channel/%i-inbox/inbox for the
+# lead's dsh Host (plugin slack-inbox.js). Enabled and started by install.sh together with lead-session@%i when
+# ENGINE_<lead>=dsh. One Socket Mode connection per Slack app: never run two listeners for the same lead.
+[Unit]
+Description=%i Slack listener (dsh lead)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+Environment=LEAD_NAME=%i
+Environment=LEAD_ENV_FILE=%h/.config/lead-channel/%i.env
+EnvironmentFile=%h/.config/lead-channel/session/%i.env
+ExecStart=/bin/sh -c 'exec "$$NODE_BIN" %h/.local/share/lead-channel/dsh/slack-lead.mjs listen'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
