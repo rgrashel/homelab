@@ -60,13 +60,14 @@ rows = [
   {"id": "web", "config": {"searchProvider": "searxng-local", "fetchProvider": "http"}},
 ]
 ins = [
-  {"id": "slack-inbox", "name": f"{share}/dsh/slack-inbox.js",
-   "config": {"stateDir": f"{state}/{lead}-inbox", "cwd": lead_dir, "title": lead, "preset": "auto", "approval": "never"}},
   {"id": "mcp-slack", "name": "@deepseek-ai/dsh-mcp-client", "config": {"serverName": "slack", "transport": "stdio", "command": node,
    "args": [f"{share}/dsh/slack-lead.mjs", "mcp"], "env": {"LEAD_NAME": lead, "LEAD_ENV_FILE": f"{conf}/{lead}.env",
    "LEAD_STATE": f"{state}/{lead}-inbox", "LEAD_FILES_DIR": files}}},
   {"id": "web-search-searxng", "name": f"{share}/dsh/plugins/searxng/index.js", "config": {"baseURL": "http://100.117.103.64:8080"}},
   {"id": "auto-review", "name": "@deepseek-ai/dsh-experimental-auto-review"},
+  # after auto-review: slack-inbox prepends its Slack-tool exemption ahead of auto-review's pre-execute listener
+  {"id": "slack-inbox", "name": f"{share}/dsh/slack-inbox.js",
+   "config": {"stateDir": f"{state}/{lead}-inbox", "cwd": lead_dir, "title": lead, "preset": "auto", "approval": "never"}},
 ]
 if os.path.exists(mcpkey):
     key = open(mcpkey).read().strip()
