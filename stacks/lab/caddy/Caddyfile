@@ -41,6 +41,14 @@
 	handle @hermes {
 		reverse_proxy 100.86.198.79:9119   # hermes node: Hermes Agent dashboard and chat (its own username/password login)
 	}
+	# ui-design-lead's mockups (Rick 2026-11-25): its folder ~/ui-design/mockups, served by tailscale serve on australia-dev
+	# (stacks/lead-channel, MOCKUPS_HTTP). That server answers only for its own name, so the Host header is set to it.
+	@mockups host mockups.lab.shirelto.com
+	handle @mockups {
+		reverse_proxy 100.86.22.100:8081 {   # australia-dev node
+			header_up Host australia-dev.tail6fa71e.ts.net:8081
+		}
+	}
 	@backup host backup.lab.shirelto.com
 	handle @backup {
 		# backup node: Kopia UI (login rick) and the repository server the machines' backup agents use (gRPC).

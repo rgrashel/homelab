@@ -93,10 +93,10 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
     # DeepSeek Harness lead (Rick 2026-11-25: ui-design-lead; "All leads should have the same pattern and convention"):
     # the same lead-session@ unit (tmux, lead-session -> lead-session-dsh runs its dsh web Host) plus lead-inbox@, its
     # Slack listener. Settings: DSH_VERSION, DSH_PORT_<lead>, DSH_HTTPS_<lead>, BROWSER_ORIGINS_<lead> in .env.
-    p=DSH_PORT_$k h=DSH_HTTPS_$k bo=BROWSER_ORIGINS_$k
+    p=DSH_PORT_$k h=DSH_HTTPS_$k bo=BROWSER_ORIGINS_$k mk=MOCKUPS_HTTP_$k
     printf 'DSH_VERSION=%s\nDSH_PORT=%s\nDSH_PUBLIC_URL=https://%s:%s\n' "${DSH_VERSION:?}" "${!p:?}" \
       "$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))')" "${!h:?}" >> "$conf/session/$l.env"
-    DSH_VERSION=$DSH_VERSION LEAD_DIR=${!d} FILES_DIR=${!d}/.slack-files DSH_PORT=${!p} DSH_HTTPS=${!h} BROWSER_ORIGINS=${!bo:-} NODE_BIN="$(dirname "$claude")/node" \
+    DSH_VERSION=$DSH_VERSION LEAD_DIR=${!d} FILES_DIR=${!d}/.slack-files DSH_PORT=${!p} DSH_HTTPS=${!h} BROWSER_ORIGINS=${!bo:-} MOCKUPS_HTTP=${!mk:-} NODE_BIN="$(dirname "$claude")/node" \
       bash dsh/install-dsh-lead.sh "$l"
     systemctl --user daemon-reload
     systemctl --user disable "lead-session-agy@$l.service" 2>/dev/null || true

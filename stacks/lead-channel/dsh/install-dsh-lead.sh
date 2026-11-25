@@ -6,7 +6,7 @@
 #   ~/.local/share/lead-channel/dsh-home/<lead>/       DSH_HOME: cordis.patch.yml (models, tools, permissions), AGENTS.md
 #   ~/.config/lead-channel/<lead>.litellm-key          the lead's LiteLLM model key (DeepSeek only)
 #   tailscale serve https://<host>:<DSH_HTTPS>          -> redirector 127.0.0.1:<DSH_PORT+1> -> dsh web 127.0.0.1:<DSH_PORT>
-# Env (from install.sh): LEAD_DIR, FILES_DIR, DSH_VERSION, DSH_PORT, DSH_HTTPS, BROWSER_ORIGINS (optional), NODE_BIN.
+# Env (from install.sh): LEAD_DIR, FILES_DIR, DSH_VERSION, DSH_PORT, DSH_HTTPS, BROWSER_ORIGINS and MOCKUPS_HTTP (optional), NODE_BIN.
 set -euo pipefail
 lead=${1:?usage: install-dsh-lead.sh <lead>}
 cd "$(dirname "$0")"
@@ -36,7 +36,8 @@ home=$share/dsh-home/$lead
 install -d -m 700 "$home"
 mem=$LEAD_DIR/memory
 install -d "$mem"; [ -f "$mem/MEMORY.md" ] || printf '# Memory index\n' > "$mem/MEMORY.md"
-sed -e "s#@LEAD@#$lead#g" -e "s#@FILES@#$FILES_DIR#g" -e "s#@MEM@#$mem#g" AGENTS.md.in > "$home/AGENTS.md"
+sed -e "s#@LEAD@#$lead#g" -e "s#@FILES@#$FILES_DIR#g" -e "s#@MEM@#$mem#g" -e "s#@MOCKUPS_DIR@#$LEAD_DIR/mockups#g" AGENTS.md.in \
+  | if [ -n "${MOCKUPS_HTTP:-}" ]; then sed 's#^@MOCKUPS@ ##'; else sed '/^@MOCKUPS@ /d'; fi > "$home/AGENTS.md"
 if git -C "$LEAD_DIR" rev-parse --git-dir >/dev/null 2>&1; then
   ex=$(git -C "$LEAD_DIR" rev-parse --absolute-git-dir)/info/exclude
   grep -qx '/memory/' "$ex" 2>/dev/null || echo '/memory/' >> "$ex"
@@ -96,4 +97,12 @@ umask 022
 want="http://127.0.0.1:$((DSH_PORT + 1))"
 have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); w=d.get('Web',{}); print(next((h.get('Proxy','') for k,v in w.items() if k.endswith(':$DSH_HTTPS') for h in v.get('Handlers',{}).values()), ''))")
 [ "$have" = "$want" ] || sudo tailscale serve --bg --https="$DSH_HTTPS" "$want" >/dev/null
+# Mockup preview (Rick 2026-11-25: Slack can't open HTML files): <LEAD_DIR>/mockups served read-only by tailscale serve on
+# this host's tailnet name, port MOCKUPS_HTTP (plain http, tailnet only); the lab's Caddy gives it the name
+# https://mockups.lab.shirelto.com (stacks/lab). Files only: tailscaled serves the folder, no code runs.
+if [ -n "${MOCKUPS_HTTP:-}" ]; then
+  install -d "$LEAD_DIR/mockups"
+  have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((h.get('Path','') for k,v in d.get('Web',{}).items() if k.endswith(':$MOCKUPS_HTTP') for h in v.get('Handlers',{}).values()), ''))")
+  [ "$have" = "$LEAD_DIR/mockups" ] || sudo tailscale serve --bg --http="$MOCKUPS_HTTP" "$LEAD_DIR/mockups" >/dev/null
+fi
 echo "dsh lead $lead: dsh $("$d/node_modules/.bin/dsh" --version), page https://$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'):$DSH_HTTPS"
