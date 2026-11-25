@@ -28,23 +28,22 @@ model_list:
       id: deepseek-australia-direct        # fixed deployment id: Prometheus model_id label
       max_input_tokens: 1048576
       supports_vision: true
-  # greenland: OUT OF THE POOL 2026-11-23 ~14:3xZ while its engine drops FLy (lossy speculative acceptance: broken
-  # grammar / word salad in long replies; Rick: "fix greenland"); back after the fix is checked. Was in the pool
-  # 12:30Z-14:3xZ (Rick: "greenland should also be available on LiteLLM!"). The Qwen entry stays off.
+  # greenland: out of the pool 2026-11-23 ~14:3xZ for the FLy fix (lossy speculative acceptance: broken grammar / word
+  # salad); fixed the same day (REJ=standard), BACK in the pool 2026-11-25 (Rick: "Put it in. It's fine."). The Qwen entry stays off.
   # greenland: the same DeepSeek pack and recipe (2x Max-Q, 2026-11-13), through greenland's engine-proxy stack. Same
   # model_name = one group of two deployments; router_settings.optional_pre_call_checks session_affinity keeps one
   # builder attempt (x-litellm-session-id, ground-control #2061) on one engine so its KV prefix cache stays warm.
-  # - model_name: deepseek-v4.1-flash
-  #   litellm_params:
-  #     model: deepseek/deepseek-v4.1-flash
-  #     api_base: http://100.105.211.44:30000/v1
-  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
-  #     allowed_openai_params: ["reasoning_effort"]
-  #     timeout: 1800
-  #   model_info:
-  #     id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
-  #     max_input_tokens: 1048576
-  #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: deepseek/deepseek-v4.1-flash
+      api_base: http://100.105.211.44:30000/v1
+      api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
+      timeout: 1800
+    model_info:
+      id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
+      max_input_tokens: 1048576
+      supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q). openai/ passes chat_template_kwargs (the thinking level) unchanged.
   # - model_name: qwen3.8-flash-next
   #   litellm_params:
