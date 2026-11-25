@@ -431,12 +431,16 @@ async function inbound(ev) {
 }
 
 // Emoji reactions by Rick or another lead on this lead's own messages reach the session.
+const RECEIPTS = new Set(['eyes', 'white_check_mark'])
 async function reaction(ev, added) {
   const fromRick = ALLOWED.has(ev.user), fromPeer = PEERS.has(ev.user)
   if (!fromRick && !fromPeer) return                                     // never our own (👀/✅ receipts)
   if (ev.item_user !== BOT || ev.item?.type !== 'message') return        // only reactions on this bot's messages
   const { channel, ts } = ev.item
   const who = fromRick ? ALLOWED.get(ev.user) : PEERS.get(ev.user)
+  // Another lead's 👀/✅ are its bridge's automatic receipts (2026-11-24), not something it said: never delivered, and
+  // never counted toward the peer cap (they used it up on 2026-11-25 and real peer messages were dropped).
+  if (fromPeer && RECEIPTS.has(ev.reaction)) return
   if (fromPeer && !peerOk()) { log(`drop peer reaction post=${ts} lead=${LEAD} reason=peer-limit from=${who}`); return }
   let m = mine.get(ts)
   if (!m) {                                                              // after a restart: look the message up

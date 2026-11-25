@@ -230,6 +230,7 @@ function runListener() {
     if (ev.item_user !== BOT || ev.item?.type !== 'message') return
     const { channel, ts } = ev.item
     const who = fromRick ? ALLOWED.get(ev.user) : PEERS.get(ev.user)
+    if (fromPeer && (ev.reaction === 'eyes' || ev.reaction === 'white_check_mark')) return   // another lead's automatic receipts
     if (fromPeer && !peerOk()) return
     const d = await apiGet('conversations.history', { channel, latest: ts, inclusive: true, limit: 1 }).catch(() => ({}))
     const q = d.messages?.[0]?.ts === ts ? d.messages[0] : null
