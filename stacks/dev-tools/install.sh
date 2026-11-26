@@ -26,6 +26,20 @@ if [ "$(tailscale debug prefs | python3 -c 'import json,sys; print(json.load(sys
   sudo tailscale set --accept-routes; echo "dev-tools: tailscale now accepts subnet routes"
 fi
 
+# Cache addresses for everything that builds here (the loop's builders and verifies, experiments, the leads): one
+# lab-managed file, the same values the CI runners get (stacks/ci-runner, package-proxy). shirelto-lead 2026-11-26: a
+# builder without npm_config_registry spent ~40 of 128 commands hunting for the npm cache. Source it; don't copy the values.
+install -d -m 755 "$HOME/.config/homelab"
+cat > "$HOME/.config/homelab/caches.env.tmp" <<'ENV'
+# Written by homelab stack dev-tools. Australia's package caches (stack package-proxy), tailnet only.
+npm_config_registry=http://100.86.175.2:4873/
+MVNW_REPOURL=http://100.86.175.2:5007/central
+IMAGE_CACHE_DOCKERHUB=australia.tail6fa71e.ts.net:5006
+IMAGE_CACHE_MCR=australia.tail6fa71e.ts.net:5008
+RIE_CACHE=australia.tail6fa71e.ts.net:5010
+ENV
+mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env"; chmod 644 "$HOME/.config/homelab/caches.env"
+
 # Claude Code, pinned (2026-11-19): its auto-updater is off for the leads and the loop (DISABLE_AUTOUPDATER=1; it reinstalled
 # the same version every few minutes and launches during the swap found no `claude`). Bump CLAUDE_CODE here and apply when
 # nothing is running: npm replaces the files in place, so a launch during the install can fail.
