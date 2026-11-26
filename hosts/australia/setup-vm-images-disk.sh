@@ -9,7 +9,7 @@ dev=$(readlink -f "${1:?usage: setup-vm-images-disk.sh /dev/disk/by-id/nvme-CT40
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 mnt=/srv/vm-images
 if findmnt -no SOURCE "$mnt" >/dev/null 2>&1; then echo "$mnt is already mounted: $(findmnt -no SOURCE,SIZE "$mnt")"; exit 0; fi
-sys=$(lsblk -no PKNAME "$(findmnt -no SOURCE /boot)")
+sys=$(lsblk -no PKNAME "$(findmnt -no SOURCE /)")   # australia has no separate /boot
 [ "/dev/$sys" != "$dev" ] || { echo "$dev is the system disk"; exit 1; }
 [ "$(lsblk -no NAME "$dev" | wc -l)" = 1 ] || { echo "$dev has partitions: refusing"; lsblk "$dev"; exit 1; }
 [ -z "$(wipefs -n "$dev")" ] || { echo "$dev has signatures: refusing"; wipefs -n "$dev"; exit 1; }
