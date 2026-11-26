@@ -7,9 +7,11 @@
 #   Maven:        http://100.86.175.2:5007/central   Reposilite, upstream https://repo.maven.apache.org/maven2
 #   Docker Hub:   australia.tail6fa71e.ts.net:5006   CNCF registry in pull-through mode, upstream registry-1.docker.io
 #   MCR:          australia.tail6fa71e.ts.net:5008   the same, upstream mcr.microsoft.com (Playwright's image)
+#   public ECR:   australia.tail6fa71e.ts.net:5009   the same, upstream public.ecr.aws (anonymous; AWS Lambda base images
+#                 with the Runtime Interface Emulator, shirelto-lead's #1178 ask 2026-11-26)
 # The two image caches speak HTTPS with the machine's tailnet certificate (stack tailnet-cert, /etc/homelab/tls), so
 # Jib and Docker use them with no insecure-registry setting (shirelto-lead's zero-public-pulls ask, 2026-11-17). Clients
-# use the name above; it resolves to 100.86.175.2. Runners get both as IMAGE_CACHE_DOCKERHUB / IMAGE_CACHE_MCR.
+# use the name above; it resolves to 100.86.175.2. Runners get them as IMAGE_CACHE_DOCKERHUB / IMAGE_CACHE_MCR / IMAGE_CACHE_ECR_PUBLIC.
 services:
   npm:
     image: verdaccio/verdaccio@sha256:5623458a61100ff2c89526752e8ea2db58ae2d494fa202c18bf4a508ec46892c   # 7.0.2 (2026-10-26)
@@ -67,8 +69,24 @@ services:
       - /etc/homelab/tls:/tls:ro
     mem_limit: 512m
     security_opt: ["no-new-privileges:true"]
+  ecr-public:
+    image: registry@sha256:38907510915c3f1604c7e83d6ab602ab3020d092f73bdaed8696773693ff768c   # registry:3, same as above
+    container_name: ecr-public-proxy
+    restart: unless-stopped
+    ports: ["100.86.175.2:5009:5000"]
+    environment:
+      REGISTRY_PROXY_REMOTEURL: https://public.ecr.aws
+      REGISTRY_PROXY_TTL: 168h
+      REGISTRY_HTTP_TLS_CERTIFICATE: /tls/tailnet.crt
+      REGISTRY_HTTP_TLS_KEY: /tls/tailnet.key
+    volumes:
+      - ecr-public:/var/lib/registry
+      - /etc/homelab/tls:/tls:ro
+    mem_limit: 512m
+    security_opt: ["no-new-privileges:true"]
 volumes:
   npm: {}
   maven: {}
   dockerhub: {}
   mcr: {}
+  ecr-public: {}
