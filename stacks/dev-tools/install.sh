@@ -40,6 +40,19 @@ RIE_CACHE=australia.tail6fa71e.ts.net:5010
 ENV
 mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env"; chmod 644 "$HOME/.config/homelab/caches.env"
 
+# shellcheck, pinned (2026-11-26, ground-control-lead for check-pipeline.sh / shirelto #1277): the official release
+# binary into ~/.local/bin (on the roles' PATH, next to actionlint), checked by sha256. The CI runners get the same version.
+SHELLCHECK=0.11.0
+SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198   # shellcheck-v0.11.0.linux.x86_64.tar.xz
+if [ "$("$HOME/.local/bin/shellcheck" --version 2>/dev/null | sed -n 's/^version: //p')" != "$SHELLCHECK" ]; then
+  d=$(mktemp -d)
+  curl -fsSL -o "$d/sc.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK/shellcheck-v$SHELLCHECK.linux.x86_64.tar.xz"
+  echo "$SHELLCHECK_SHA256  $d/sc.tar.xz" | sha256sum -c --quiet
+  tar -xJf "$d/sc.tar.xz" -C "$d"; install -d "$HOME/.local/bin"; install -m 755 "$d/shellcheck-v$SHELLCHECK/shellcheck" "$HOME/.local/bin/shellcheck"; rm -rf "$d"
+  echo "dev-tools: shellcheck $SHELLCHECK installed"
+fi
+echo "dev-tools: shellcheck $("$HOME/.local/bin/shellcheck" --version | sed -n 's/^version: //p')"
+
 # Claude Code, pinned (2026-11-19): its auto-updater is off for the leads and the loop (DISABLE_AUTOUPDATER=1; it reinstalled
 # the same version every few minutes and launches during the swap found no `claude`). Bump CLAUDE_CODE here and apply when
 # nothing is running: npm replaces the files in place, so a launch during the install can fail.
