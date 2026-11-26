@@ -1,0 +1,9 @@
+{
+	admin off
+	auto_https off
+}
+:5010 {
+	tls /tls/tailnet.crt /tls/tailnet.key
+	root * /srv/files
+	file_server browse
+}

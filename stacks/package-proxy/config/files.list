@@ -1,0 +1,4 @@
+# URL  sha256  path under https://australia.tail6fa71e.ts.net:5010/
+# AWS Lambda Runtime Interface Emulator v1.38 (2026-10-30), x86_64 and arm64; digests from GitHub's release assets.
+https://github.com/aws/aws-lambda-runtime-interface-emulator/releases/download/v1.38/aws-lambda-rie-x86_64  5ccd1df155e92aa3eb055e60fba492afdebf424626a7983b13a39aa5c2b71616  aws-lambda-rie/v1.38/aws-lambda-rie-x86_64
+https://github.com/aws/aws-lambda-runtime-interface-emulator/releases/download/v1.38/aws-lambda-rie-arm64  65ade4687c22c308ff7acac6974d088d8aafaadea59e61985a083bad86f921d2  aws-lambda-rie/v1.38/aws-lambda-rie-arm64
