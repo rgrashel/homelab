@@ -17,6 +17,11 @@ need=""; for p in $(sed 's/#.*//' packages); do dpkg -s "$p" >/dev/null 2>&1 || 
 if [ -n "$need" ]; then sudo apt-get update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends $need >/dev/null; echo "experiment-runner: installed$need"; fi
 
 export NVM_DIR="$HOME/.nvm"
+# greenland's own ~/.npmrc sets prefix=~/.npm-global (Rick's earlier Claude Code install), which nvm refuses to work with.
+# Leave that file alone: nvm and npm here use this stack's npmrc (registry only, australia's cache).
+install -d -m 700 "$HOME/.config/experiment-runner"
+printf 'registry=http://100.86.175.2:4873/\n' > "$HOME/.config/experiment-runner/npmrc"
+export NPM_CONFIG_USERCONFIG="$HOME/.config/experiment-runner/npmrc"
 if [ ! -s "$NVM_DIR/nvm.sh" ]; then
   d=$(mktemp -d); git -c advice.detachedHead=false clone -q --depth 1 --branch "$NVM" https://github.com/nvm-sh/nvm.git "$d/nvm"
   mkdir -p "$NVM_DIR"; cp -a "$d/nvm/." "$NVM_DIR/"; rm -rf "$d"
@@ -27,8 +32,7 @@ nodebin="$NVM_DIR/versions/node/$NODE/bin"
 have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}' || true)
 [ "$have" = "$CLAUDE_CODE" ] || PATH=$nodebin:$PATH npm install --global --no-fund --no-audit --registry http://100.86.175.2:4873/ "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null
 
-# Caches: npm and Maven through australia (package-proxy). The Maven wrapper's own download too (MVNW_REPOURL).
-printf 'registry=http://100.86.175.2:4873/\n' > "$HOME/.npmrc"
+# Caches: Maven through australia (package-proxy), the Maven wrapper's own download too (MVNW_REPOURL); npm: the npmrc above.
 install -d "$HOME/.m2"; install -m 644 maven-settings.xml "$HOME/.m2/settings.xml"
 # Claude Code: no auto-update (as on australia-dev: DISABLE_AUTOUPDATER=1).
 install -d -m 700 "$HOME/.claude"
@@ -48,7 +52,7 @@ cat > /data/experiments/host.env <<ENV
 export PATH=$nodebin:\$PATH
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
 export MVNW_REPOURL=http://100.86.175.2:5007/central
-export npm_config_registry=http://100.86.175.2:4873/
+export npm_config_registry=http://100.86.175.2:4873/ NPM_CONFIG_USERCONFIG=$HOME/.config/experiment-runner/npmrc
 export IMAGE_CACHE_DOCKERHUB=australia.tail6fa71e.ts.net:5006 IMAGE_CACHE_MCR=australia.tail6fa71e.ts.net:5008 RIE_CACHE=australia.tail6fa71e.ts.net:5010
 export LITELLM_BASE_URL=http://100.101.97.33:4000
 export LITELLM_KEY_FILE=$HOME/.config/experiment-runner/litellm.key
