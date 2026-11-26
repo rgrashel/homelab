@@ -1,0 +1,6 @@
+# Distro packages for loop experiments on this host (installed by install.sh, never removed). Same versions as australia-dev.
+openjdk-25-jdk-headless
+git
+bubblewrap
+python3
+curl

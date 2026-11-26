@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Maven settings for loop experiments on greenland (stack experiment-runner, ~/.m2/settings.xml): every repository
+     is fetched through the Maven cache on australia (stack package-proxy, Reposilite, upstream Maven Central). -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors>
+    <mirror>
+      <id>australia</id>
+      <name>Maven cache on australia (package-proxy)</name>
+      <mirrorOf>*</mirrorOf>
+      <url>http://100.86.175.2:5007/central</url>
+    </mirror>
+  </mirrors>
+</settings>
