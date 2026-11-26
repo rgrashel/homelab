@@ -27,6 +27,9 @@ ARG CRANE_VERSION=0.20.2
 ARG CRANE_SHA256=c14340087103ba9dadf61d45acd20675490fd0ccbd56ac7901fc1b502137f44b
 ARG ACTIONLINT_VERSION=1.7.12
 ARG ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+# shellcheck (2026-11-26, shirelto #1277's workflow check and ground-control's check-pipeline.sh); same version as australia-dev (dev-tools).
+ARG SHELLCHECK_VERSION=0.11.0
+ARG SHELLCHECK_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
 RUN set -e; cd /tmp \
     && curl -fsSL -o tf.zip https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_amd64.zip \
     && echo "${TERRAFORM_SHA256}  tf.zip" | sha256sum -c - && unzip -q -o tf.zip terraform -d /usr/local/bin \
@@ -41,8 +44,10 @@ RUN set -e; cd /tmp \
     && echo "${CRANE_SHA256}  crane.tgz" | sha256sum -c - && tar -xzf crane.tgz -C /usr/local/bin crane \
     && curl -fsSL -o al.tgz https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz \
     && echo "${ACTIONLINT_SHA256}  al.tgz" | sha256sum -c - && tar -xzf al.tgz -C /usr/local/bin actionlint \
+    && curl -fsSL -o sc.tar.xz https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz \
+    && echo "${SHELLCHECK_SHA256}  sc.tar.xz" | sha256sum -c - && tar -xJf sc.tar.xz && install -m 755 shellcheck-v${SHELLCHECK_VERSION}/shellcheck /usr/local/bin/shellcheck && rm -rf shellcheck-v${SHELLCHECK_VERSION} sc.tar.xz \
     && rm -f /tmp/*.zip /tmp/*.tgz \
-    && terraform version && tflint --version && aws --version && crane version && actionlint -version
+    && terraform version && tflint --version && aws --version && crane version && actionlint -version && shellcheck --version
 # Node.js from nodejs.org (replaces Ubuntu's nodejs package, 2026-11-17): the version shirelto's front-end build pins,
 # so Quinoa uses this one instead of downloading Node on a cold runner (shirelto-lead's zero-public-pulls ask).
 # Change it here and in shirelto's pom together. SHA-256 from nodejs.org's SHASUMS256.txt, checked 2026-11-17.
