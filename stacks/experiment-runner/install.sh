@@ -30,7 +30,7 @@ fi
 nvm ls "$NODE" >/dev/null 2>&1 || nvm install "$NODE" >/dev/null
 nodebin="$NVM_DIR/versions/node/$NODE/bin"
 have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}' || true)
-[ "$have" = "$CLAUDE_CODE" ] || PATH=$nodebin:$PATH npm install --global --no-fund --no-audit --registry http://100.86.175.2:4873/ "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null
+[ "$have" = "$CLAUDE_CODE" ] || PATH=$nodebin:$PATH npm install --global --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code --registry http://100.86.175.2:4873/ "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null
 
 # Caches: Maven through australia (package-proxy), the Maven wrapper's own download too (MVNW_REPOURL); npm: the npmrc above.
 install -d "$HOME/.m2"; install -m 644 maven-settings.xml "$HOME/.m2/settings.xml"

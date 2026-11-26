@@ -48,7 +48,7 @@ nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1
 if [ -n "$nodebin" ]; then
   have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}')
   if [ "$have" != "$CLAUDE_CODE" ]; then
-    PATH=$nodebin:$PATH npm install --global --no-fund --no-audit "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null && echo "dev-tools: claude-code $have -> $CLAUDE_CODE"
+    PATH=$nodebin:$PATH npm install --global --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null && echo "dev-tools: claude-code $have -> $CLAUDE_CODE"
   fi
   echo "dev-tools: claude-code $(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}') (pinned $CLAUDE_CODE)"
 fi
