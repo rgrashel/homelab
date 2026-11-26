@@ -43,7 +43,7 @@ mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env";
 # Claude Code, pinned (2026-11-19): its auto-updater is off for the leads and the loop (DISABLE_AUTOUPDATER=1; it reinstalled
 # the same version every few minutes and launches during the swap found no `claude`). Bump CLAUDE_CODE here and apply when
 # nothing is running: npm replaces the files in place, so a launch during the install can fail.
-CLAUDE_CODE=2.1.328
+CLAUDE_CODE=2.1.331
 nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)
 if [ -n "$nodebin" ]; then
   have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}')
