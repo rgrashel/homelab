@@ -31,6 +31,9 @@ x-deploy-env: &deploy_env
   <<: *runner_env
   DOCKER_HOST: unix:///run/local-docker/docker.sock
   RUNNER_LABELS: deploy
+  # AWS's Lambda Runtime Interface Emulator for local's agent runner (shirelto #1183, 2026-11-26): host:port of the
+  # pinned file server (stack package-proxy, files.list); the deploy fetches https://$RIE_CACHE/aws-lambda-rie/... .
+  RIE_CACHE: australia.tail6fa71e.ts.net:5010
 services:
   runner:
     <<: *runner
