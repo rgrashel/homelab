@@ -59,6 +59,7 @@ set_file s3_test_inbox_reader_secret_key secrets/s3_test_inbox_reader_secret_key
 set_file s3_email_reader_secret_key secrets/s3_email_reader_secret_key
 set_file database_readonly_password secrets/database_readonly_password
 set_file agent_runner_model_key secrets/agent_runner_model_key
+set_file secrets_wrapping_key secrets/secrets_wrapping_key
 put oidc_client_id           local-dummy-client-id
 put oidc_client_secret       local-dummy-client-secret
 

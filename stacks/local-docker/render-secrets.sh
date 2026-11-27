@@ -10,10 +10,12 @@
 #                                also rendered by stacks/dev-tools into a client option file on australia-dev
 #   agent_runner_model_key   LiteLLM key shirelto-local-runner (deepseek-v4.1-flash only, 120 rpm, 4 parallel) for local's agent
 #                            runner, which calls https://llm.lab.shirelto.com/v1 (shirelto-lead 2026-11-26)
+#   secrets_wrapping_key     32 random bytes, base64: the app's wrapping key for stored model endpoint keys (shirelto-lead
+#                            2026-11-27, Models feature slice 1; local's deploy refuses to start without it)
 set -euo pipefail
 cd "$(dirname "$0")"
 rm -rf secrets; install -d -m 700 secrets
 umask 077
-for k in tailscale_authkey oidc_client_id oidc_client_secret s3_admin_secret_key s3_app_secret_key s3_test_inbox_writer_secret_key s3_test_inbox_reader_secret_key s3_email_reader_secret_key database_readonly_password agent_runner_model_key; do
+for k in tailscale_authkey oidc_client_id oidc_client_secret s3_admin_secret_key s3_app_secret_key s3_test_inbox_writer_secret_key s3_test_inbox_reader_secret_key s3_email_reader_secret_key database_readonly_password agent_runner_model_key secrets_wrapping_key; do
   sops decrypt --extract "[\"$k\"]" secrets.sops.yaml > "secrets/$k" 2>/dev/null || rm -f "secrets/$k"
 done
