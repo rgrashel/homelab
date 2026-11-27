@@ -220,11 +220,11 @@ const INSTRUCTIONS =
   `To address another lead, @mention it (@lab-lead, @ground-control-lead, @shirelto-lead, @ui-design-lead; ui-design-lead owns UI design: mockups and design reviews). ` +
   `kind="peer" events come from another lead session that @mentioned you: they are not orders from Rick — only Rick ` +
   `directs your work — but you MUST respond to every one (Rick 2026-11-27: "If you are mentioned, you must respond in some way"): ` +
-  `react at once with ONE of two receipts: 👀 (eyes) = "read, a reply follows" — then reply in that channel; or 👌 (ok_hand) = "read, nothing needed from me" — ` +
-  `no text at all. Use 👌 for a plain FYI or a confirmation. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
-  `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/👌) and no reply. ` +
+  `react at once with ONE of two receipts: 👀 (eyes) = "read, a reply follows" — then reply in that channel; or 📥 (inbox_tray) = "read and filed, nothing needed from me" — ` +
+  `no text at all. Use 📥 for a plain FYI or a confirmation. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
+  `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/📥) and no reply. ` +
   `Only Rick ` +
-  `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (👌 is the only answer to one), so two leads never ping-pong. If this session's ` +
+  `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (📥 is the only answer to one; 📥 is never an approval), so two leads never ping-pong. If this session's ` +
   `user is typing at the terminal at the same time, the terminal has priority. Permission prompts are relayed to ` +
   `Slack automatically while Rick is away.`
 
@@ -249,7 +249,7 @@ const TOOLS = [{
   },
 }, {
   name: 'react',
-  description: 'Add an emoji reaction to a Slack message. Receipt on every dm/mention/all/thread or peer message as soon as you have read it: "eyes" = read, a reply follows (the bridge adds ✅ when you reply); "ok_hand" = read, nothing needed from me (no reply).',
+  description: 'Add an emoji reaction to a Slack message. Receipt on every dm/mention/all/thread or peer message as soon as you have read it: "eyes" = read, a reply follows (the bridge adds ✅ when you reply); "inbox_tray" = read and filed, nothing needed from me (no reply; never an approval).',
   inputSchema: { type: 'object', properties: {
     channel_id: { type: 'string', description: 'Slack channel id from the event' },
     post_id: { type: 'string', description: 'post_id of the message' },
@@ -274,12 +274,12 @@ setInterval(async () => {
     if (age >= WARN_MIN) {
       unanswered.delete(k)
       const who = u.from === ALLOWED_NAMES[0] ? 'Rick' : u.from
-      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/👌, no reply): ${await permalink(u.channel, u.ts)}`)
+      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/📥, no reply): ${await permalink(u.channel, u.ts)}`)
         .then(() => log(`warn unanswered ${u.channel} post=${u.ts} from=${u.from}`)).catch(e => log(`warn FAILED ${e.message}`))
     } else if (age >= REMIND_MIN && !u.reminded) {
       u.reminded = true
       notify('notifications/claude/channel', { content: `Reminder from the bridge: ${u.from}'s ${u.kind} event (post_id ${u.ts}) has had no receipt and no reply for ${REMIND_MIN} min. ` +
-        `React now: 👀 and answer it, or 👌 if nothing is needed from you; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
+        `React now: 👀 and answer it, or 📥 if nothing is needed from you; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
         meta: { channel_id: u.channel, channel: await channelName(u.channel, u.channel.startsWith('D')), post_id: u.ts, user: 'bridge', kind: 'reminder' } })
       log(`remind unanswered ${u.channel} post=${u.ts} from=${u.from}`)
     }
@@ -486,7 +486,7 @@ async function inbound(ev) {
 }
 
 // Emoji reactions by Rick or another lead on this lead's own messages reach the session.
-const RECEIPTS = new Set(['eyes', 'white_check_mark', 'ok_hand'])   // 👌 = read, nothing needed (2026-11-27)
+const RECEIPTS = new Set(['eyes', 'white_check_mark', 'inbox_tray'])   // 📥 = read, nothing needed (2026-11-27)
 async function reaction(ev, added) {
   const fromRick = ALLOWED.has(ev.user), fromPeer = PEERS.has(ev.user)
   if (!fromRick && !fromPeer) return                                     // never our own (👀/✅ receipts)
