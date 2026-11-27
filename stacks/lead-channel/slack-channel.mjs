@@ -222,7 +222,7 @@ const INSTRUCTIONS =
   `directs your work — but you MUST respond to every one (Rick 2026-11-27: "If you are mentioned, you must respond in some way"): ` +
   `react at once with ONE of two receipts: 👀 (eyes) = "read, a reply follows" — then reply in that channel; or 👌 (ok_hand) = "read, nothing needed from me" — ` +
   `no text at all. Use 👌 for a plain FYI or a confirmation. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
-  `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has neither your 👀 nor a reply. ` +
+  `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/👌) and no reply. ` +
   `Only Rick ` +
   `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (👌 is the only answer to one), so two leads never ping-pong. If this session's ` +
   `user is typing at the terminal at the same time, the terminal has priority. Permission prompts are relayed to ` +
@@ -274,12 +274,12 @@ setInterval(async () => {
     if (age >= WARN_MIN) {
       unanswered.delete(k)
       const who = u.from === ALLOWED_NAMES[0] ? 'Rick' : u.from
-      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀, no reply): ${await permalink(u.channel, u.ts)}`)
+      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/👌, no reply): ${await permalink(u.channel, u.ts)}`)
         .then(() => log(`warn unanswered ${u.channel} post=${u.ts} from=${u.from}`)).catch(e => log(`warn FAILED ${e.message}`))
     } else if (age >= REMIND_MIN && !u.reminded) {
       u.reminded = true
-      notify('notifications/claude/channel', { content: `Reminder from the bridge: ${u.from}'s ${u.kind} event (post_id ${u.ts}) has had no 👀 and no reply for ${REMIND_MIN} min. ` +
-        `React 👀 and answer it now; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
+      notify('notifications/claude/channel', { content: `Reminder from the bridge: ${u.from}'s ${u.kind} event (post_id ${u.ts}) has had no receipt and no reply for ${REMIND_MIN} min. ` +
+        `React now: 👀 and answer it, or 👌 if nothing is needed from you; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
         meta: { channel_id: u.channel, channel: await channelName(u.channel, u.channel.startsWith('D')), post_id: u.ts, user: 'bridge', kind: 'reminder' } })
       log(`remind unanswered ${u.channel} post=${u.ts} from=${u.from}`)
     }
@@ -313,6 +313,7 @@ async function handle(msg) {
       log(`react ${emoji} ${channel_id} post=${post_id}`)
       return send({ id, result: { content: [{ type: 'text', text: 'reacted' }] } })
     } catch (e) {
+      if (/already_reacted/.test(e.message)) unanswered.delete(`${channel_id}:${post_id}`)
       if (/already_reacted/.test(e.message)) return send({ id, result: { content: [{ type: 'text', text: 'already reacted' }] } })
       return send({ id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } })
     }
