@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# ci-mysql-stop: stop the server ci-mysql-start started in this job (optional; the runner also kills it at the job's end).
+set -euo pipefail
+base=$(cat "${RUNNER_TEMP:-/tmp}/ci-mysql.base")
+MYSQL_PWD=$(cat "$base/root-password") /opt/mysql/bin/mysqladmin --no-defaults -uroot --socket="$base/mysql.sock" shutdown

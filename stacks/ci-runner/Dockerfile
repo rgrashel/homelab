@@ -48,6 +48,25 @@ RUN set -e; cd /tmp \
     && echo "${SHELLCHECK_SHA256}  sc.tar.xz" | sha256sum -c - && tar -xJf sc.tar.xz && install -m 755 shellcheck-v${SHELLCHECK_VERSION}/shellcheck /usr/local/bin/shellcheck && rm -rf shellcheck-v${SHELLCHECK_VERSION} sc.tar.xz \
     && rm -f /tmp/*.zip /tmp/*.tgz \
     && terraform version && tflint --version && aws --version && crane version && actionlint -version && shellcheck --version
+# MySQL 8.0.42 server for jobs that need a real database (2026-11-27, shirelto's database guard suite; Rick's OK in #leads):
+# Oracle's minimal Linux build (glibc 2.17; signature checked against MySQL Release Engineering's key BCA43417...8D3785C,
+# then pinned by sha256), started per job by ci-mysql-start as the job's own user: no Docker, no image pull (ruling 0992).
+# The same version as local. libaio's t64 rename on 26.04 needs the libaio.so.1 link. The tarball's mysql client needs
+# libncurses5 (gone from 26.04), so the client (mysql, mysqldump) comes from Oracle's own 8.0.42 Ubuntu 24.04 package,
+# unpacked into /usr/local/bin (its libraries are all on 26.04; its sha256 is the one first downloaded on 2026-11-27).
+ARG MYSQL_VERSION=8.0.42
+ARG MYSQL_SHA256=4d8511e3d834e38a627f5249341c97ba5f7a501f076e5078c19cdb2b803447b4
+ARG MYSQL_CLIENT_SHA256=22e08836510ae5c8647e2b458e5f6d96871ec590f14cdac8c6e43ac70cb10c95
+RUN set -e; apt-get update && apt-get install -y --no-install-recommends libaio1t64 libnuma1 && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/lib/x86_64-linux-gnu/libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1 \
+    && cd /tmp && curl -fsSL -o mysql.txz https://cdn.mysql.com/archives/mysql-8.0/mysql-${MYSQL_VERSION}-linux-glibc2.17-x86_64-minimal.tar.xz \
+    && echo "${MYSQL_SHA256}  mysql.txz" | sha256sum -c - && tar -xJf mysql.txz && mv mysql-${MYSQL_VERSION}-linux-glibc2.17-x86_64-minimal /opt/mysql \
+    && rm -f mysql.txz && /opt/mysql/bin/mysqld --version \
+    && curl -fsSL -o client.deb https://repo.mysql.com/apt/ubuntu/pool/mysql-8.0/m/mysql-community/mysql-community-client-core_${MYSQL_VERSION}-1ubuntu24.04_amd64.deb \
+    && echo "${MYSQL_CLIENT_SHA256}  client.deb" | sha256sum -c - && dpkg-deb -x client.deb /tmp/client \
+    && install -m 755 /tmp/client/usr/bin/mysql /tmp/client/usr/bin/mysqldump /usr/local/bin/ && rm -rf client.deb /tmp/client \
+    && mysql --version
+COPY ci-mysql-start ci-mysql-stop /usr/local/bin/
 # Node.js from nodejs.org (replaces Ubuntu's nodejs package, 2026-11-17): the version shirelto's front-end build pins,
 # so Quinoa uses this one instead of downloading Node on a cold runner (shirelto-lead's zero-public-pulls ask).
 # Change it here and in shirelto's pom together. SHA-256 from nodejs.org's SHASUMS256.txt, checked 2026-11-17.
