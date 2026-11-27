@@ -37,10 +37,14 @@ const STATE = process.env.LEAD_STATE || path.join(os.homedir(), '.local/state/le
 const INBOX = path.join(STATE, 'inbox')
 const CLAIMED = path.join(STATE, 'claimed')
 const INFLIGHT = path.join(STATE, 'inflight')
+// Unanswered watch (Rick 2026-11-27), as in ../slack-channel.mjs: one file per event that must be answered, removed by the
+// lead's react (👀 or 📥) or a reply in its channel; the listener reminds at REMIND_MIN and warns in the channel at WARN_MIN.
+const UNANSWERED = path.join(STATE, 'unanswered')
+const REMIND_MIN = 10, WARN_MIN = 20
 const LOG = path.join(STATE, `${mode}.log`)
 const DIR_CACHE = path.join(STATE, 'slack-users.json')
 const FILES = process.env.LEAD_FILES_DIR || path.join(os.homedir(), '.local/share/lead-channel/files', LEAD)
-for (const d of [INBOX, CLAIMED, INFLIGHT, path.join(FILES, 'in'), path.join(FILES, 'out')]) fs.mkdirSync(d, { recursive: true })
+for (const d of [INBOX, CLAIMED, INFLIGHT, UNANSWERED, path.join(FILES, 'in'), path.join(FILES, 'out')]) fs.mkdirSync(d, { recursive: true })
 
 const log = (...a) => { try { fs.appendFileSync(LOG, `${new Date().toISOString()} ${a.join(' ')}\n`) } catch {} }
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -220,6 +224,7 @@ function runListener() {
     if (root) meta.root_id = root
     deliver(text, meta)
     inflightAdd(ev.channel, ev.ts, kind)   // ✅ on reply; 👀 is the lead's own read receipt (react tool, Rick 2026-11-25)
+    try { fs.writeFileSync(path.join(UNANSWERED, `${ev.channel}_${ev.ts}`), JSON.stringify({ from: meta.user, kind, at: Date.now(), reminded: false })) } catch {}
     log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)
   }
 
@@ -229,7 +234,7 @@ function runListener() {
     if (ev.item_user !== BOT || ev.item?.type !== 'message') return
     const { channel, ts } = ev.item
     const who = fromRick ? ALLOWED.get(ev.user) : PEERS.get(ev.user)
-    if (fromPeer && (ev.reaction === 'eyes' || ev.reaction === 'white_check_mark')) return   // another lead's automatic receipts
+    if (fromPeer && ['eyes', 'white_check_mark', 'inbox_tray'].includes(ev.reaction)) return   // another lead's receipts (📥 = read, nothing needed)
     if (fromPeer && !peerOk()) return
     const d = await apiGet('conversations.history', { channel, latest: ts, inclusive: true, limit: 1 }).catch(() => ({}))
     const q = d.messages?.[0]?.ts === ts ? d.messages[0] : null
@@ -257,6 +262,30 @@ function runListener() {
       log(`stuck notice for ${stuck.length}`)
     } catch (e) { log(`stuck notice failed: ${e.message}`) }
   }, 60e3)
+
+  setInterval(async () => {
+    let names = []
+    try { names = fs.readdirSync(UNANSWERED) } catch {}
+    for (const n of names) {
+      const f = path.join(UNANSWERED, n), [ch, ts] = n.split('_')
+      let u; try { u = JSON.parse(fs.readFileSync(f, 'utf8')) } catch { continue }
+      const age = (Date.now() - u.at) / 60e3
+      if (age >= WARN_MIN) {
+        try { fs.unlinkSync(f) } catch { continue }
+        const who = ALLOWED_NAMES.includes(u.from) ? 'Rick' : u.from
+        const link = (await apiGet('chat.getPermalink', { channel: ch, message_ts: ts }).catch(() => ({}))).permalink || `post ${ts}`
+        api('chat.postMessage', { channel: ch, markdown_text: `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/📥, no reply): ${link}` })
+          .then(() => log(`warn unanswered ${ch} post=${ts} from=${u.from}`)).catch(e => log(`warn FAILED ${e.message}`))
+      } else if (age >= REMIND_MIN && !u.reminded) {
+        u.reminded = true
+        try { fs.writeFileSync(f, JSON.stringify(u)) } catch {}
+        deliver(`Reminder from the bridge: ${u.from}'s ${u.kind} event (post_id ${ts}) has had no receipt and no reply for ${REMIND_MIN} min. ` +
+          `React now: 👀 and answer it, or 📥 if nothing is needed from you; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
+          { channel_id: ch, channel: await channelName(ch, ch.startsWith('D')), post_id: ts, user: 'bridge', kind: 'reminder' })
+        log(`remind unanswered ${ch} post=${ts} from=${u.from}`)
+      }
+    }
+  }, 30e3)
 
   let backoff = 1000
   async function connect() {
@@ -313,7 +342,7 @@ function runMcp() {
     } },
   }, {
     name: 'react',
-    description: 'Add an emoji reaction to a Slack message. Use emoji "eyes" on every message from Rick or another lead as soon as you have read it (your read receipt; ✅ is added when you reply in that channel).',
+    description: 'Add an emoji reaction to a Slack message. Receipt on every message from Rick or another lead as soon as you have read it: "eyes" = read, a reply follows (✅ is added when you reply in that channel); "inbox_tray" = read and filed, nothing needed from me (no reply; never an approval).',
     inputSchema: { type: 'object', required: ['channel_id', 'post_id'], properties: {
       channel_id: { type: 'string', description: 'Slack channel id from the message' },
       post_id: { type: 'string', description: 'post_id of the message' },
@@ -369,6 +398,7 @@ function runMcp() {
       await api('files.completeUploadExternal', { files: done, channel_id, ...(root_id ? { thread_ts: root_id } : {}) })
       n = done.length
     }
+    for (const f of fs.readdirSync(UNANSWERED)) if (f.startsWith(`${channel_id}_`)) try { fs.unlinkSync(path.join(UNANSWERED, f)) } catch {}
     // Receipts, as in the bridges: a reply in a channel turns every 👀 there into ✅ (a thread reply: only that thread's root).
     for (const f of fs.readdirSync(INFLIGHT)) {
       const [ch, ts] = f.split('_')
@@ -383,9 +413,9 @@ function runMcp() {
   async function reactTool({ channel_id, post_id, emoji = 'eyes' }) {
     if (!channel_id || !post_id) throw new Error('react needs channel_id and post_id')
     try { await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') }) } catch (e) {
-      if (/already_reacted/.test(e.message)) return 'already reacted'
-      throw e
+      if (!/already_reacted/.test(e.message)) throw e
     }
+    try { fs.unlinkSync(path.join(UNANSWERED, `${channel_id}_${post_id}`)) } catch {}
     log(`react ${emoji} ${channel_id} post=${post_id}`)
     return 'reacted'
   }
