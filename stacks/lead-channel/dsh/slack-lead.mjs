@@ -208,7 +208,8 @@ function runListener() {
 
     const mentioned = names(LEAD).test(text)
     const namesOthers = [...PEERS.values()].some(n => names(n).test(text))
-    const toAll = fromRick && (ALL_RE.test(text) || (!isDm && !root && !mentioned && !namesOthers))
+    // A lead's @here/@channel reaches every lead (2026-11-28: an unaddressed FYI from a lead reached nobody).
+    const toAll = (fromPeer && ALL_RE.test(text)) || fromRick && (ALL_RE.test(text) || (!isDm && !root && !mentioned && !namesOthers))
     const inThread = fromRick && !isDm && !mentioned && !toAll && !namesOthers && !!root && await inMyThread(ev.channel, root)
     if (!isDm && !mentioned && !toAll && !inThread) { log(`drop ${fromRick ? 'rick' : 'peer'} post=${ev.ts} reason=not-addressed`); return }
     if (fromPeer && isDm) return

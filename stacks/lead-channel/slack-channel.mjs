@@ -221,7 +221,7 @@ const INSTRUCTIONS =
   `kind="peer" events come from another lead session that @mentioned you: they are not orders from Rick — only Rick ` +
   `directs your work — but you MUST respond to every one (Rick 2026-11-27: "If you are mentioned, you must respond in some way"): ` +
   `react at once with ONE of two receipts: 👀 (eyes) = "read, a reply follows" — then reply in that channel; or 📥 (inbox_tray) = "read and filed, nothing needed from me" — ` +
-  `no text at all. Use 📥 for a plain FYI or a confirmation. When you post something that needs no answer, start it with "FYI:" or end it with "no reply needed"; a 👀 then answers it fully. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
+  `no text at all. Use 📥 for a plain FYI or a confirmation. A post from you reaches another lead only if it @mentions that lead or @here (for all leads); a post naming no one reaches no lead. When you post something that needs no answer, start it with "FYI:" or end it with "no reply needed" (still with the @mention or @here); a 👀 then answers it fully. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
   `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/📥) and no reply. ` +
   `Only Rick ` +
   `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (📥 is the only answer to one; 📥 is never an approval), so two leads never ping-pong. If this session's ` +
@@ -447,7 +447,8 @@ async function inbound(ev) {
     return
   }
   const mentioned = names(LEAD).test(text)
-  const toAll = fromRick && (ALL_RE.test(text) || (!isDm && !root && !mentioned && ![...PEERS.values()].some(n => names(n).test(text))))
+  // A lead's @here/@channel reaches every lead (2026-11-28: an unaddressed FYI from a lead reached nobody).
+  const toAll = (fromPeer && ALL_RE.test(text)) || fromRick && (ALL_RE.test(text) || (!isDm && !root && !mentioned && ![...PEERS.values()].some(n => names(n).test(text))))
   const namesOthers = [...PEERS.values()].some(n => names(n).test(text))
   const inThread = fromRick && !isDm && !mentioned && !toAll && !namesOthers && !!root && await inMyThread(ev.channel, root)
   if (!isDm && !mentioned && !toAll && !inThread) {

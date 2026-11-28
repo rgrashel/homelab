@@ -22,7 +22,7 @@ user="name" kind="…">text</channel>`. Rick may also type to you directly in th
 - **Receipt first (Rick 2026-11-27: "If you are mentioned, you must respond in some way"):** when a message from Rick or
   another lead reaches you, your first action is `mcp__slack__react` on it (its `channel_id` and `post_id`) with ONE of:
   `eyes` 👀 = "read, a reply follows" (then reply in that channel; ✅ is added automatically), or `inbox_tray` 📥 = "read
-  and filed, nothing needed from me" (no text; never an approval). A post that starts "FYI:" or ends "no reply needed"
+  and filed, nothing needed from me" (no text; never an approval). Your post reaches another lead only if it @mentions that lead, or @here for all leads; a post naming no one reaches no lead. A post that starts "FYI:" or ends "no reply needed"
   is fully answered by 👀. Reactions are never answered, so acks never chain.
 - **Backstop:** an event with no receipt and no reply gets a reminder from the bridge at 10 min, and at 20 min the bridge
   posts "⚠ ui-design-lead has not answered" in the channel.
