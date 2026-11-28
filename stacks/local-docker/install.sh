@@ -73,6 +73,7 @@ for d in .config .config/systemd .config/systemd/user .config/docker; do sudo in
 before=$({ sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json 2>/dev/null || true; } | sha256sum)   # daemon.json may not exist yet
 sudo install -o $U -g $U -m 644 docker.service /var/lib/$U/.config/systemd/user/docker.service
 # daemon.json: trusts the local image registry (stack local-registry, plain HTTP on the tailnet address).
+# daemon.json dns: Tailscale DNS first so containers resolve lab.shirelto.com (split DNS on the host only); public resolvers after it (2026-11-28, shirelto #1408).
 sudo install -o $U -g $U -m 644 daemon.json /var/lib/$U/.config/docker/daemon.json
 after=$(sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json | sha256sum)
 # Linger starts the user's systemd manager, but not instantly (first apply 2026-11-11: "Transport endpoint is not
