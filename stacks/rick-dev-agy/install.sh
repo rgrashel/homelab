@@ -4,7 +4,7 @@
 # same image digest the agy leads use (stacks/lead-channel/agy/lead-session-agy), started by agy per session in a
 # locked-down container: headless Chromium, host network (so it reaches this VM's own dev servers on 127.0.0.1),
 # no capabilities, 2 GB. Unlike the leads it has NO origin allow-list: this is Rick's own VM.
-# Screenshots and other output: ~/playwright-mcp.
+# Screenshots and other output: ~/playwright-mcp (also the working folder, so a bare filename lands there too).
 # Writes only the "playwright" entry of agy's global MCP config (~/.gemini/config/mcp_config.json); any other entry
 # Rick adds there is kept. agy reads the file when a session starts: restart the agy session to pick it up.
 set -euo pipefail
@@ -25,7 +25,7 @@ servers = d.setdefault("mcpServers", {})
 servers["playwright"] = {"command": "docker", "args": [
     "run", "-i", "--rm", "--network", "host", "--user", uid, "-e", "HOME=/tmp",
     "--shm-size", "1g", "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-    "--label", "agy-browser=rick", "-v", f"{out}:{out}", img,
+    "--label", "agy-browser=rick", "-v", f"{out}:{out}", "-w", out, img,
     "--headless", "--isolated", "--viewport-size", "1280,900", "--output-dir", out]}
 tmp = cfg + ".tmp"
 with open(tmp, "w") as f:
