@@ -4,6 +4,7 @@
 # tasmania's image; models through LiteLLM with this VM's own key (deepseek-v4.1-flash only).
 #   dsh headless "task"   one task in the current folder, prints the answer
 #   dsh-web               dsh's web UI on this VM's tailnet address, port 3080, for the current folder
+#   dsh-web.service       the same, always up (user service, folder ~/projects); dsh-web-url prints its login link
 set -euo pipefail
 cd "$(dirname "$0")"
 DSH=0.2.2-rc.1
@@ -33,5 +34,32 @@ exec dsh web --host "$ip" --port "${DSH_PORT:-3080}" --no-open --trusted-host "$
   --trusted-host "rick-dev:${DSH_PORT:-3080}" --trusted-host "rick-dev.tail6fa71e.ts.net:${DSH_PORT:-3080}" "$@"
 W
 chmod 755 "$HOME/.local/bin/dsh" "$HOME/.local/bin/dsh-web"
+# Always-up web UI (Rick 2026-11-29: "I'd like it to be a service that's always up"): a user service on port 3080 in
+# ~/projects (linger is on, so it runs without a login). Restart=always also covers boot, when the tailnet address can
+# come up after the service. `dsh-web-url` prints the current login link from its log.
+install -d "$HOME/.config/systemd/user" "$HOME/projects"
+cat > "$HOME/.config/systemd/user/dsh-web.service" <<U
+# Managed by homelab stacks/dsh-cli.
+[Unit]
+Description=dsh web UI on the tailnet (port 3080, folder ~/projects)
+
+[Service]
+WorkingDirectory=$HOME/projects
+ExecStart=$HOME/.local/bin/dsh-web
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+U
+cat > "$HOME/.local/bin/dsh-web-url" <<'W'
+#!/bin/sh
+# Managed by homelab stacks/dsh-cli: the always-up dsh web UI's current login link (it carries the token).
+journalctl --user -u dsh-web --no-pager -o cat | grep -oE 'https?://[^ ]+' | tail -1
+W
+chmod 755 "$HOME/.local/bin/dsh-web-url"
+systemctl --user daemon-reload
+systemctl --user enable dsh-web.service >/dev/null 2>&1
+systemctl --user restart dsh-web.service
 echo "dsh-cli: dsh $("$HOME/.local/bin/dsh" --version), LiteLLM models for this key: $(curl -s -m 10 http://100.101.97.33:4000/v1/models \
   -H "Authorization: Bearer $(cat "$HOME/.config/dsh-lab/litellm.key")" | jq -r '[.data[].id] | join(", ")' 2>/dev/null || echo unreachable)"
