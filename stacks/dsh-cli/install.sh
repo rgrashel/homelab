@@ -45,6 +45,7 @@ Description=dsh web UI on the tailnet (port 3080, folder ~/projects)
 
 [Service]
 WorkingDirectory=$HOME/projects
+Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=$HOME/.local/bin/dsh-web
 Restart=always
 RestartSec=10
