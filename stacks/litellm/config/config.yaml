@@ -156,9 +156,12 @@ mcp_servers:
     description: "The loop's lead tools (ground-control #1954)"
 
 router_settings:
-  # Spread requests across a group's deployments (default simple-shuffle), but pin a session to the deployment that served
-  # its first request: session id from x-litellm-session-id / x-<name>-session-id headers; pins expire after 1 h idle
-  # (deployment_affinity_ttl_seconds default 3600). Requests without a session id are shuffled.
+  # Send each new session (and each request without a session id) to the group's deployment with the fewest requests in
+  # flight (least-busy; Rick 2026-11-29 "Yes." in #leads: random picks had parked every builder on australia, 291 vs 4
+  # requests in an hour), then pin the session to the deployment that served its first request: session id from
+  # x-litellm-session-id / x-<name>-session-id headers; pins expire after 1 h idle (deployment_affinity_ttl_seconds
+  # default 3600). The affinity check filters first, so a pinned session never moves.
+  routing_strategy: least-busy
   optional_pre_call_checks: ["session_affinity"]
 
 general_settings:
