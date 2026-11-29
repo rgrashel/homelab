@@ -3,8 +3,8 @@
 # VM's own files (Rick 2026-11-20: tasmania's dsh is a container and can't reach his files). Same dsh version as
 # tasmania's image; models through LiteLLM with this VM's own key (deepseek-v4.1-flash only).
 #   dsh headless "task"   one task in the current folder, prints the answer
-#   dsh-web               dsh's web UI on this VM's tailnet address, port 3080, for the current folder
-#   dsh-web.service       the same, always up (user service, folder ~/projects); dsh-web-url prints its login link
+#   dsh-web               dsh's web UI on this VM's tailnet address, port 3083, for the current folder
+#   dsh-web.service       always up: http://rick-dev.tail6fa71e.ts.net:3080/ (folder ~/projects, no token to paste)
 set -euo pipefail
 cd "$(dirname "$0")"
 DSH=0.2.2-rc.1
@@ -27,26 +27,47 @@ LITELLM_KEY=\$(cat "\$HOME/.config/dsh-lab/litellm.key") DSH_TELEMETRY_DISABLED=
 W
 cat > "$HOME/.local/bin/dsh-web" <<'W'
 #!/bin/sh
-# Managed by homelab stacks/dsh-cli: dsh's web UI for the current folder, on this VM's tailnet address. Open the link it
-# prints (it carries the login token). Ctrl+C stops it.
-ip=$(tailscale ip -4 | head -1)
-exec dsh web --host "$ip" --port "${DSH_PORT:-3080}" --no-open --trusted-host "$ip:${DSH_PORT:-3080}" \
-  --trusted-host "rick-dev:${DSH_PORT:-3080}" --trusted-host "rick-dev.tail6fa71e.ts.net:${DSH_PORT:-3080}" "$@"
+# Managed by homelab stacks/dsh-cli: dsh's web UI for the CURRENT folder, on this VM's tailnet address, port 3083 (3080 is
+# the always-up service). Open the link it prints (it carries the login token). Ctrl+C stops it.
+ip=$(tailscale ip -4 | head -1); port=${DSH_PORT:-3083}
+exec dsh web --host "$ip" --port "$port" --no-open --trusted-host "$ip:$port" \
+  --trusted-host "rick-dev:$port" --trusted-host "rick-dev.tail6fa71e.ts.net:$port" "$@"
 W
 chmod 755 "$HOME/.local/bin/dsh" "$HOME/.local/bin/dsh-web"
-# Always-up web UI (Rick 2026-11-29: "I'd like it to be a service that's always up"): a user service on port 3080 in
-# ~/projects (linger is on, so it runs without a login). Restart=always also covers boot, when the tailnet address can
-# come up after the service. `dsh-web-url` prints the current login link from its log.
-install -d "$HOME/.config/systemd/user" "$HOME/projects"
+# Always-up web UI (Rick 2026-11-29: "I'd like it to be a service that's always up"; "On tasmania, I didn't need a
+# token"), the same shape as tasmania's stacks/dsh: dsh web on 127.0.0.1:3082 in ~/projects, and in front of it on the
+# tailnet address :3080 the token redirector (files/redirector.js, a verbatim copy of stacks/dsh/image/redirector.js:
+# apply.sh ships only this stack's folder). The redirector sends a browser without dsh's cookie to /?token=<current>,
+# read from dsh's log, so http://rick-dev.tail6fa71e.ts.net:3080/ just opens. Like tasmania's, that means any tailnet
+# device gets in (every node is Rick's). User services, linger on; Restart=always also covers boot, when the tailnet
+# address can come up late.
+install -d "$HOME/.config/systemd/user" "$HOME/projects" "$HOME/.local/share/dsh-web" "$HOME/.local/state"
+install -m 644 files/redirector.js "$HOME/.local/share/dsh-web/redirector.js"
 cat > "$HOME/.config/systemd/user/dsh-web.service" <<U
 # Managed by homelab stacks/dsh-cli.
 [Unit]
-Description=dsh web UI on the tailnet (port 3080, folder ~/projects)
+Description=dsh web UI (127.0.0.1:3082, folder ~/projects; reached through dsh-web-redirect on :3080)
 
 [Service]
 WorkingDirectory=$HOME/projects
 Environment=PATH=$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=$HOME/.local/bin/dsh-web
+ExecStart=/bin/sh -c 'ip=\$\$(tailscale ip -4 | head -1); exec dsh web --host 127.0.0.1 --port 3082 --no-open --trusted-host rick-dev.tail6fa71e.ts.net:3080 --trusted-host rick-dev:3080 --trusted-host \$\$ip:3080'
+StandardOutput=truncate:$HOME/.local/state/dsh-web.log
+StandardError=inherit
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target
+U
+cat > "$HOME/.config/systemd/user/dsh-web-redirect.service" <<U
+# Managed by homelab stacks/dsh-cli.
+[Unit]
+Description=dsh web token redirector (tailnet :3080 -> 127.0.0.1:3082)
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin:/bin DSH_PORT=3082 DSH_REDIRECT_PORT=3080 DSH_LOG=$HOME/.local/state/dsh-web.log
+ExecStart=/bin/sh -c 'DSH_REDIRECT_BIND=\$\$(tailscale ip -4 | head -1) exec node $HOME/.local/share/dsh-web/redirector.js'
 Restart=always
 RestartSec=10
 
@@ -55,12 +76,12 @@ WantedBy=default.target
 U
 cat > "$HOME/.local/bin/dsh-web-url" <<'W'
 #!/bin/sh
-# Managed by homelab stacks/dsh-cli: the always-up dsh web UI's current login link (it carries the token).
-journalctl --user -u dsh-web --no-pager -o cat | grep -oE 'https?://[^ ]+' | tail -1
+# Managed by homelab stacks/dsh-cli: the always-up dsh web UI's address (the redirector adds the login token).
+echo http://rick-dev.tail6fa71e.ts.net:3080/
 W
 chmod 755 "$HOME/.local/bin/dsh-web-url"
 systemctl --user daemon-reload
-systemctl --user enable dsh-web.service >/dev/null 2>&1
-systemctl --user restart dsh-web.service
+systemctl --user enable dsh-web.service dsh-web-redirect.service >/dev/null 2>&1
+systemctl --user restart dsh-web.service dsh-web-redirect.service
 echo "dsh-cli: dsh $("$HOME/.local/bin/dsh" --version), LiteLLM models for this key: $(curl -s -m 10 http://100.101.97.33:4000/v1/models \
   -H "Authorization: Bearer $(cat "$HOME/.config/dsh-lab/litellm.key")" | jq -r '[.data[].id] | join(", ")' 2>/dev/null || echo unreachable)"
