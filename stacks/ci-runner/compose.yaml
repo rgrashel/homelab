@@ -15,7 +15,9 @@ x-runner: &runner
   cpus: 24
   mem_limit: 14g   # 12 -> 14 GB 2026-11-11: room for the Terraform + smoke-test client of local deploys
   environment: &runner_env
-    LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry; shirelto's CI pushes, Deploy to local pulls
+    # Stack local-registry, read-only view (GET/HEAD): every runner pulls through it, e.g. the runner base image on pull
+    # requests (shirelto-lead 2026-11-30). The writable address is on the deploy runners only (x-deploy-env, record 0992).
+    LOCAL_IMAGE_REGISTRY_RO: 100.86.175.2:5012
     RUNNER_LABELS: ci                         # CI and pull-request runners; the deploy runners override it (x-deploy-env)
     # shirelto #1483 (runner base image, zero public pulls; shirelto-lead 2026-11-30): the Ubuntu apt cache (stack
     # package-proxy, :5011, sources http://$APT_CACHE_UBUNTU/ubuntu and /ubuntu-security) and the pinned file server
@@ -36,6 +38,7 @@ x-deploy-env: &deploy_env
   <<: *runner_env
   DOCKER_HOST: unix:///run/local-docker/docker.sock
   RUNNER_LABELS: deploy
+  LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry, writable: main's CI pushes, the deploys pull (deploy only since 2026-11-30)
   # RIE_CACHE (shirelto #1183, 2026-11-26: the deploy fetches https://$RIE_CACHE/aws-lambda-rie/...) now comes from
   # runner_env, since #1483 needs it on ci too.
 services:

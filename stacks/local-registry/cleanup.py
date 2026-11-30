@@ -12,6 +12,9 @@ REG = os.environ.get("REGISTRY", "http://100.86.175.2:5005")
 DATA = os.environ.get("DATA", "/data/docker/registry/v2/repositories")
 KEEP = int(os.environ.get("KEEP") or "10")
 KEEP_DAYS = float(os.environ.get("KEEP_DAYS") or "14")
+# Repositories never pruned. shirelto-runner-base: the agent runner's pom pins its digest for as long as the base's
+# Dockerfile is unchanged, possibly well past KEEP_DAYS (shirelto-lead 2026-11-30, #1483 follow-up).
+EXEMPT = {"shirelto-runner-base"}
 ACCEPT = ", ".join([
     "application/vnd.oci.image.index.v1+json", "application/vnd.oci.image.manifest.v1+json",
     "application/vnd.docker.distribution.manifest.list.v2+json", "application/vnd.docker.distribution.manifest.v2+json"])
@@ -35,6 +38,9 @@ def utc(t):
 cutoff = time.time() - KEEP_DAYS * 86400
 _, body = req("/v2/_catalog?n=1000")
 for repo in json.loads(body).get("repositories", []):
+    if repo in EXEMPT:
+        print(f"{repo}: exempt, not pruned")
+        continue
     _, body = req(f"/v2/{repo}/tags/list")
     images = {}                                            # digest -> [newest push time of its tags, [tags]]
     for tag in json.loads(body).get("tags") or []:
