@@ -2,3 +2,5 @@
 # AWS Lambda Runtime Interface Emulator v1.38 (2026-10-30), x86_64 and arm64; digests from GitHub's release assets.
 https://github.com/aws/aws-lambda-runtime-interface-emulator/releases/download/v1.38/aws-lambda-rie-x86_64  5ccd1df155e92aa3eb055e60fba492afdebf424626a7983b13a39aa5c2b71616  aws-lambda-rie/v1.38/aws-lambda-rie-x86_64
 https://github.com/aws/aws-lambda-runtime-interface-emulator/releases/download/v1.38/aws-lambda-rie-arm64  65ade4687c22c308ff7acac6974d088d8aafaadea59e61985a083bad86f921d2  aws-lambda-rie/v1.38/aws-lambda-rie-arm64
+# Pandoc 3.14 (2026-11-12) linux-amd64 for the shirelto runner base image (shirelto #1483); digest from GitHub's release asset.
+https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-linux-amd64.tar.gz  c5f4720cdefb3f7bdc5d07202ef579feef0d1370773c873804dd8fdaa8c4f1b8  pandoc/3.14/pandoc-3.14-linux-amd64.tar.gz
