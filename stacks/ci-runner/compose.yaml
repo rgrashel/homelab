@@ -17,6 +17,11 @@ x-runner: &runner
   environment: &runner_env
     LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry; shirelto's CI pushes, Deploy to local pulls
     RUNNER_LABELS: ci                         # CI and pull-request runners; the deploy runners override it (x-deploy-env)
+    # shirelto #1483 (runner base image, zero public pulls; shirelto-lead 2026-11-30): the Ubuntu apt cache (stack
+    # package-proxy, :5011, sources http://$APT_CACHE_UBUNTU/ubuntu and /ubuntu-security) and the pinned file server
+    # (Pandoc, and the Lambda RIE for deploys), on every runner: the image check builds on pull requests (label ci).
+    APT_CACHE_UBUNTU: 100.86.175.2:5011
+    RIE_CACHE: australia.tail6fa71e.ts.net:5010
   pids_limit: 4096
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
@@ -31,9 +36,8 @@ x-deploy-env: &deploy_env
   <<: *runner_env
   DOCKER_HOST: unix:///run/local-docker/docker.sock
   RUNNER_LABELS: deploy
-  # AWS's Lambda Runtime Interface Emulator for local's agent runner (shirelto #1183, 2026-11-26): host:port of the
-  # pinned file server (stack package-proxy, files.list); the deploy fetches https://$RIE_CACHE/aws-lambda-rie/... .
-  RIE_CACHE: australia.tail6fa71e.ts.net:5010
+  # RIE_CACHE (shirelto #1183, 2026-11-26: the deploy fetches https://$RIE_CACHE/aws-lambda-rie/...) now comes from
+  # runner_env, since #1483 needs it on ci too.
 services:
   runner:
     <<: *runner
