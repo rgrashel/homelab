@@ -4,7 +4,7 @@
 # (~/devvm), on the same libvirt NAT network (virbr0) at 192.168.122.11, its own tailnet machine.
 # Kept out on purpose: no homelab age key, no loop GitHub App keys or LiteLLM role keys, no key back into australia.
 # In it: SSH keys of Rick's laptop (cayman), this host's build key and the homelab deploy key (tasmania applies the
-# codex-cli and dsh-cli stacks to it). Creates the VM once; every apply re-runs vm/provision.sh (idempotent).
+# codex-cli stack to it). Creates the VM once; every apply re-runs vm/provision.sh (idempotent).
 # Rick signs in himself, once: Tailscale (the link below), `gh auth login`, `codex login --device-auth`.
 set -euo pipefail
 cd "$(dirname "$0")"

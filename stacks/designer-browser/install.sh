@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON australia-dev (apply.sh): a headless browser for the loop's designer role (Rick 2026-11-19, #leads: a design
 # step whose designer is DeepSeek at highest thinking and makes PNG + clickable HTML mockups). Microsoft's Playwright
-# MCP server with headless Chromium, the same image and settings as dsh's on tasmania (stacks/dsh, dsh-browser).
+# MCP server with headless Chromium, the same image and settings tasmania's dsh-browser used (stack dsh, removed 2026-12-01).
 # - Listens on 127.0.0.1:8931 only (host network): the loop's dsh, running on this host behind without-keys.sh (bwrap that
 #   keeps the network), reaches it with the dsh row `mcp-browser` (transport streamable-http, url http://127.0.0.1:8931/mcp).
 # - Sees GC_RUN_ROOT (/home/rick/gc-run/scratchpad, ground-control-lead 2026-11-19) at the same path, as rick's uid, so a

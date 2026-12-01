@@ -20,10 +20,6 @@ RELOAD_ALLOY='for i in $(seq 1 20); do curl -fsS -X POST 127.0.0.1:12345/-/reloa
 reload_config() {
   case $stack in
     alloy) if [ -n "$1" ]; then $SSH "$1" "$RELOAD_ALLOY"; else bash -c "$RELOAD_ALLOY"; fi ;;
-    # dsh reads its settings and builds its LiteLLM model list only at start: restart it when config/ changed.
-    dsh)
-      h=$(find "$dir/config" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
-      if [ "$(cat "$dir/.config-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart dsh; echo "$h" > "$dir/.config-applied"; fi ;;
     # Caddy (admin API off) reads its Caddyfile only at start: restart it when caddy/ changed since the last apply.
     lab)
       h=$(find "$dir/caddy" "$dir/dnsmasq" "$dir/site" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
@@ -53,7 +49,7 @@ apply_local() {
     done
     rm -rf "$t"
   fi
-  # Stacks that build their own image (lab, dsh): rebuild so a Dockerfile change is applied like any other change.
+  # Stacks that build their own image (lab): rebuild so a Dockerfile change is applied like any other change.
   if grep -q "^    build:" "$dir/compose.yaml"; then HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" build --quiet; fi
   HOMELAB_HOST=$self docker compose -f "$dir/compose.yaml" up -d --remove-orphans
   if [ "$stack" = monitoring ]; then

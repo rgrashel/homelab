@@ -5,7 +5,7 @@
 # pinned with its checksum kept here. It has no browser panes, dictation or paired web client (those need the desktop app).
 #   Listens on rick-dev's tailnet address only, port 6768 (the docs' example port). Not behind Tailscale Serve: Orca
 #   clients connect to the runtime directly and each pairing is its own revocable token.
-#   Agents it starts run as rick with ~/.local/bin first on PATH (claude, codex, dsh live there).
+#   Agents it starts run as rick with ~/.local/bin first on PATH (claude and codex live there).
 #   Pair a client (prints a secret access link; run it on rick-dev):  orca-ide pair --address 100.74.234.72
 #   Update: change VER and SHA below and apply again; paired clients cannot update this server.
 set -euo pipefail

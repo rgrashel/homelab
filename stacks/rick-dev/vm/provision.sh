@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside rick-dev as root (stack rick-dev's install.sh, every apply): Node.js, AWS CLI and Tailscale. Idempotent.
 set -euo pipefail
-# Node.js 24, the official tarball pinned by version and sha256 (nodejs.org SHASUMS256.txt); same major as dsh's image.
+# Node.js 24, the official tarball pinned by version and sha256 (nodejs.org SHASUMS256.txt).
 NODE=24.22.1; NODE_SHA=6c172a9ab6718f7b801fb5a7bd486af2ee5e32758086a04b84fcce2aa77095e6
 if [ "$(/opt/node/bin/node --version 2>/dev/null)" != "v$NODE" ]; then
   t=$(mktemp -d); curl -fsSL -o "$t/node.tar.xz" "https://nodejs.org/dist/v$NODE/node-v$NODE-linux-x64.tar.xz"

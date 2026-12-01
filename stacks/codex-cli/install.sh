@@ -31,4 +31,11 @@ fi
 [ "$(readlink "$root/current" 2>/dev/null)" = "$rel" ] || { ln -sfn "$rel" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
 mkdir -p "$HOME/.local/bin"
 [ "$(readlink "$bin" 2>/dev/null)" = "$root/current/bin/codex" ] || { rm -f "$bin"; ln -s "$root/current/bin/codex" "$bin"; }
+# rick-dev only: the LiteLLM key for Codex's `litellm` provider (Rick's own ~/.codex/config.toml, [model_providers.litellm],
+# auth = cat ~/.config/litellm/litellm.key). Until 2026-12-01 it lived in dsh's folder (~/.config/dsh-lab): repoint once.
+if [ -f secrets/litellm.key ]; then
+  install -d -m 700 "$HOME/.config/litellm"
+  install -m 600 secrets/litellm.key "$HOME/.config/litellm/litellm.key"
+  if [ -f "$HOME/.codex/config.toml" ]; then sed -i "s|$HOME/.config/dsh-lab/litellm.key|$HOME/.config/litellm/litellm.key|" "$HOME/.codex/config.toml"; fi
+fi
 echo "codex-cli: $("$bin" --version) -> $(readlink -f "$bin")"
