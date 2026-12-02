@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# Runs ON rick-dev as rick (apply.sh): Orca's headless server ("orca-ide serve"), always up, for Orca clients on the tailnet
-# (Rick 2026-12-01: "install orca in serve mode on rick-dev"). Source: stablyai/orca docs/site/content/docs/remote-servers.mdx,
+# Runs ON each host in HOSTS as rick (apply.sh): Orca's headless server ("orca-ide serve"), always up, for Orca clients on the tailnet
+# (Rick 2026-12-01: "install orca in serve mode on rick-dev"; 2026-12-02: also on tasmania, "it deserves that level of promotion").
+#   On tasmania its agents run as rick with the lab's control-node access (sops key, ssh to every host): that is the point.
+# Source: stablyai/orca docs/site/content/docs/remote-servers.mdx,
 # "Install only the server on Linux": the server-only build (orcad + Node + the orca-ide CLI; no GTK/X11, no apt packages),
 # pinned with its checksum kept here. It has no browser panes, dictation or paired web client (those need the desktop app).
-#   Listens on rick-dev's tailnet address only, port 6768 (the docs' example port). Not behind Tailscale Serve: Orca
+#   Listens on the host's tailnet address only, port 6768 (the docs' example port). Not behind Tailscale Serve: Orca
 #   clients connect to the runtime directly and each pairing is its own revocable token.
 #   Agents it starts run as rick with ~/.local/bin first on PATH (claude and codex live there).
-#   Pair a client (prints a secret access link; run it on rick-dev):  orca-ide pair --address 100.74.234.72
+#   Pair a client (prints a secret access link; run it on that host):  orca-ide pair --address <its tailnet IPv4>
 #   Update: change VER and SHA below and apply again; paired clients cannot update this server.
 set -euo pipefail
 VER=1.4.285
 SHA=30dc50246643550d3a9c1790df678f22116a651d341eb75da44569c8e73a8326   # orca-server-linux-x64.tar.gz, release v$VER
-ADDR=100.74.234.72   # rick-dev's tailnet IPv4
+ADDR=$(tailscale ip -4 | head -1)   # this host's tailnet IPv4 (rick-dev 100.74.234.72, tasmania 100.111.97.35)
+[ -n "$ADDR" ] || { echo "orca-server: no tailnet IPv4"; exit 1; }
 PORT=6768
 dir="$HOME/.local/opt/orca-server-$VER"
 if [ ! -x "$dir/bin/orca-ide" ]; then
