@@ -31,11 +31,40 @@ fi
 [ "$(readlink "$root/current" 2>/dev/null)" = "$rel" ] || { ln -sfn "$rel" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
 mkdir -p "$HOME/.local/bin"
 [ "$(readlink "$bin" 2>/dev/null)" = "$root/current/bin/codex" ] || { rm -f "$bin"; ln -s "$root/current/bin/codex" "$bin"; }
-# rick-dev only: the LiteLLM key for Codex's `litellm` provider (Rick's own ~/.codex/config.toml, [model_providers.litellm],
+# rick-dev and tasmania: the LiteLLM key for Codex's `litellm` provider (Rick's own ~/.codex/config.toml, [model_providers.litellm],
 # auth = cat ~/.config/litellm/litellm.key). Until 2026-12-01 it lived in dsh's folder (~/.config/dsh-lab): repoint once.
 if [ -f secrets/litellm.key ]; then
   install -d -m 700 "$HOME/.config/litellm"
   install -m 600 secrets/litellm.key "$HOME/.config/litellm/litellm.key"
   if [ -f "$HOME/.codex/config.toml" ]; then sed -i "s|$HOME/.config/dsh-lab/litellm.key|$HOME/.config/litellm/litellm.key|" "$HOME/.codex/config.toml"; fi
+fi
+# tasmania only (Rick 2026-12-02: "codex installed on tasmania also pointing to DeepSeek v4.1 Flash 1017 by default and with
+# no tooltips"): in ~/.codex/config.toml, which Codex and Orca also write, set only these keys and leave the rest alone:
+# top-level model + model_provider (the LiteLLM pool name; both engines serve DeepSeek-V4.1-Flash-1017), [tui] show_tooltips,
+# and the [model_providers.litellm] block (same as rick-dev's). `codex -m <model>` or a profile still overrides per run.
+if [ "${HOMELAB_HOST:-}" = tasmania ]; then
+  install -d -m 700 "$HOME/.codex"
+  python3 - "$HOME/.codex/config.toml" <<'PY'
+import os, re, sys
+p = sys.argv[1]
+s = open(p).read() if os.path.exists(p) else ""
+m = re.search(r"(?m)^\[", s); top, rest = (s[:m.start()], s[m.start():]) if m else (s, "")
+for k, v in (("model_provider", '"litellm"'), ("model", '"deepseek-v4.1-flash"')):
+    if re.search(rf"(?m)^{k}\s*=", top): top = re.sub(rf"(?m)^{k}\s*=.*$", f"{k} = {v}", top)
+    else: top = f"{k} = {v}\n" + top
+if not top.startswith("# Managed in part"):
+    top = "# Managed in part by homelab stacks/codex-cli: model, model_provider, [tui] show_tooltips, [model_providers.litellm].\n" + top
+if not top.endswith("\n\n") and rest: top = top.rstrip("\n") + "\n\n"
+t = re.search(r"(?ms)^\[tui\][^\n]*\n(.*?)(?=^\[|\Z)", rest)
+if t is None: rest = "[tui]\nshow_tooltips = false\n\n" + rest
+elif re.search(r"(?m)^show_tooltips\s*=", t.group(1)):
+    body = re.sub(r"(?m)^show_tooltips\s*=.*$", "show_tooltips = false", t.group(1)); rest = rest[:t.start(1)] + body + rest[t.end(1):]
+else: rest = rest[:t.start(1)] + "show_tooltips = false\n" + rest[t.start(1):]
+if not re.search(r"(?m)^\[model_providers\.litellm\]", rest):
+    rest = rest.rstrip("\n") + '\n\n[model_providers.litellm]\nname = "LiteLLM (lab)"\nbase_url = "http://100.101.97.33:4000/v1"\nwire_api = "responses"\nauth = { command = "cat", args = ["' + os.path.expanduser("~/.config/litellm/litellm.key") + '"] }\n'
+new = top + rest
+if new != s:
+    tmp = p + ".tmp"; open(tmp, "w").write(new); os.chmod(tmp, 0o600); os.replace(tmp, p); print("codex-cli: config.toml updated")
+PY
 fi
 echo "codex-cli: $("$bin" --version) -> $(readlink -f "$bin")"
