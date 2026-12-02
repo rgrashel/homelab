@@ -13,9 +13,9 @@
 # Bump: set VERSION and SHA256 from `gh api repos/openai/codex/releases/tags/rust-v<ver>` (asset
 # codex-package-x86_64-unknown-linux-musl.tar.gz, field digest), commit, apply.
 set -euo pipefail
-VERSION=0.171.0
+VERSION=0.173.0   # 2026-12-02: Codex had updated itself to 0.173.0; pinned there so an apply does not downgrade it
 TARGET=x86_64-unknown-linux-musl
-SHA256=8391d67757496bfd14893eca6cbf0c96994bf2627566ff1f018f70600c9ef6b3
+SHA256=9ea3669c8878de6578d8ad86653362d9f06b2bc285247a15857a7f845ce13dec
 root="$HOME/.codex/packages/standalone"
 rel="$root/releases/$VERSION-$TARGET"
 bin="$HOME/.local/bin/codex"
@@ -31,6 +31,11 @@ fi
 [ "$(readlink "$root/current" 2>/dev/null)" = "$rel" ] || { ln -sfn "$rel" "$root/current.tmp" && mv -T "$root/current.tmp" "$root/current"; }
 mkdir -p "$HOME/.local/bin"
 [ "$(readlink "$bin" 2>/dev/null)" = "$root/current/bin/codex" ] || { rm -f "$bin"; ln -s "$root/current/bin/codex" "$bin"; }
+# AppArmor: let Codex's bundled bwrap create user namespaces, or its sandbox cannot start on Ubuntu (see apparmor/codex-bwrap).
+prof=/etc/apparmor.d/codex-bwrap
+if ! sudo cmp -s apparmor/codex-bwrap "$prof"; then
+  sudo install -m 644 apparmor/codex-bwrap "$prof" && sudo apparmor_parser -r "$prof" && echo "codex-cli: AppArmor profile codex-bwrap loaded"
+fi
 # rick-dev and tasmania: the LiteLLM key for Codex's `litellm` provider (Rick's own ~/.codex/config.toml, [model_providers.litellm],
 # auth = cat ~/.config/litellm/litellm.key). Until 2026-12-01 it lived in dsh's folder (~/.config/dsh-lab): repoint once.
 if [ -f secrets/litellm.key ]; then

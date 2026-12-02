@@ -1,0 +1,14 @@
+# AppArmor profile for Codex CLI's own sandbox helper (the bwrap bundled in OpenAI's codex package), on every host in HOSTS.
+# Ubuntu blocks unprivileged user namespaces (kernel.apparmor_restrict_unprivileged_userns=1), so Codex's sandbox failed
+# with "bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted" and Codex could run no command on its own.
+# This lets ONLY that binary create them, the same pattern as stacks/antigravity-cli/apparmor/agy and Ubuntu's own profiles
+# for Chrome and VS Code: unconfined otherwise, plus `userns`. The glob covers every pinned release folder.
+# Rick 2026-12-02 (terminal): "Yes, do the apparmor fix." Undo: delete this file and the install step, apply (it unloads).
+abi <abi/5.0>,
+include <tunables/global>
+
+profile codex-bwrap /home/rick/.codex/packages/standalone/releases/*/codex-resources/bwrap flags=(unconfined) {
+  userns,
+  @{exec_path} mr,
+  include if exists <local/codex-bwrap>
+}
