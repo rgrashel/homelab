@@ -72,4 +72,30 @@ if new != s:
     tmp = p + ".tmp"; open(tmp, "w").write(new); os.chmod(tmp, 0o600); os.replace(tmp, p); print("codex-cli: config.toml updated")
 PY
 fi
+# rick-dev and tasmania (Rick 2026-12-02: "Okay, let's do Option 1", "I want tasmania orca to have access too"): web search
+# for Codex, and so for Orca's Codex chats, terminals and bots, goes through the lab SearXNG via LiteLLM's MCP gateway
+# (stacks/litellm mcp_servers.searxng, tool searxng-web_search, this LiteLLM key granted it). The [mcp_servers.searxng]
+# block is rewritten each apply (a key change follows); its tool is pre-approved; Codex's own web search is turned off
+# (top-level web_search = "disabled") so searches go to SearXNG, not OpenAI. Undo: delete this block and those two entries.
+if [ -f "$HOME/.config/litellm/litellm.key" ]; then
+  install -d -m 700 "$HOME/.codex"
+  python3 - "$HOME/.codex/config.toml" "$HOME/.config/litellm/litellm.key" <<'PY'
+import os, re, sys
+p, kf = sys.argv[1], sys.argv[2]
+s = open(p).read() if os.path.exists(p) else ""
+key = open(kf).read().strip()
+m = re.search(r"(?m)^\[", s); top, rest = (s[:m.start()], s[m.start():]) if m else (s, "")
+if re.search(r"(?m)^web_search\s*=", top): top = re.sub(r"(?m)^web_search\s*=.*$", 'web_search = "disabled"', top)
+elif top.strip(): top = top.rstrip("\n") + '\nweb_search = "disabled"\n\n'
+else: top = 'web_search = "disabled"\n\n'
+rest = re.sub(r"(?ms)^\[mcp_servers\.searxng(?:\.[^\]]*)?\][^\n]*\n.*?(?=^\[|\Z)", "", rest)
+rest = rest.rstrip("\n") + ('\n\n[mcp_servers.searxng]\n'
+    '# Managed by homelab stacks/codex-cli: lab web search (SearXNG) through LiteLLM\'s MCP gateway.\n'
+    'url = "https://llm.lab.shirelto.com/searxng/mcp"\n'
+    'http_headers = { "x-litellm-api-key" = "Bearer ' + key + '" }\ndefault_tools_approval_mode = "approve"\n')
+new = top + rest
+if new != s:
+    tmp = p + ".tmp"; open(tmp, "w").write(new); os.chmod(tmp, 0o600); os.replace(tmp, p); print("codex-cli: config.toml searxng MCP set")
+PY
+fi
 echo "codex-cli: $("$bin" --version) -> $(readlink -f "$bin")"
