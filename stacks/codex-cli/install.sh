@@ -77,6 +77,7 @@ fi
 # (stacks/litellm mcp_servers.searxng, tool searxng-web_search, this LiteLLM key granted it). The [mcp_servers.searxng]
 # block is rewritten each apply (a key change follows); its tool is pre-approved; Codex's own web search is turned off
 # (top-level web_search = "disabled") so searches go to SearXNG, not OpenAI. Undo: delete this block and those two entries.
+# The same block also sets the top-level model_context_window (see below).
 if [ -f "$HOME/.config/litellm/litellm.key" ]; then
   install -d -m 700 "$HOME/.codex"
   python3 - "$HOME/.codex/config.toml" "$HOME/.config/litellm/litellm.key" <<'PY'
@@ -88,6 +89,10 @@ m = re.search(r"(?m)^\[", s); top, rest = (s[:m.start()], s[m.start():]) if m el
 if re.search(r"(?m)^web_search\s*=", top): top = re.sub(r"(?m)^web_search\s*=.*$", 'web_search = "disabled"', top)
 elif top.strip(): top = top.rstrip("\n") + '\nweb_search = "disabled"\n\n'
 else: top = 'web_search = "disabled"\n\n'
+# Context window 262,144 tokens for every model (Rick 2026-12-02: "Definitely don't want this. Want it to be 262144", about
+# the ~1M window Codex took from LiteLLM's max_input_tokens). Codex keeps 5% back, so sessions record 249,036.
+if re.search(r"(?m)^model_context_window\s*=", top): top = re.sub(r"(?m)^model_context_window\s*=.*$", "model_context_window = 262144", top)
+else: top = top.rstrip("\n") + "\nmodel_context_window = 262144\n\n"
 rest = re.sub(r"(?ms)^\[mcp_servers\.searxng(?:\.[^\]]*)?\][^\n]*\n.*?(?=^\[|\Z)", "", rest)
 rest = rest.rstrip("\n") + ('\n\n[mcp_servers.searxng]\n'
     '# Managed by homelab stacks/codex-cli: lab web search (SearXNG) through LiteLLM\'s MCP gateway.\n'
