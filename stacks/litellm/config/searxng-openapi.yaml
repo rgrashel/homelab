@@ -1,0 +1,30 @@
+# OpenAPI description of the lab SearXNG search, for LiteLLM's MCP gateway (mcp_servers.searxng in config.yaml): LiteLLM turns
+# it into one MCP tool, web_search. format=json sits in the path because LiteLLM does not send parameter defaults.
+# Rick 2026-12-02 (terminal): "Okay, let's do Option 1" (SearXNG as an MCP tool in the gateway, for Orca's agents).
+openapi: 3.0.3
+info:
+  title: Lab web search (SearXNG)
+  version: "1"
+servers:
+  - url: http://100.117.103.64:8080
+paths:
+  /search?format=json:
+    get:
+      operationId: web_search
+      summary: >-
+        Search the web through the lab's SearXNG (Brave backend). Returns JSON results with url, title and content
+        (a snippet) for each hit. Each call costs money; search once with a good query rather than many times.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The search query. Operators work, for example site:reddit.com.
+          schema: {type: string}
+        - name: time_range
+          in: query
+          description: Optional recency filter, one of day, week, month or year.
+          schema: {type: string}
+        - name: pageno
+          in: query
+          description: Optional results page number, starting at 1.
+          schema: {type: integer}

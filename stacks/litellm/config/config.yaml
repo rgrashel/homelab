@@ -156,6 +156,14 @@ mcp_servers:
     auth_type: bearer_token
     auth_value: os.environ/LEAD_TOOLS_TOKEN
     description: "The loop's lead tools (ground-control #1954)"
+  # Lab web search as an MCP tool, web_search (Rick 2026-12-02 terminal: "Okay, let's do Option 1"), for Orca's agents and
+  # bots on tasmania and rick-dev: Orca Settings -> MCP servers -> custom URL https://llm.lab.shirelto.com/searxng/mcp with
+  # header x-litellm-api-key. LiteLLM builds the tool from searxng-openapi.yaml and calls SearXNG itself (address as in
+  # search_tools above). A key reaches it only when granted (object_permission.mcp_servers). Each search is a paid Brave query.
+  searxng:
+    transport: http
+    spec_path: /app/config/searxng-openapi.yaml
+    description: "Lab web search (SearXNG, Brave backend)"
 
 router_settings:
   # Send each new session (and each request without a session id) to the group's deployment with the fewest requests in
