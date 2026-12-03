@@ -46,7 +46,7 @@ fi
 # tasmania and rick-dev (Rick 2026-12-02: "codex installed on tasmania also pointing to DeepSeek v4.1 Flash 1017 by default and with
 # no tooltips"): in ~/.codex/config.toml, which Codex and Orca also write, set only these keys and leave the rest alone:
 # top-level model + model_provider (the LiteLLM pool name; both engines serve DeepSeek-V4.1-Flash-1017), [tui] show_tooltips,
-# and the [model_providers.litellm] block (same as rick-dev's). `codex -m <model>` or a profile still overrides per run.
+# (the [model_providers.litellm] block is written below, with the key). `codex -m <model>` or a profile still overrides per run.
 # rick-dev too since 2026-12-03 (Rick: rick-dev should default to DeepSeek as well, for Orca's bots and sessions there).
 if [ "${HOMELAB_HOST:-}" = tasmania ] || [ "${HOMELAB_HOST:-}" = rick-dev ]; then
   install -d -m 700 "$HOME/.codex"
@@ -66,8 +66,6 @@ if t is None: rest = "[tui]\nshow_tooltips = false\n\n" + rest
 elif re.search(r"(?m)^show_tooltips\s*=", t.group(1)):
     body = re.sub(r"(?m)^show_tooltips\s*=.*$", "show_tooltips = false", t.group(1)); rest = rest[:t.start(1)] + body + rest[t.end(1):]
 else: rest = rest[:t.start(1)] + "show_tooltips = false\n" + rest[t.start(1):]
-if not re.search(r"(?m)^\[model_providers\.litellm\]", rest):
-    rest = rest.rstrip("\n") + '\n\n[model_providers.litellm]\nname = "LiteLLM (lab)"\nbase_url = "http://100.101.97.33:4000/v1"\nwire_api = "responses"\nauth = { command = "cat", args = ["' + os.path.expanduser("~/.config/litellm/litellm.key") + '"] }\n'
 new = top + rest
 if new != s:
     tmp = p + ".tmp"; open(tmp, "w").write(new); os.chmod(tmp, 0o600); os.replace(tmp, p); print("codex-cli: config.toml updated")
@@ -95,6 +93,16 @@ else: top = 'web_search = "disabled"\n\n'
 if re.search(r"(?m)^model_context_window\s*=", top): top = re.sub(r"(?m)^model_context_window\s*=.*$", "model_context_window = 262144", top)
 else: top = top.rstrip("\n") + "\nmodel_context_window = 262144\n\n"
 rest = re.sub(r"(?ms)^\[mcp_servers\.searxng(?:\.[^\]]*)?\][^\n]*\n.*?(?=^\[|\Z)", "", rest)
+# [model_providers.litellm], rewritten each apply (Rick 2026-12-03: Orca's Codex with GPT 6.2 Sol got LiteLLM 403 once
+# litellm became the default provider). Codex sends its ChatGPT login (requires_openai_auth) and the LiteLLM key in
+# x-litellm-api-key, so one provider serves DeepSeek and the gpt-*/codex-* routes (LiteLLM forwards the ChatGPT login,
+# as ground-control's code reviewer does: decision 1918). Key alias rick-dev allows deepseek-v4.1-flash, gpt-*, codex-*.
+rest = re.sub(r"(?ms)^\[model_providers\.litellm\][^\n]*\n.*?(?=^\[|\Z)", "", rest)
+rest = rest.rstrip("\n") + ('\n\n[model_providers.litellm]\n'
+    '# Managed by homelab stacks/codex-cli.\n'
+    'name = "LiteLLM (lab)"\nbase_url = "http://100.101.97.33:4000/v1"\nwire_api = "responses"\n'
+    'requires_openai_auth = true\nsupports_websockets = false\n'
+    'http_headers = { "x-litellm-api-key" = "Bearer ' + key + '" }\n')
 rest = rest.rstrip("\n") + ('\n\n[mcp_servers.searxng]\n'
     '# Managed by homelab stacks/codex-cli: lab web search (SearXNG) through LiteLLM\'s MCP gateway.\n'
     'url = "https://llm.lab.shirelto.com/searxng/mcp"\n'
