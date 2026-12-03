@@ -43,11 +43,12 @@ if [ -f secrets/litellm.key ]; then
   install -m 600 secrets/litellm.key "$HOME/.config/litellm/litellm.key"
   if [ -f "$HOME/.codex/config.toml" ]; then sed -i "s|$HOME/.config/dsh-lab/litellm.key|$HOME/.config/litellm/litellm.key|" "$HOME/.codex/config.toml"; fi
 fi
-# tasmania only (Rick 2026-12-02: "codex installed on tasmania also pointing to DeepSeek v4.1 Flash 1017 by default and with
+# tasmania and rick-dev (Rick 2026-12-02: "codex installed on tasmania also pointing to DeepSeek v4.1 Flash 1017 by default and with
 # no tooltips"): in ~/.codex/config.toml, which Codex and Orca also write, set only these keys and leave the rest alone:
 # top-level model + model_provider (the LiteLLM pool name; both engines serve DeepSeek-V4.1-Flash-1017), [tui] show_tooltips,
 # and the [model_providers.litellm] block (same as rick-dev's). `codex -m <model>` or a profile still overrides per run.
-if [ "${HOMELAB_HOST:-}" = tasmania ]; then
+# rick-dev too since 2026-12-03 (Rick: rick-dev should default to DeepSeek as well, for Orca's bots and sessions there).
+if [ "${HOMELAB_HOST:-}" = tasmania ] || [ "${HOMELAB_HOST:-}" = rick-dev ]; then
   install -d -m 700 "$HOME/.codex"
   python3 - "$HOME/.codex/config.toml" <<'PY'
 import os, re, sys
