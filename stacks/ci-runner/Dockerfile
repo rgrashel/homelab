@@ -11,6 +11,15 @@ RUN curl -fsSL -o /tmp/runner.tgz https://github.com/actions/runner/releases/dow
 ARG DOCKER_CLI_VERSION=29.9.1
 RUN curl -fsSL https://download.docker.com/linux/static/stable/x86_64/docker-${DOCKER_CLI_VERSION}.tgz \
     | tar -xz -C /usr/local/bin --strip-components=1 docker/docker && docker --version
+# buildx plugin (2026-12-03): Docker 29's `docker build` needs it (BuildKit is the only builder), and shirelto's mysql-warm
+# workflow (#1557) builds an image on the deploy runners; without it the build stops at once ("buildx component is
+# missing"). It builds on the engine's own BuildKit (DOCKER_HOST), no builder container. SHA-256 is the release asset digest.
+ARG BUILDX_VERSION=0.39.1
+ARG BUILDX_SHA256=903090816da68f8bc1a2ff5346dd163a5adacfce4548d003c75df42cd47a9bf4
+RUN set -e; mkdir -p /usr/local/lib/docker/cli-plugins \
+    && curl -fsSL -o /usr/local/lib/docker/cli-plugins/docker-buildx https://github.com/docker/buildx/releases/download/v${BUILDX_VERSION}/buildx-v${BUILDX_VERSION}.linux-amd64 \
+    && echo "${BUILDX_SHA256}  /usr/local/lib/docker/cli-plugins/docker-buildx" | sha256sum -c - \
+    && chmod 755 /usr/local/lib/docker/cli-plugins/docker-buildx && docker buildx version
 # CI tools baked in, so jobs download nothing (2026-11-17, agreed in #leads with shirelto-lead and ground-control-lead;
 # their workflows switch to these and fail at once, naming the tool, when one is missing). Versions are the ones pinned on
 # both repos' main; change one here and in the repo together. SHA-256s checked against each project's own checksum file
