@@ -117,6 +117,15 @@ model_list:
     model_info:
       mode: responses
 
+  # OpenAI's public API with our own API key (Rick 2026-12-03, Slack DM: "all models from OpenAI do not support the same
+  # types of API interfaces. So I would like you to add a LiteLLM endpoint with our API key so we can test it out.").
+  # Ask for openai-api/<model id as OpenAI names it>; LiteLLM serves it on /v1/chat/completions and /v1/responses.
+  # Key: openai_api_key in secrets.sops.yaml (env OPENAI_API_KEY). Billed to that OpenAI account, not a ChatGPT plan.
+  - model_name: "openai-api/*"
+    litellm_params:
+      model: "openai/*"
+      api_key: os.environ/OPENAI_API_KEY
+
 # Web search: POST /v1/search/searxng-search with {"query": ...}. SearXNG on its own tailnet node (searxng); by address
 # because this container has no MagicDNS.
 search_tools:
