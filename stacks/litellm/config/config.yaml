@@ -37,17 +37,35 @@ model_list:
   #     max_input_tokens: 1048576
   #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # australia, direct (2026-11-23, side-by-side test vs greenland): its own name, always australia's 2-card engine.
-  - model_name: deepseek-v4.1-flash-australia
+  # OFF 2026-12-04: australia serves Qwen4-35B-A3B now (entry below); DeepSeek there is stopped (~/llm/ds41-start.sh to bring it back).
+  # - model_name: deepseek-v4.1-flash-australia
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4.1-flash
+  #     api_base: http://100.86.175.2:30000/v1
+  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
+  #     allowed_openai_params: ["reasoning_effort"]
+  #     timeout: 1800
+  #   model_info:
+  #     id: deepseek-australia-direct        # fixed deployment id: Prometheus model_id label
+  #     max_input_tokens: 1048576
+  #     supports_vision: true
+  # australia: Qwen4-35B-A3B, Qwen's original BF16 @849378c (Rick 2026-12-04: BF16 for precision; "Name it fully though because
+  # other Qwen 4s are going to drop"). vLLM image tag qwen4 (pinned by digest in australia ~/llm/qwen4/serve.sh), TP2, MTP 3,
+  # through australia's socket forwarder on :30000. Same engine key as DeepSeek (serve.sh reads ds41.env). Thinking is on by
+  # default (effort high); clients may send reasoning_effort none|low|high|xhigh. Reads images (tested 2026-12-04).
+  - model_name: qwen4-35b-a3b
     litellm_params:
-      model: deepseek/deepseek-v4.1-flash
+      model: openai/qwen4-35b-a3b
       api_base: http://100.86.175.2:30000/v1
       api_key: os.environ/DEEPSEEK_ENGINE_KEY
       allowed_openai_params: ["reasoning_effort"]
       timeout: 1800
     model_info:
-      id: deepseek-australia-direct        # fixed deployment id: Prometheus model_id label
+      id: qwen4-35b-a3b-australia          # fixed deployment id: Prometheus model_id label
       max_input_tokens: 1048576
       supports_vision: true
+      supports_function_calling: true
+      supports_reasoning: true
   # greenland: Qwen3.8 Flash-Next FP8 (vLLM, 2x Max-Q). openai/ passes chat_template_kwargs (the thinking level) unchanged.
   # - model_name: qwen3.8-flash-next
   #   litellm_params:
