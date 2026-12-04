@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case ${HOMELAB_HOST:?} in
   australia) start=/home/rick/llm/ds41-start.sh ;;
-  greenland) start=/home/rick/llm/ds41/ds41-start.sh ;;
+  greenland) start=/home/rick/llm/moet-r21/start.sh ;;   # vLLM ds41-r21 TP4 since 2026-11-21 (the old 2-card EXL3 script kept starting at boot; fixed 2026-12-04)
   *) echo "engine-boot: no engine on $HOMELAB_HOST"; exit 1 ;;
 esac
 [ -x "$start" ] || { echo "engine-boot: $start missing"; exit 1; }
