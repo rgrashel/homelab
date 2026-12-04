@@ -23,17 +23,19 @@ model_list:
   # hosted_vllm/ drops it); reasoning_effort (low|high|max) must be allowed explicitly or deepseek/ drops it.
   # Tested 2026-11-09 with a capture server: both fields arrive unchanged.
   # Back in the pool 2026-11-23 ~14:3xZ (Rick: "bring australia back into the pool") after the side-by-side test.
-  - model_name: deepseek-v4.1-flash
-    litellm_params:
-      model: deepseek/deepseek-v4.1-flash
-      api_base: http://100.86.175.2:30000/v1
-      api_key: os.environ/DEEPSEEK_ENGINE_KEY
-      allowed_openai_params: ["reasoning_effort"]
-      timeout: 1800
-    model_info:
-      id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
-      max_input_tokens: 1048576
-      supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  # australia OUT of the pool 2026-12-04 ~04:4xZ (Rick: "I would like australia taken out of the pool for DeepSeek": greenland's
+  # 4 cards serve several streams at once and one engine keeps the shared-codebase prefix cache warm). Uncomment to put it back.
+  # - model_name: deepseek-v4.1-flash
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4.1-flash
+  #     api_base: http://100.86.175.2:30000/v1
+  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
+  #     allowed_openai_params: ["reasoning_effort"]
+  #     timeout: 1800
+  #   model_info:
+  #     id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
+  #     max_input_tokens: 1048576
+  #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # australia, direct (2026-11-23, side-by-side test vs greenland): its own name, always australia's 2-card engine.
   - model_name: deepseek-v4.1-flash-australia
     litellm_params:
@@ -77,15 +79,16 @@ model_list:
   # 2026-11-26). hosted_vllm/ uses only this key; LiteLLM's /v1/messages adapter turns the call into chat completions
   # (tool calls and thinking blocks come back, prototyped in a throwaway LiteLLM). The pool name deepseek-v4.1-flash
   # can't be used: its deepseek/ provider maps /v1/messages to a path the engines don't serve (404).
-  - model_name: deepseek-v4.1-flash-messages
-    litellm_params:
-      model: hosted_vllm/deepseek-v4.1-flash
-      api_base: http://100.86.175.2:30000/v1
-      api_key: os.environ/DEEPSEEK_ENGINE_KEY
-      timeout: 1800
-    model_info:
-      id: deepseek-australia-messages
-      max_input_tokens: 1048576
+  # australia out of the pool 2026-12-04 (see above); uncomment to put it back.
+  # - model_name: deepseek-v4.1-flash-messages
+  #   litellm_params:
+  #     model: hosted_vllm/deepseek-v4.1-flash
+  #     api_base: http://100.86.175.2:30000/v1
+  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
+  #     timeout: 1800
+  #   model_info:
+  #     id: deepseek-australia-messages
+  #     max_input_tokens: 1048576
   - model_name: deepseek-v4.1-flash-messages
     litellm_params:
       model: hosted_vllm/deepseek-v4.1-flash
