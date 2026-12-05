@@ -28,6 +28,13 @@ reload_config() {
     litellm)
       h=$(find "$dir/config" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
       if [ "$(cat "$dir/.config-applied" 2>/dev/null)" != "$h" ]; then docker compose -f "$dir/compose.yaml" restart litellm; echo "$h" > "$dir/.config-applied"; fi ;;
+    # The apt cache (nginx) reads apt-cache.conf only at start or reload: check and reload it when the file changed.
+    package-proxy)
+      h=$(sha256sum "$dir/config/apt-cache.conf" | cut -c1-16)
+      cmd='docker exec apt-proxy nginx -t -q && docker exec apt-proxy nginx -s reload'
+      if [ "$(cat "$dir/.config-applied" 2>/dev/null)" != "$h" ]; then
+        if [ -n "$1" ]; then $SSH "$1" "$cmd"; else bash -c "$cmd"; fi && echo "$h" > "$dir/.config-applied"
+      fi ;;
   esac
 }
 

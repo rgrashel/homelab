@@ -39,6 +39,10 @@ x-deploy-env: &deploy_env
   DOCKER_HOST: unix:///run/local-docker/docker.sock
   RUNNER_LABELS: deploy
   LOCAL_IMAGE_REGISTRY: 100.86.175.2:5005   # stack local-registry, writable: main's CI pushes, the deploys pull (deploy only since 2026-11-30)
+  # shirelto #1586/#1579 (Rick 2026-12-05): the Debian 13 apt cache, same nginx and form as APT_CACHE_UBUNTU (stack
+  # package-proxy, sources http://$APT_CACHE_DEBIAN/debian and /debian-security). Deploy only: the converter base image
+  # is built on main, on the deploy runners.
+  APT_CACHE_DEBIAN: 100.86.175.2:5011
   # RIE_CACHE (shirelto #1183, 2026-11-26: the deploy fetches https://$RIE_CACHE/aws-lambda-rie/...) now comes from
   # runner_env, since #1483 needs it on ci too.
 services:

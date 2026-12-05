@@ -12,6 +12,7 @@
 #                 pull-through was tried first and fails: ECR sends every layer to a signed CloudFront URL and the
 #                 registry cache answers unauthorized (measured 2026-11-26). Also Pandoc's linux-amd64 archive (#1483).
 #   apt (Ubuntu): http://100.86.175.2:5011/ubuntu and /ubuntu-security   nginx cache, config/apt-cache.conf (#1483, 2026-11-30)
+#   apt (Debian): http://100.86.175.2:5011/debian and /debian-security   the same nginx (#1586, 2026-12-05); apply reloads it
 # The two image caches speak HTTPS with the machine's tailnet certificate (stack tailnet-cert, /etc/homelab/tls), so
 # Jib and Docker use them with no insecure-registry setting (shirelto-lead's zero-public-pulls ask, 2026-11-17). Clients
 # use the name above; it resolves to 100.86.175.2. Runners get both as IMAGE_CACHE_DOCKERHUB / IMAGE_CACHE_MCR.
