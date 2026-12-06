@@ -29,6 +29,11 @@ x-runner: &runner
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
   # other name to the normal resolvers. Only the runner containers use it; nothing else on the tailnet changes.
   dns: ["100.86.175.2"]
+  # Drop a dead TCP connection after about 100 s of unanswered resends instead of the kernel's 15 (about 15 min).
+  # 2026-12-06: PR #1619's test-result upload hung on a connection GitHub never acknowledged; shirelto #1620 gave the
+  # upload steps a 2-minute limit, this is the runner-side second guard. Per container (network namespace), not the host.
+  sysctls:
+    net.ipv4.tcp_retries2: 8
 # Deploy runners (deploy-1 and deploy-2 = services runner5, runner6; label "deploy"; D3 of the 2026-11-19 Codex review, Rick's yes in #leads): only
 # these reach the shared "local" engine (homelab stack local-docker, a ROOTLESS Docker running as user localdeploy,
 # gid 951, never australia's own Docker) and local's state and secrets folder. Runners ci-1..ci-4 (label "ci") run
