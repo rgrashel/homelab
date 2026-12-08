@@ -1,0 +1,15 @@
+[Unit]
+# GPU fan curve (homelab stack gpu-fan); see gpu-fan.py for the curve and why.
+Description=GPU fan curve (homelab gpu-fan)
+After=nvidia-persistenced.service
+Wants=nvidia-persistenced.service
+
+[Service]
+ExecStart=/usr/bin/python3 -u /usr/local/lib/homelab/gpu-fan.py
+# Also after a crash or kill: never leave the fans at a fixed speed with nothing watching the temperature.
+ExecStopPost=/usr/bin/python3 /usr/local/lib/homelab/gpu-fan.py --restore
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
