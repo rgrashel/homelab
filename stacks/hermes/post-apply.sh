@@ -18,4 +18,13 @@ h agent.reasoning_effort max
 # in LiteLLM; Hermes signs with its own LiteLLM key (key "hermes", granted only that MCP server).
 h mcp_servers.github.url http://100.101.97.33:4000/github/mcp
 h mcp_servers.github.headers.x-litellm-api-key '${LITELLM_API_KEY}'
+# Web UI: the gateway's Webapp replaces the deprecated dashboard (v1.0.0; Rick 2026-12-09 "Yes please"). Same port the
+# dashboard had (Caddy: hermes.lab.shirelto.com -> 100.86.198.79:9119), same username/password sign-in. A non-loopback
+# bind turns the sign-in gate on. The gateway reads webapp.* only when it starts, so restart it when they change.
+w0=$(docker exec hermes hermes config get webapp 2>/dev/null || true)
+h webapp.enabled true
+h webapp.host 0.0.0.0
+h webapp.port 9119
+h webapp.public_url https://hermes.lab.shirelto.com
+[ "$w0" = "$(docker exec hermes hermes config get webapp 2>/dev/null || true)" ] || { echo "webapp settings changed: restarting hermes"; docker restart hermes >/dev/null; }
 docker exec hermes hermes config get model.default

@@ -31,12 +31,10 @@ services:
     network_mode: service:tailscale
     depends_on: [tailscale]
     command: ["gateway", "run"]
-    env_file: [secrets/hermes.env]    # LITELLM key + dashboard login (render-secrets.sh)
-    environment:
-      HERMES_DASHBOARD: "1"
-      HERMES_DASHBOARD_HOST: 0.0.0.0
-      HERMES_DASHBOARD_PORT: "9119"
-      HERMES_DASHBOARD_PUBLIC_URL: https://hermes.lab.shirelto.com
+    # LITELLM key + login (render-secrets.sh). The HERMES_DASHBOARD_BASIC_AUTH_* login also gates the gateway's Webapp.
+    env_file: [secrets/hermes.env]
+    # No HERMES_DASHBOARD: the old standalone web dashboard (deprecated in v1.0.0) stays off. The gateway serves the
+    # Webapp on :9119 instead (webapp.* in post-apply.sh; Rick 2026-12-09 "Yes please"); Caddy still proxies to :9119.
     volumes:
       - hermes-data:/opt/data
     mem_limit: 3g
