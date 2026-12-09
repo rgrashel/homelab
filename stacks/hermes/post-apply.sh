@@ -9,6 +9,9 @@ h model.base_url http://100.101.97.33:4000/v1          # LiteLLM's tailnet node 
 h model.api_key '${LITELLM_API_KEY}'                     # expanded by Hermes from secrets/hermes.env
 h model.default deepseek-v4.1-flash
 h model.context_length 262144
+# Thinking level: DeepSeek V4.1 takes only low/high/max. v1.0.0 sends Hermes's default "medium" verbatim, LiteLLM returns
+# 400, and Hermes retries with thinking OFF (seen 2026-12-09 after the upgrade). high = the lab's default elsewhere.
+h agent.reasoning_effort high
 # GitHub (Rick 2026-11-23: "give Hermes access to the ground-control Github app"): LiteLLM's GitHub MCP server, which acts
 # as ground-control-app, READ-ONLY (repos, issues, pull requests, Actions in the shirelto org). The app's private key stays
 # in LiteLLM; Hermes signs with its own LiteLLM key (key "hermes", granted only that MCP server).
