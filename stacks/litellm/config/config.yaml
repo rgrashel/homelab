@@ -116,6 +116,11 @@ model_list:
     model_info:
       id: deepseek-greenland-messages
       max_input_tokens: 1048576
+      # 2026-12-10, Rick's go: the levels the engine accepts. Without this, LiteLLM's /v1/messages adapter does not know
+      # this self-hosted model and steps Claude Code's effort "max" (and "xhigh") down to "high" (measured in a throwaway
+      # LiteLLM of the same image; same fix LiteLLM made for Kimi on Together, BerriAI/litellm#52294). With it, max -> max,
+      # xhigh -> max, high -> high, low -> low.
+      reasoning_effort_levels: ["low", "high", "max"]
 
   # Claude through each user's own Claude subscription (Pro/Max): no API key here. Claude Code keeps its own login and
   # sends its OAuth token; LiteLLM forwards it to Anthropic and adds the OAuth beta header. Clients authenticate to
