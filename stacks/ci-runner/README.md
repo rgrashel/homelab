@@ -3,11 +3,12 @@
 Since 2026-11-10 this lives in the homelab repo and is applied with `./apply.sh ci-runner` (deployed to
 `~/.homelab/stacks/ci-runner` on australia). Run build.sh / register.sh there. The old `~/ci-runner` folder is retired.
 
-Three GitHub Actions runners in containers on australia, `australia`, `australia-2` and `australia-3`, all carrying
-the label `australia`. Each runs one job at a time, so three jobs go side by side instead of queueing. None has
-access to the host's files: only its own five volumes (its identity, its work folder, the Java tool cache, the
-Maven cache, the Terraform provider cache at `/home/runner/.terraform.d/plugin-cache` for shirelto #621). No
-capabilities, 24 processors, 12 GB each.
+Six GitHub Actions runners in containers on australia: ci-1..ci-4 (label `ci`, pull requests and CI) and deploy-1,
+deploy-2 (label `deploy`); compose.yaml has the details. Each runs one job at a time. None has access to the host's
+files except the deploy runners' local-docker and local-state folders: each has its own volumes (identity, work
+folder, Java tool cache, Maven cache, Terraform provider cache, npm/Playwright cache). No capabilities, 24
+processors, 14 GB each, and a 4 GB in-memory folder `/home/runner/mysql-mem` where `ci-mysql-start` keeps the job's
+MySQL data (2026-12-10; in memory the migrations' DDL no longer waits on disk flushes).
 
 - Build the image: `bash build.sh`
 - Register once per runner: `bash register.sh` (the first), `bash register.sh runner2` or `bash register.sh runner3`,

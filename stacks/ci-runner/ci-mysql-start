@@ -1,14 +1,28 @@
 #!/usr/bin/env bash
 # ci-mysql-start: start a throwaway MySQL 8.0.42 server for this job, as the job's own user (no Docker; ruling 0992).
-# A fresh, empty data folder under $RUNNER_TEMP each time (TCP 127.0.0.1:3306 inside this runner's own container, so
+# A fresh, empty data folder each time (in memory, see below) (TCP 127.0.0.1:3306 inside this runner's own container, so
 # runners never share a server). root's password is $MYSQL_ROOT_PASSWORD, or "ci-root" (a throwaway server reachable only
 # inside the job's container). Prints the address and, in a job, writes MYSQL_HOST/MYSQL_PORT/MYSQL_USER/
 # MYSQL_ROOT_PASSWORD/MYSQL_SOCKET to $GITHUB_ENV. The runner kills the server with the job's other leftover processes; ci-mysql-stop stops it
 # earlier. Homelab stack ci-runner, 2026-11-27 (shirelto's database guard suite, shirelto-lead + Rick's OK in #leads).
+# Since 2026-12-10 the data folder is in memory (the runner's tmpfs /home/runner/mysql-mem, compose.yaml): on disk,
+# every DDL statement and commit waited on a flush. The tmpfs outlives jobs, so a folder whose server is gone is removed
+# first; a folder whose server still runs (a second server in the same job) is left alone. Without the tmpfs, as before.
 set -euo pipefail
 port=${MYSQL_PORT:-3306}
 password=${MYSQL_ROOT_PASSWORD:-ci-root}
-base=$(mktemp -d "${RUNNER_TEMP:-/tmp}/mysql.XXXXXX")
+mem=/home/runner/mysql-mem
+if [ -d "$mem" ] && [ -w "$mem" ]; then
+  for old in "$mem"/mysql.*; do
+    [ -d "$old" ] || continue
+    pid=$(cat "$old/mysqld.pid" 2>/dev/null || true)
+    if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then rm -rf "$old"; fi
+  done
+  parent=$mem
+else
+  parent=${RUNNER_TEMP:-/tmp}
+fi
+base=$(mktemp -d "$parent/mysql.XXXXXX")
 export PATH=/opt/mysql/bin:$PATH
 mysqld --no-defaults --initialize-insecure --datadir="$base/data" >"$base/init.log" 2>&1 \
   || { echo "::error title=mysql::initialize failed"; tail -20 "$base/init.log"; exit 1; }
@@ -23,7 +37,7 @@ mysqladmin --no-defaults -uroot --socket="$base/mysql.sock" ping >/dev/null 2>&1
   || { echo "::error title=mysql::not ready after 30 s"; tail -20 "$base/mysqld.log"; exit 1; }
 /usr/local/bin/mysql --no-defaults -uroot --socket="$base/mysql.sock" -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$password'"
 echo "$base" > "${RUNNER_TEMP:-/tmp}/ci-mysql.base"; printf '%s' "$password" > "$base/root-password"
-echo "MySQL $(mysqld --version | grep -o '8\.[0-9.]*') ready at 127.0.0.1:$port (user root), socket $base/mysql.sock"
+echo "MySQL $(mysqld --version | grep -o '8\.[0-9.]*') ready at 127.0.0.1:$port (user root), socket $base/mysql.sock, data $([ "$parent" = "$mem" ] && echo "in memory" || echo "on disk")"
 if [ -n "${GITHUB_ENV:-}" ]; then
   printf 'MYSQL_HOST=127.0.0.1\nMYSQL_PORT=%s\nMYSQL_USER=root\nMYSQL_ROOT_PASSWORD=%s\nMYSQL_SOCKET=%s\n' \
     "$port" "$password" "$base/mysql.sock" >> "$GITHUB_ENV"

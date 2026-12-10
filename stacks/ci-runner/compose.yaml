@@ -25,6 +25,12 @@ x-runner: &runner
     APT_CACHE_UBUNTU: 100.86.175.2:5011
     RIE_CACHE: australia.tail6fa71e.ts.net:5010
   pids_limit: 4096
+  # ci-mysql-start keeps the job's MySQL data here, in memory (2026-12-10, Rick's go; shirelto "Database tests" job).
+  # Measured in a throwaway container from this image on australia: 300 DDL statements 17.2 s on disk, 13.2 s with
+  # flush-log-at-trx-commit=0 + doublewrite off, 0.6 s in memory; server init 5.8 s -> 1.8 s. Pages used count against
+  # mem_limit; 4g is a ceiling, not a reservation. The runner's own files never go here.
+  tmpfs:
+    - /home/runner/mysql-mem:size=4g,uid=1001,gid=1001,mode=0700
   # Name resolution through australia's own resolver (sim-ls-dns, 2026-11-06): it answers *.localhost.localstack.cloud
   # with australia's tailnet address, LocalStack's documented setup for a LocalStack on another host, and forwards every
   # other name to the normal resolvers. Only the runner containers use it; nothing else on the tailnet changes.
