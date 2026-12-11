@@ -3,6 +3,8 @@
 # greenland (Rick 2026-11-21 22:21Z, "change them and leave it there"): the two middle cards, slot 3 (bus 01) and
 # slot 5 (bus C1), at 275 W; the top (F1) and bottom (21) cards stay at the 300 W default. Measured 2026-11-21: at 275 W
 # slot 3 peaks ~1 C lower with ~7-8 % lower clocks under the same load.
+# Rick 2026-12-11 21:48Z ("Let's cap 250W for GPU 0. I want to see if it helps."): slot 3 (bus 01) to 250 W, the
+# card's minimum, as a test: it ran 91-92 C at its 275 W cap in the Inkling benchmark.
 Description=GPU power limits (homelab gpu-power)
 After=nvidia-persistenced.service
 Wants=nvidia-persistenced.service
@@ -10,7 +12,7 @@ Wants=nvidia-persistenced.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/nvidia-smi -i 00000000:01:00.0 -pl 275
+ExecStart=/usr/bin/nvidia-smi -i 00000000:01:00.0 -pl 250
 ExecStart=/usr/bin/nvidia-smi -i 00000000:C1:00.0 -pl 275
 
 [Install]
