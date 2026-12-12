@@ -1,0 +1,22 @@
+07:37:57Z START long prompts
+07:38:20Z long: prompt  192585 tokens    23.38 s     8238 tok/s
+07:38:20Z gpus: 0, 69, 66 %, 269.59 W;1, 58, 40 %, 274.99 W;2, 66, 58 %, 264.99 W;3, 67, 62 %, 269.00 W; cpu: 
+07:39:26Z long: prompt  399660 tokens    65.65 s     6088 tok/s
+07:39:26Z gpus: 0, 80, 100 %, 280.21 W;1, 70, 71 %, 287.67 W;2, 77, 96 %, 274.89 W;3, 76, 99 %, 284.87 W; cpu: 
+07:42:29Z long: prompt  757073 tokens   182.78 s     4142 tok/s
+07:42:29Z gpus: 0, 89, 100 %, 277.35 W;1, 71, 75 %, 292.01 W;2, 79, 100 %, 278.71 W;3, 79, 99 %, 297.88 W; cpu: 
+07:42:29Z START concurrent prefill (16K each)
+07:42:31Z prefill x1: 15862 prompt tokens in 1.43 s = 11091 tok/s aggregate; per request 1.43-1.43 s
+07:42:31Z gpus: 0, 89, 100 %, 276.63 W;1, 69, 76 %, 253.63 W;2, 78, 100 %, 256.95 W;3, 78, 99 %, 262.10 W; cpu: 
+07:42:37Z prefill x4: 64075 prompt tokens in 5.73 s = 11177 tok/s aggregate; per request 4.67-5.73 s
+07:42:37Z gpus: 0, 89, 100 %, 275.05 W;1, 68, 75 %, 269.23 W;2, 78, 100 %, 263.18 W;3, 78, 97 %, 266.17 W; cpu: 
+07:42:49Z prefill x8: 128404 prompt tokens in 11.47 s = 11196 tok/s aggregate; per request 8.99-11.46 s
+07:42:49Z gpus: 0, 88, 100 %, 274.95 W;1, 68, 70 %, 269.52 W;2, 78, 100 %, 262.30 W;3, 77, 97 %, 266.27 W; cpu: 
+07:42:49Z START concurrent decode (512 out each)
+07:42:51Z decode x1: 512 output tokens in 2.39 s = 215 tok/s aggregate, 215 per request
+07:42:51Z gpus: 0, 88, 100 %, 274.99 W;1, 67, 70 %, 268.30 W;2, 78, 98 %, 272.23 W;3, 77, 96 %, 268.11 W; cpu: 
+07:42:57Z decode x4: 2048 output tokens in 5.52 s = 371 tok/s aggregate, 93 per request
+07:42:57Z gpus: 0, 88, 100 %, 274.95 W;1, 68, 69 %, 292.81 W;2, 77, 98 %, 274.67 W;3, 77, 96 %, 293.64 W; cpu: 
+07:43:05Z decode x8: 4096 output tokens in 8.00 s = 512 tok/s aggregate, 64 per request
+07:43:05Z gpus: 0, 88, 100 %, 274.98 W;1, 68, 71 %, 293.82 W;2, 77, 100 %, 273.57 W;3, 77, 100 %, 298.25 W; cpu: 
+07:43:05Z DONE

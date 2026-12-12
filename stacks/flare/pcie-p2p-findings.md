@@ -149,3 +149,24 @@ Measuring step by step (ACS first, then the rest) shows what each change is wort
   Flare for a single host. The two e2e answers were correct; no wider quality check was run.
 - **Not persistent:** the serve script is started by hand (`TAG=...-rsp2 CORE_ENTRY=gb202-tp4-202612120731
   ./inkling2-small-serve.sh --bypass-performance-check`); engine-boot does not start it.
+
+### 8.1 Long prompts and concurrent requests on core 0731 (07:37–07:43Z, Rick's yes)
+
+Script `evidence-20261212/long_conc.py`, log `flare-rsp2-long-conc-0738.{log,dmon.txt}`. Core limits: max context
+1,048,576 tokens, concurrency 8, KV 2,179,072 tokens. All **measured**:
+
+| One prompt | Time | Prefill |
+|---|---|---|
+| 192,585 tokens | 23.4 s | 8,238 tok/s |
+| 399,660 | 65.7 s | 6,088 |
+| 757,073 | 182.8 s | 4,142 |
+
+| Parallel requests | 16K prompts, aggregate prefill | 512 output tokens each, aggregate / per request (whole request time) |
+|---|---|---|
+| 1 | 11,091 tok/s | 215 / 215 tok/s |
+| 4 | 11,177 | 371 / 93 |
+| 8 | 11,196 | 512 / 64 |
+
+- Prefill throughput is flat across concurrency (~11.2K tok/s shared); it falls with prompt length (inferred: attention
+  over the longer context).
+- GPU 0 (slot 3) at 88–89 °C, fan 100 % through the long prompts; others 67–79 °C; 253–298 W.
