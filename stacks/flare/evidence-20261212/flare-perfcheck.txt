@@ -1,0 +1,9 @@
+Error: PCIe TP>1 performance checks failed (7 issues):
+  - NVIDIA EnablePCIERelaxedOrderingMode: EnablePCIERelaxedOrderingMode is 0; expected 1
+  - NVIDIA EnableResizableBar: EnableResizableBar is 0; expected 1
+  - RegistryDwords ForceP2P: ForceP2P is unset in RegistryDwords; expected 0x11
+  - RegistryDwords RMForceP2PType: RMForceP2PType is unset in RegistryDwords; expected 1
+  - RegistryDwords RMPcieP2PType: RMPcieP2PType is unset in RegistryDwords; expected 1 or 2
+  - RegistryDwords GrdmaPciTopoCheckOverride: GrdmaPciTopoCheckOverride is unset in RegistryDwords; expected 1
+  - IOMMU mode: IOMMU is translating DMA (0000:01:00.0=DMA-FQ, 0000:21:00.0=DMA-FQ, 0000:c1:00.0=DMA-FQ, 0000:f1:00.0=DMA-FQ); expected pt (identity) or off
+Run `flare doctor` for details and remediation, or pass `--bypass-performance-check` to override.

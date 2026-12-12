@@ -1,0 +1,60 @@
+# greenland: slow Flare prompt processing and the PCIe peer-to-peer settings (2026-12-12)
+
+Labels: **measured** (by us, raw log in `evidence-20261212/`), **source** (quoted from the document linked),
+**inferred** (our reasoning from the two), **unknown**. All times UTC.
+
+## 1. What we measured
+
+| What | Result | Evidence |
+|---|---|---|
+| Inkling 2 Small on Flare, TP4, started with `--bypass-performance-check` (06:02Z) | serves; coding answer correct, tool call round trip correct, decode 138–152 tok/s | session log 06:03–06:08Z |
+| Prompt processing, one request at a time, 437 → 16,289 tokens (06:09–06:11Z) | 137–192 tok/s at every size, so time grows linearly with length | `flare-prefill-sweep-0609.log` |
+| GPUs during that sweep (116 one-second samples per GPU) | SM busy 100%, power 91–99 W of 300 W, memory activity 1% | `flare-prefill-sweep-0609.dmon.txt` |
+| Same 4 cards, DeepSeek V4.1 Flash on vLLM-Moet r39 | ~17,000 tok/s prompt processing | earlier engine runs (memory: greenland server) |
+| `nvidia-smi topo -p2p r` | OK for every GPU pair | 06:0xZ, terminal |
+| greenland kernel | `iommu: Default domain type: Translated` (dmesg), no `iommu=` on `/proc/cmdline`, no vfio module, no VM devices | 06:1xZ, terminal |
+| `flare doctor --gpus 0,1,2,3` | 8 FAIL: 2 NVIDIA driver options, 4 driver RegistryDwords, IOMMU translating (DMA-FQ) on all 4 GPUs, ACS P2P redirection on the 4 root ports 00:01.1, 20:01.1, c0:01.1, f0:01.1 | `flare-doctor-0613.txt` |
+
+## 2. What the sources say
+
+1. **Flare's TP collectives are GPU spin-loops over PCIe peer writes.** "The b12x PCIe spin-barriers issue
+   system-scope stores to peer signal slots, loads from local slots, and local-memory atomics" —
+   hyperflare-inference `docs/same-process-tp.md` lines 18–20 at commit 1204b6d (the commit in our image).
+2. **Flare requires these host settings for PCIe TP > 1** and aborts without them unless bypassed — `docs/cli-design.md`
+   lines 463–467 (`flare run`) and 492–499 (`flare doctor`: driver params, IOMMU `off` or `identity`, ACS disabled on
+   the bridges between the GPUs), same commit. The doctor's remediation text is in `flare-doctor-0613.txt`.
+3. **NVIDIA: translated IOMMU is unsupported for PCIe P2P on bare-metal Linux.** CUDA Programming Guide §3.4.2.5:
+   "On Linux specifically, CUDA and the display driver do not support IOMMU-enabled bare-metal PCIe peer-to-peer memory
+   transfer ... The IOMMU must be disabled when running Linux on a bare metal system to prevent silent device memory
+   corruption." https://docs.nvidia.com/cuda/cuda-programming-guide/03-advanced/multi-gpu-systems.html#host-iommu-hardware-pci-access-control-services-and-vms
+4. **NVIDIA: ACS redirection costs P2P performance.** Same section: ACS "redirects all PCI point-to-point traffic through
+   the CPU root complex, which can cause significant performance loss". NCCL troubleshooting adds "or even a hang", and
+   for translated IOMMU: "avoid translated IOMMU mode for GPU PCIe P2P. Disable IOMMU translation for the GPU path."
+   https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting/gpu_troubleshooting.html
+5. **The IOMMU mode can change per group at run time, without a reboot**, but only while no driver is bound to any device
+   in the group (kernel ABI doc, since v5.11): `/sys/kernel/iommu_groups/<grp>/type` accepts `identity`.
+   https://github.com/torvalds/linux/blob/master/Documentation/ABI/testing/sysfs-kernel-iommu_groups
+   Each GPU's group on greenland holds only the GPU and its own audio function (measured).
+
+## 3. What we infer, and what is unknown
+
+- **Inferred:** the slow prompts come from Flare's peer spin-barriers waiting on peer writes that ACS sends through the
+  CPU root complex and the IOMMU translates. Fits: 100% SM busy at a third of power with ~1% memory activity (spinning,
+  not computing), and DeepSeek's vLLM path is not built on these spin-barriers.
+- **Unknown:** how much each setting contributes, and whether fixing them reaches the recipe's qualified speed (Flare's
+  docs give no prompt-processing number for Inkling 2 Small on 4x RTX PRO 6000). Also unknown why the cost is flat per
+  token rather than per chunk.
+- **Inferred risk, not only speed:** per source 3, the DeepSeek engine has also been running P2P in an NVIDIA-unsupported
+  configuration (translated IOMMU). No corruption has been observed; none was looked for.
+- **Trade-off (source 5 and 4):** identity IOMMU and ACS off remove DMA isolation between devices. greenland runs no VMs
+  and no device passthrough (measured), which is the case NVIDIA's guidance is written for.
+
+## 4. Ways to apply (none done yet)
+
+| Change | Takes effect | Survives reboot | Disruption |
+|---|---|---|---|
+| ACS off on the 4 root ports (`setpci ... ECAP_ACS+0x6.w=0000`) | at once | no (needs a boot-time unit or `pci=disable_acs_redir=`) | stop Flare first |
+| IOMMU identity for the 4 GPU groups (sysfs, source 5) | at once | no (needs `iommu=pt` on the kernel line) | GPU and audio drivers unbound: NVIDIA driver unloaded, desktop session stopped |
+| NVIDIA driver options (`/etc/modprobe.d`, text in the doctor report) | next driver load | yes | NVIDIA driver reload, same as above |
+
+Measuring step by step (ACS first, then the rest) shows what each change is worth before anything is made permanent.

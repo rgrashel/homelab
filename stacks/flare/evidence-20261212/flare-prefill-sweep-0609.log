@@ -1,0 +1,5 @@
+06:09:03Z prompt    437 tokens     2.57 s       170 tok/s  cached 12
+06:09:18Z prompt   2063 tokens    15.09 s       137 tok/s  cached 12
+06:09:40Z prompt   4140 tokens    21.53 s       192 tok/s  cached 12
+06:10:23Z prompt   8056 tokens    43.05 s       187 tok/s  cached 12
+06:11:48Z prompt  16289 tokens    85.06 s       191 tok/s  cached 12

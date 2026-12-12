@@ -1,0 +1,84 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.2.1
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+╭─ Flare doctor · Host preflight ──────────────────────────────────────────────╮
+│   platform                  linux                                            │
+│   interconnect              PCIe                                             │
+│   gpus                      4 selected                                       │
+│   pcie bridges              4 on P2P paths                                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Selected GPUs ──────────────────────────────────────────────────────────────╮
+│   GPU  PCI Bus ID    Model                                                   │
+│   0    0000:01:00.0  NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition │
+│   1    0000:21:00.0  NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition │
+│   2    0000:c1:00.0  NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition │
+│   3    0000:f1:00.0  NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Preflight checks ───────────────────────────────────────────────────────────╮
+│   Status  Check                             Detail                           │
+│   FAIL    NVIDIA                            EnablePCIERelaxedOrderingMode is │
+│           EnablePCIERelaxedOrderingMode     0; expected 1                    │
+│   FAIL    NVIDIA EnableResizableBar         EnableResizableBar is 0;         │
+│                                             expected 1                       │
+│   FAIL    RegistryDwords ForceP2P           ForceP2P is unset in             │
+│                                             RegistryDwords; expected 0x11    │
+│   FAIL    RegistryDwords RMForceP2PType     RMForceP2PType is unset in       │
+│                                             RegistryDwords; expected 1       │
+│   FAIL    RegistryDwords RMPcieP2PType      RMPcieP2PType is unset in        │
+│                                             RegistryDwords; expected 1 or 2  │
+│   FAIL    RegistryDwords                    GrdmaPciTopoCheckOverride is     │
+│           GrdmaPciTopoCheckOverride         unset in RegistryDwords;         │
+│                                             expected 1                       │
+│   FAIL    IOMMU mode                        IOMMU is translating DMA         │
+│                                             (0000:01:00.0=DMA-FQ,            │
+│                                             0000:21:00.0=DMA-FQ,             │
+│                                             0000:c1:00.0=DMA-FQ,             │
+│                                             0000:f1:00.0=DMA-FQ); expected   │
+│                                             pt (identity) or off             │
+│   FAIL    PCIe ACS                          ACS P2P redirection enabled on   │
+│                                             0000:00:01.1 (ACSCtl=0x001d:     │
+│                                             SrcValid+ ReqRedir+ CmpltRedir+  │
+│                                             UpstreamFwd+), 0000:20:01.1      │
+│                                             (ACSCtl=0x001d: SrcValid+        │
+│                                             ReqRedir+ CmpltRedir+            │
+│                                             UpstreamFwd+), 0000:c0:01.1      │
+│                                             (ACSCtl=0x001d: SrcValid+        │
+│                                             ReqRedir+ CmpltRedir+            │
+│                                             UpstreamFwd+), 0000:f0:01.1      │
+│                                             (ACSCtl=0x001d: SrcValid+        │
+│                                             ReqRedir+ CmpltRedir+            │
+│                                             UpstreamFwd+)                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Remediation ────────────────────────────────────────────────────────────────╮
+│   Configure /etc/modprobe.d/nvidia.conf with: options nvidia                 │
+│   NVreg_EnablePCIERelaxedOrderingMode=1 NVreg_EnableResizableBar=1           │
+│   NVreg_RegistryDwords="ForceP2P=0x11;RMForceP2PType=1;RMPcieP2PType=2;Grdma │
+│   PciTopoCheckOverride=1" and reload the driver or reboot.                   │
+│   Set iommu=pt (or iommu=off / amd_iommu=off / intel_iommu=off) on the       │
+│   kernel command line and reboot.                                            │
+│   Disable ACS in BIOS/firmware, add pci=disable_acs_redir=... to the kernel  │
+│   command line, or run as root: setpci -s 0000:00:01.1 ECAP_ACS+0x6.w=0000;  │
+│   setpci -s 0000:20:01.1 ECAP_ACS+0x6.w=0000; setpci -s 0000:c0:01.1         │
+│   ECAP_ACS+0x6.w=0000; setpci -s 0000:f0:01.1 ECAP_ACS+0x6.w=0000            │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Summary ────────────────────────────────────────────────────────────────────╮
+│   result                    8 failed                                         │
+│   status                    FAIL                                             │
+╰──────────────────────────────────────────────────────────────────────────────╯
+
