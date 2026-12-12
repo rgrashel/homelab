@@ -98,3 +98,26 @@ Measuring step by step (ACS first, then the rest) shows what each change is wort
 - **Not persistent:** the IOMMU type returns to translated (DMA-FQ) at the next boot; the driver options stay. Keeping
   passthrough across boots needs `iommu=pt` on the kernel command line (Flare doctor remediation text; kernel-parameters.txt).
 - **Unknown:** whether turning ACS off (boot-time only, section 5) would add anything on top.
+
+## 7. Why prompt processing stops at ~5,000 tok/s (06:37–06:45Z)
+
+- **Measured** (`flare-prefill-100k-0637.{log,dmon.txt}`): one 97,786-token prompt took 20.45 s = 4,781 tok/s. Over its
+  17–18 one-second samples per GPU: power 175–182 W (cap 275/300 W), SM busy 94–100%, memory activity 16–18%,
+  SM clock ~2,170 MHz, **PCIe receive 27–37 GB/s and send 28–37 GB/s per GPU on average, peaks 44 GB/s**.
+- **Source (recipe code, hyperflare-recipes d14ddc9 in our image):**
+  - `recipes/inkling2/decoder.py` lines 5–7: "Ranks on one host reduce FP32 partial sums" (BF16 only across RoCE hosts).
+  - Same file lines 160 and 217: two full-row reductions per layer (attention and MLP); `config.json`: 48 layers,
+    hidden 4,608.
+  - `components/collectives.py` `PreparedChunkedAllReduce` (line 1732): prefill rows are reduced in chunks through the
+    b12x PCIe all-reduce (one-shot or DMA).
+  - `recipes/inkling2/bootstrap.py` line 210ff: `--row-shard-prefill` (reduce-scatter to row shards instead of full-row
+    all-reduce) "requires multi-host RoCE tensor parallelism"; refused on a single host. Flare's DeepSeek V4.1 recipe has a
+    row-sharded **PCIe** DMA prefill for TP4 SM120 (`docs/TODO.txt` line 217), Inkling 2 does not.
+- **Inferred:** 48 × 2 × 4,608 × 4 bytes = 1.77 MB of FP32 partial sums per token per GPU. In a one-shot all-reduce each GPU
+  reads the other three: ~5.3 MB per token, so 4,781 tok/s ≈ 25 GB/s each way, which matches the measured 27–37 GB/s
+  (the rest: other collectives). PCIe Gen5 x16 tops out near 64 GB/s per direction in theory (less in practice, and
+  ACS still routes peer traffic through the CPU root complex). GPUs at ~60% of their power cap = waiting, not computing.
+  So prompt processing here is limited by PCIe traffic from FP32 full-row reductions, not by GPU compute.
+- **Levers, none tried:** (a) ACS off at boot: may raise the PCIe ceiling, gain unknown. (b) BF16 reductions on one host:
+  halves the traffic, needs a recipe change (numerics differ from what was qualified). (c) a single-host row-sharded
+  prefill like DeepSeek's: a code change upstream. Chunk size does not change bytes per token.
