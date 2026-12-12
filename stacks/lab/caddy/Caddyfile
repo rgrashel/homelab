@@ -35,6 +35,10 @@
 	handle @hermes {
 		reverse_proxy 100.86.198.79:9119   # hermes node: Hermes Agent dashboard and chat (its own username/password login)
 	}
+	@unsloth host unsloth.lab.shirelto.com
+	handle @unsloth {
+		reverse_proxy 100.105.211.44:8000   # greenland node: Unsloth Studio (stacks/unsloth-studio; its own login, user unsloth)
+	}
 	# ui-design-lead's mockups (Rick 2026-11-25): its folder ~/ui-design/mockups, served by tailscale serve on australia-dev
 	# (stacks/lead-channel, MOCKUPS_HTTP). That server answers only for its own name, so the Host header is set to it.
 	@mockups host mockups.lab.shirelto.com
