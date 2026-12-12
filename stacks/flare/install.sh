@@ -3,7 +3,7 @@
 # Skips the build when the tag exists, so a re-apply does nothing. Build log: ~/flare-build.log.
 set -euo pipefail
 cd "$(dirname "$0")"
-TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9
+TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd
 if docker image inspect "$TAG" >/dev/null 2>&1; then echo "$TAG present"; exit 0; fi
 echo "building $TAG ($(date -u +%FT%TZ))"
 DOCKER_BUILDKIT=1 docker build --progress=plain -t "$TAG" . 2>&1 | tee ~/flare-build.log | grep -E "^#[0-9]+ (DONE|ERROR)|error" || true

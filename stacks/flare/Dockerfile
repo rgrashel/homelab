@@ -29,4 +29,13 @@ RUN git clone https://github.com/local-inference-lab/hyperflare-recipes.git hfr 
 RUN cd hfr && uv sync --extra test && python3 scripts/dev_env.py link --flare /opt/hfi --no-sync \
     && python3 scripts/dev_env.py status && rm -rf /tmp/uv-cache
 ENV PATH=/opt/hfr/.venv/bin:$PATH
+# flashinfer pinned past local-inference-lab/flashinfer#374 (123e5bd, merged 2026-12-12 03:40Z). hfr f682ea6 (#317, in HFR_REV)
+# made the inkling2 kernel-tuning scope strict and depends on #374; uv sync above took main = 068de258 (one commit earlier),
+# so the export failed at the end of "Prepare and tune kernels" with "CoreStorage.transient() exited with 7392 pinned
+# allocation(s)" (2026-12-12 04:28Z). ARG declared here, not at the top, so the layers above stay cached.
+ARG FLASHINFER_REV=123e5bd3a79007d4718b2c6fa727197111ca9912
+RUN uv pip install --python /opt/hfr/.venv/bin/python --no-deps --reinstall-package flashinfer-python \
+      "flashinfer-python @ git+https://github.com/local-inference-lab/flashinfer.git@$FLASHINFER_REV" \
+    && rm -rf /tmp/uv-cache \
+    && python3 -c "import importlib.metadata as m, json; c=json.loads(m.distribution('flashinfer-python').read_text('direct_url.json'))['vcs_info']['commit_id']; assert c=='$FLASHINFER_REV', c; print('flashinfer', c)"
 WORKDIR /opt/hfr

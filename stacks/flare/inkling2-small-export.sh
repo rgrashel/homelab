@@ -10,7 +10,7 @@
 # seccomp=unconfined: Docker's default profile blocks io_uring, which the b12x checkpoint loader needs ("io_uring bounce
 # initialization failed: Operation not permitted", 2026-12-12 03:50Z).
 set -euo pipefail
-TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9
+TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd
 CKPT=/data/models/Inkling-2-Small-NVFP4-614db89-expanded
 [ -f "$CKPT/model.safetensors.index.json" ] || { echo "missing $CKPT"; exit 1; }
 busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1>2000' | wc -l)
