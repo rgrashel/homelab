@@ -8,7 +8,7 @@ case ${HOMELAB_HOST:?} in
     # To bring DeepSeek back at boot: restore "start=/home/rick/llm/ds41-start.sh" here and stop inkling-mini.
     systemctl --user disable dsv41-boot.service 2>/dev/null || true
     echo "engine-boot: australia runs inkling-mini; dsv41-boot disabled ($(systemctl --user is-enabled dsv41-boot.service 2>&1))"; exit 0 ;;
-  greenland) start=/home/rick/llm/moet-r21/start.sh ;;   # vLLM ds41-r21 TP4 since 2026-11-21 (the old 2-card EXL3 script kept starting at boot; fixed 2026-12-04)
+  greenland) start=/home/rick/llm/moet-r39/start.sh ;;   # vLLM-Moet ds41-r39 TP4 (abliterated) since 2026-12-08; was moet-r21 until 2026-12-12 (r21 = old engine, rollback only)
   *) echo "engine-boot: no engine on $HOMELAB_HOST"; exit 1 ;;
 esac
 [ -x "$start" ] || { echo "engine-boot: $start missing"; exit 1; }
