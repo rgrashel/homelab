@@ -6,7 +6,9 @@
 # Not restarted on boot: this is a test; engine-boot still owns what greenland starts. No --rm, so a crash keeps its log:
 # docker logs flare-inkling2, then docker rm flare-inkling2 before starting again.
 set -euo pipefail
-TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd
+# TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd-rsp1 selects the image with the row-shard prefill patch (install.sh);
+# a core must be served by the image that exported it.
+TAG=${TAG:-flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd}
 # CORE is the newest export (ls /data/flare/cores/models/Inkling-2-Small-NVFP4); it must be signed by the development key in
 # /data/flare/config (mounted below, writable: first use records trust.toml there), so exports made before that mount
 # existed cannot be served.

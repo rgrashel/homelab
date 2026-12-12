@@ -38,4 +38,9 @@ RUN uv pip install --python /opt/hfr/.venv/bin/python --no-deps --reinstall-pack
       "flashinfer-python @ git+https://github.com/local-inference-lab/flashinfer.git@$FLASHINFER_REV" \
     && rm -rf /tmp/uv-cache \
     && python3 -c "import importlib.metadata as m, json; c=json.loads(m.distribution('flashinfer-python').read_text('direct_url.json'))['vcs_info']['commit_id']; assert c=='$FLASHINFER_REV', c; print('flashinfer', c)"
+# Homelab patch: single-host row-sharded BF16 prefill for Inkling 2 (patches/inkling2-row-shard-pcie.patch, header explains).
+# Last layer, so everything above stays cached.
+COPY patches/inkling2-row-shard-pcie.patch /opt/patches/
+RUN git -C /opt/hfr apply -p1 --directory=hyperflare_recipes /opt/patches/inkling2-row-shard-pcie.patch \
+    && git -C /opt/hfr diff --stat
 WORKDIR /opt/hfr
