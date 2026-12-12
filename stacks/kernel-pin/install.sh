@@ -25,4 +25,4 @@ rm -f "$t"
 sudo update-grub 2>&1 | tail -1
 pk=$(dpkg-query -W -f '${Package}\n' "linux-image-$K" "linux-modules-$K" "linux-modules-nvidia-*-$K" 2>/dev/null)
 sudo apt-mark manual $pk >/dev/null
-echo "kernel-pin: $(sudo grep -m1 -E '^ *set default=' /boot/grub/grub.cfg | sed 's/^ *//'); manual: $(echo $pk)"
+echo "kernel-pin: $(sudo grep -m1 -E '^ *set default="gnulinux' /boot/grub/grub.cfg | sed 's/^ *//'); manual: $(echo $pk)"
