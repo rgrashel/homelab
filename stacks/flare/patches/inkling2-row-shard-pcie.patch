@@ -7,10 +7,12 @@
 #    prefill decoders only, close it with the others.
 #  - decoder: row sharding uses that runtime; the sharded layers reduce in BF16 (FP32 elsewhere, as before).
 #  - row_shards.row_sharding_fits: accept the DMA runtime; its gather limit is one rank's shard slot.
+#  - row_shards.RowShardCollectives: the DMA all-gather returns [world, edges, columns]; transpose it to the
+#    [edges, world * columns] layout the edge placement reads (first export, 07:02Z, failed without this).
 # Numerics: BF16 partial sums in prefill layers >= 2048 tokens, as upstream already does across RoCE hosts.
-diff -ru a/components/row_shards.py b/components/row_shards.py
+diff -ru -x __pycache__ a/components/row_shards.py b/components/row_shards.py
 --- a/components/row_shards.py	2026-12-12 06:57:09.967596583 +0000
-+++ b/components/row_shards.py	2026-12-12 06:57:29.594195107 +0000
++++ b/components/row_shards.py	2026-12-12 07:03:16.985223765 +0000
 @@ -25,6 +25,7 @@
      PreparedAllGather,
      PreparedGatherShards,
@@ -39,7 +41,34 @@ diff -ru a/components/row_shards.py b/components/row_shards.py
              return False
      if top_k is not None:
          if type(top_k) is not int or top_k < 1 or top_k % 2:
-diff -ru a/recipes/inkling2/bootstrap.py b/recipes/inkling2/bootstrap.py
+@@ -177,7 +180,13 @@
+         self.shard_gather = PreparedGatherShards(example("shard", shards.rows), example("gathered", shards.tokens),
+             name=name + ".shard_gather", **collectives).functional(session=session)
+         edges = (1 + requests) * shards.halo
+-        self.exchange = PreparedAllGather(example("edges", edges), example("exchanged", edges, shards.world * columns),
++        # The PCIe DMA all-gather stacks rank blocks ([world, edges, columns]); RoCEnante concatenates columns
++        # ([edges, world * columns]). Traced forwards read this flag, never the runtime.
++        self.dma = _dma(runtime)
++        exchanged = (declaration_tensor(examples, "row_shards.exchanged_ranks", (shards.world, edges, columns),
++                                        torch.bfloat16, device)
++                     if self.dma else example("exchanged", edges, shards.world * columns))
++        self.exchange = PreparedAllGather(example("edges", edges), exchanged,
+             name=name + ".edge_exchange", **collectives).functional(session=session)
+ 
+     def reduce(self, partial, shard):
+@@ -185,7 +194,10 @@
+         shards = self.shards
+         extended = torch.empty((shards.halo + shards.rows, self.columns), dtype=partial.dtype, device=partial.device)
+         self.reduce_scatter(partial, extended[shards.halo:])
+-        return extended, shards.place_edges(extended, self.exchange(shards.edges(extended, shard)), shard)
++        exchanged = self.exchange(shards.edges(extended, shard))
++        if self.dma:  # [world, edges, columns] -> [edges, world * columns], a few rows per request
++            exchanged = exchanged.transpose(0, 1).contiguous().view(exchanged.shape[1], -1)
++        return extended, shards.place_edges(extended, exchanged, shard)
+ 
+     def gather(self, rows):
+         """Every rank's `rows` in rank order."""
+diff -ru -x __pycache__ a/recipes/inkling2/bootstrap.py b/recipes/inkling2/bootstrap.py
 --- a/recipes/inkling2/bootstrap.py	2026-12-12 06:57:09.512588342 +0000
 +++ b/recipes/inkling2/bootstrap.py	2026-12-12 06:57:29.594753825 +0000
 @@ -32,7 +32,8 @@
@@ -95,7 +124,7 @@ diff -ru a/recipes/inkling2/bootstrap.py b/recipes/inkling2/bootstrap.py
          close_resources=tuple(dict.fromkeys(
 -            r for r in (runtime, vocabulary_runtime, sampling_runtime, logprob_runtime) if r is not None)))
 +            r for r in (runtime, vocabulary_runtime, sampling_runtime, logprob_runtime, prefill_runtime) if r is not None)))
-diff -ru a/recipes/inkling2/decoder.py b/recipes/inkling2/decoder.py
+diff -ru -x __pycache__ a/recipes/inkling2/decoder.py b/recipes/inkling2/decoder.py
 --- a/recipes/inkling2/decoder.py	2026-12-12 06:57:09.737592417 +0000
 +++ b/recipes/inkling2/decoder.py	2026-12-12 06:57:29.594330067 +0000
 @@ -241,7 +241,8 @@

@@ -15,7 +15,7 @@
 # development-publisher.json there on first export and flare run must find the same profile, so it has to outlive the
 # container (try 7's core, 05:31Z, could not be served: "core signer is not a configured publisher").
 set -euo pipefail
-# TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd-rsp1 selects the image with the row-shard prefill patch (install.sh);
+# TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd-rsp2 selects the image with the row-shard prefill patch (install.sh);
 # a core must be served by the image that exported it.
 TAG=${TAG:-flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd}
 CKPT=/data/models/Inkling-2-Small-NVFP4-614db89-expanded
