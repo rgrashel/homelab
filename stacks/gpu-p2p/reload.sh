@@ -62,6 +62,16 @@ for g in "${GPUS[@]}"; do
     echo "$a" | sudo tee /sys/bus/pci/drivers/snd_hda_intel/unbind >/dev/null; unbound_audio+=("$a")
   fi
   grp=$(basename "$(readlink /sys/bus/pci/devices/$g/iommu_group)")
-  echo "$MODE" | sudo tee /sys/kernel/iommu_groups/$grp/type >/dev/null
+  # EPERM from the kernel = a device in the group still has a driver (iommu.c iommu_group_store_type, owner_cnt):
+  # show who, and give an asynchronous release a few seconds. 06:22Z the first try was refused this way.
+  for m in /sys/kernel/iommu_groups/$grp/devices/*; do
+    echo "  ${m##*/} driver: $(basename "$(readlink "$m/driver")" 2>/dev/null || true)"
+  done
+  done_type=0
+  for i in 1 2 3 4 5; do
+    if echo "$MODE" | sudo tee /sys/kernel/iommu_groups/$grp/type >/dev/null 2>&1; then done_type=1; break; fi
+    sleep 1
+  done
+  [ "$done_type" = 1 ] || { echo "$g group $grp: type write refused 5 times"; exit 1; }
   echo "$g group $grp -> $(cat /sys/kernel/iommu_groups/$grp/type)"
 done
