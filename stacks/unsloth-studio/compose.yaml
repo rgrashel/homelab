@@ -11,6 +11,10 @@
 #     are /data/unsloth/{huggingface,work}.
 #   - GPUs: all four are visible. Load a model only while DeepSeek (ds41-r39) is stopped: it holds ~92.8 of 97.9 GB on
 #     each card and a load next to it can push vLLM out of memory (inferred). Stopped 2026-12-12 15:50Z for Studio.
+# PARKED (Rick 2026-12-12: "stop the Unsloth studio. Keep it there and don't start automatically"): container kept but
+# stopped, restart "no" so a reboot does not start it. NOTE: ./apply.sh always runs `compose up -d`, so applying this
+# stack STARTS Studio; after an apply that should keep it parked, run `docker compose stop` here on greenland.
+# Start on Rick's word: ../../apply.sh unsloth-studio (or `docker start unsloth-studio` on greenland).
 # Apply with ../../apply.sh unsloth-studio
 name: unsloth-studio
 
@@ -18,7 +22,7 @@ services:
   studio:
     container_name: unsloth-studio
     image: unsloth/unsloth@sha256:4c8ebfbb56d59cab728f25c15b7e5cd9a2be8ea344429417849c5c4e11eacc11   # v0.1.933-beta (2026-12-11)
-    restart: unless-stopped
+    restart: "no"   # parked: start by hand only (see header)
     gpus: all
     ipc: host
     ulimits:
@@ -34,10 +38,10 @@ services:
       - /data/unsloth/huggingface:/workspace/.cache/huggingface   # model and dataset downloads (/data: 944 GB free)
       - /data/unsloth/work:/workspace/host                        # exports and files Rick wants outside the container
       - studio-data:/opt/unsloth-studio                           # accounts, chats, runs (a named volume: needs symlinks)
-    # RAM cap. Rick 2026-12-12 15:50Z stopped DeepSeek for Studio ("I'm presuming with more RAM"): 440g of the 498 GiB
-    # host, ~58 GiB left for the OS. While ds41-r39 runs (it pins ~200 GiB host RAM) set this back to 256g, so a big
-    # Studio load fails inside this container instead of pushing the host out of memory and killing the engine.
-    mem_limit: 440g
+    # RAM cap: 256g while DeepSeek (ds41-r39, ~200 GiB host RAM pinned) may run, so a big Studio load fails inside this
+    # container instead of pushing the host out of memory and killing the engine. With the engine stopped Rick wanted
+    # more (2026-12-12, 83e9fb4): 440g of the 498 GiB host. Back to 256g at parking (DeepSeek may start again).
+    mem_limit: 256g
 
 volumes:
   studio-data: {}
