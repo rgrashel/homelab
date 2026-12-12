@@ -1,16 +1,17 @@
 #!/usr/bin/env bash
 # Runs ON greenland as rick, by hand (not from install.sh): exports Inkling 2 Small for Flare with ignition (TP4, all 4 GPUs).
 # Needs the GPUs free: DeepSeek ds41-r39 must be stopped first (Rick's yes 2026-12-12 ~03:3xZ).
-# Checkpoint: local-inference-lab/Inkling-2-Small-NVFP4-CSF @614db89 (copied from the transfer drive, sha256 verified),
+# Checkpoint: local-inference-lab/Inkling-2-Small-NVFP4-CSF @614db89 (copied from the transfer drive, sha256 verified), scales expanded,
 # mounted read-only at the path the inkling2 recipe expects (/data/models/Inkling-2-Small-NVFP4).
 # Recipe defaults (the qualified 4x RTX PRO 6000 setup): concurrency 8, chunk 4096, FP8 KV, 7 DSpark drafts,
-# CSF expert scales (the default "native" mode looks for plain weight_scale tensors, which this checkpoint does not have:
-# KeyError ...experts.0.up_proj.weight_scale, 03:53Z). The cache entry (~327 GiB) lands in /data/flare/cores; the log is ~/flare-export.log.
+# native expert scales. The inkling2 recipe reads only plain weight_scale tensors (KeyError ...experts.0.up_proj.weight_scale
+# on the CSF checkpoint, 03:5xZ, with or without --expert-scale-compression csf), so CKPT is the CSF checkpoint with its
+# scales expanded by expand-csf-scales.py (hard links + 48 model-scales shards, 36.69 GB). The cache entry (~327 GiB) lands in /data/flare/cores; the log is ~/flare-export.log.
 # seccomp=unconfined: Docker's default profile blocks io_uring, which the b12x checkpoint loader needs ("io_uring bounce
 # initialization failed: Operation not permitted", 2026-12-12 03:50Z).
 set -euo pipefail
 TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9
-CKPT=/data/models/Inkling-2-Small-NVFP4-CSF-614db89
+CKPT=/data/models/Inkling-2-Small-NVFP4-614db89-expanded
 [ -f "$CKPT/model.safetensors.index.json" ] || { echo "missing $CKPT"; exit 1; }
 busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1>2000' | wc -l)
 [ "$busy" = 0 ] || { echo "GPUs in use ($busy cards > 2 GB): stop the engine first"; exit 1; }
@@ -20,4 +21,4 @@ exec docker run --rm --name flare-export --gpus all --ipc=host --ulimit memlock=
   -v "$CKPT":/data/models/Inkling-2-Small-NVFP4:ro \
   -v /data/flare/cores:/root/.cache/flare/cores -v /data/flare/kernels:/root/.cache/flare/kernels \
   -v /data/flare/hf:/root/.cache/huggingface \
-  "$TAG" ignition export inkling-2-small-nvfp4 --gpus 0,1,2,3 --expert-scale-compression csf --verbose "$@"
+  "$TAG" ignition export inkling-2-small-nvfp4 --gpus 0,1,2,3 --verbose "$@"
