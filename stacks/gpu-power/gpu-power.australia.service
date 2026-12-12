@@ -6,6 +6,9 @@
 #   power-off under two-card load; 2026-10-25 350 W after the UPS (CyberPower PR1500, 1500 W) logged 113-118 % load
 #   in loop prefill bursts and alarmed; also eases the top card (82 C in slot 1).
 # 2026-11-05 A/B: 300 W costs 7-15 % engine speed, so 350 W stays. Week to 2026-12-04: UPS peak 1950 W (130 %), p99 1335 W.
+# 2026-12-12 (Rick: "cap one card at 600W and then 300W for the other card", "The bottom card should be the 600W card"):
+#   bottom card C1 = 600 W for Inkling 2 Mini (stack inkling-mini), top card F1 = 300 W (idle). Both cards loaded at once
+#   could reach 900 W of GPU and overload the 1500 W UPS again.
 Description=GPU power limits (homelab gpu-power)
 After=nvidia-persistenced.service
 Wants=nvidia-persistenced.service
@@ -13,8 +16,8 @@ Wants=nvidia-persistenced.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/nvidia-smi -i 00000000:C1:00.0 -pl 350
-ExecStart=/usr/bin/nvidia-smi -i 00000000:F1:00.0 -pl 350
+ExecStart=/usr/bin/nvidia-smi -i 00000000:C1:00.0 -pl 600
+ExecStart=/usr/bin/nvidia-smi -i 00000000:F1:00.0 -pl 300
 
 [Install]
 WantedBy=multi-user.target

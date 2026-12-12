@@ -4,7 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case ${HOMELAB_HOST:?} in
-  australia) start=/home/rick/llm/ds41-start.sh ;;
+  australia)   # 2026-12-12: australia serves Inkling 2 Mini (stack inkling-mini, restarts by itself); DeepSeek is on greenland.
+    # To bring DeepSeek back at boot: restore "start=/home/rick/llm/ds41-start.sh" here and stop inkling-mini.
+    systemctl --user disable dsv41-boot.service 2>/dev/null || true
+    echo "engine-boot: australia runs inkling-mini; dsv41-boot disabled ($(systemctl --user is-enabled dsv41-boot.service 2>&1))"; exit 0 ;;
   greenland) start=/home/rick/llm/moet-r21/start.sh ;;   # vLLM ds41-r21 TP4 since 2026-11-21 (the old 2-card EXL3 script kept starting at boot; fixed 2026-12-04)
   *) echo "engine-boot: no engine on $HOMELAB_HOST"; exit 1 ;;
 esac

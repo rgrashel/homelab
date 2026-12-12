@@ -1,0 +1,40 @@
+# Inkling 2 Mini (Thinking Machines, 26.4B / 3.4B active, checkpoint rev 5703cc2) on australia's BOTTOM card only
+# (bus C1, pinned by UUID; 600 W cap in stack gpu-power). Rick 2026-12-12 ~01:2xZ: "Okay, load it up."
+# Recipe and sources: /home/rick/lab-lead/reports/Inkling 2 Mini on RTX PRO 6000.md on tasmania (HF blog 2026-11-25,
+# hyudryu 2x RTX PRO 6000, vLLM recipe). TP1: TP2 gains only 17-28 % over PCIe. The top card (F1, 300 W) stays free.
+# australia's DeepSeek (dsv41-flash-exl3, both cards) must be stopped first; engine-boot no longer starts it on australia.
+# Loopback only: no LiteLLM route yet (Rick's call).
+services:
+  inkling-mini:
+    image: vllm/vllm-openai@sha256:61491ab159c9dfb39994afc38e6994804bd849a2def3430406f630ba375559dc   # nightly b9409713 (greenland's Inkling 2 Small image)
+    container_name: inkling-mini
+    restart: unless-stopped
+    ipc: host
+    ports: ["127.0.0.1:30001:8000"]
+    environment:
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - /srv/vm-images/models/Inkling-2-Mini-5703cc2:/models/inkling-2-mini:ro
+      - /srv/vm-images/vllm-cache/inkling-mini:/root/.cache     # compile cache: later starts take ~1 min, not ~4
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["GPU-aef5b32f-8dcb-80a6-050d-d5274881293b"]   # bus C1:00.0, bottom card
+              capabilities: [gpu]
+    command:
+      - /models/inkling-2-mini
+      - --served-model-name=inkling-2-mini
+      - --api-key=local
+      - --max-model-len=262144                # 1M default does not fit next to the drafter
+      - --gpu-memory-utilization=0.85         # >=0.90 runs out of memory in warm-up
+      - --max-num-seqs=16
+      - --max-num-batched-tokens=8192         # Inkling Triton ops crash at >=65,536 tokens per launch (vllm#72946)
+      - --kv-cache-dtype=auto                 # BF16 KV: FP8 prefill is 9-12 % slower
+      - --enable-prefix-caching
+      - --reasoning-parser=inkling
+      - --enable-auto-tool-choice
+      - --tool-call-parser=inkling
+      - --default-chat-template-kwargs={"reasoning_effort":"high"}
+      - --speculative-config={"method":"dspark","num_speculative_tokens":7,"draft_sample_method":"probabilistic"}
