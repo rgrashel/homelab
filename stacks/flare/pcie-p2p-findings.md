@@ -58,3 +58,19 @@ Labels: **measured** (by us, raw log in `evidence-20261212/`), **source** (quote
 | NVIDIA driver options (`/etc/modprobe.d`, text in the doctor report) | next driver load | yes | NVIDIA driver reload, same as above |
 
 Measuring step by step (ACS first, then the rest) shows what each change is worth before anything is made permanent.
+
+## 5. ACS attempt, 06:15Z: blocked by Secure Boot lockdown (nothing changed)
+
+- **Measured:** `acs-off.sh` ran with Flare stopped. Each `setpci` write failed "Operation not permitted"; dmesg:
+  "Lockdown: setpci: direct PCI access is restricted". ACSCtl stayed `001d` on all 4 ports. greenland has
+  `SecureBoot enabled` (mokutil) and `/sys/kernel/security/lockdown` = `[integrity]`. Flare restarted unchanged, serving 06:17Z.
+- **Source:** the kernel refuses PCI config-space writes from user space under lockdown:
+  `drivers/pci/pci-sysfs.c` `security_locked_down(LOCKDOWN_PCI_ACCESS)` in the config write path,
+  https://github.com/torvalds/linux/blob/master/drivers/pci/pci-sysfs.c ; `man 7 kernel_lockdown`.
+- **So ACS can only change at boot:** kernel parameter `pci=disable_acs_redir=<dev>;...` ("allow P2P traffic between devices
+  through bridges without forcing it upstream. Note: this removes isolation between devices",
+  https://github.com/torvalds/linux/blob/master/Documentation/admin-guide/kernel-parameters.txt), a BIOS setting, or
+  Secure Boot off. Every one of these needs a reboot.
+- **Still possible without a reboot (source, not tried):** the IOMMU identity switch is not lockdown-gated; it needs only
+  CAP_SYS_ADMIN and CAP_SYS_RAWIO (`drivers/iommu/iommu.c` `iommu_group_store_type`). The NVIDIA driver options need a
+  driver reload. Both stop the desktop session on greenland.

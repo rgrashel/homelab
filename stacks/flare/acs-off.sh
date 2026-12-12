@@ -4,6 +4,7 @@
 # NVIDIA CUDA Programming Guide 3.4.2.5). Rick's yes 2026-12-12 ~06:15Z, as a measured experiment.
 # Not persistent: any reboot restores the firmware default. Undo without reboot: acs-off.sh restore
 # (writes back the values saved in /var/lib/flare-acs/saved-acsctl.txt).
+# 2026-12-12 06:15Z: does NOT work on greenland while Secure Boot lockdown is on (setpci writes refused); see findings section 5.
 # Bridges = the ones flare doctor named (evidence-20261212/flare-doctor-0613.txt); the script refuses if any is not the
 # parent of a GPU (vendor 10de, class 0300/0302).
 set -euo pipefail
