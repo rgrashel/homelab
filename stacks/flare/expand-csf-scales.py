@@ -6,7 +6,7 @@ any quant entry carrying `weight_scale_encoding`; only the single-GPU GB300 `ink
 
 What it writes (DST, same filesystem as SRC): every SRC file hard-linked (no extra space), plus one
 `model-scales-NNNNN-of-00048.safetensors` per source shard holding the decoded scales (~36.7 GB total), a rewritten
-`model.safetensors.index.json` (csf32 entries removed, weight_scale entries added) and `config.json` /
+`model.safetensors.index.json` (weight_scale entries added; csf32 entries kept, ignition indexes every header tensor) and `config.json` /
 `hf_quant_config.json` with every `weight_scale_encoding` key removed. SRC is never modified.
 
 Decoder: hyperflare_recipes.components.sm103_nvfp4_csf_moe.decode_csf32_numpy (the one inkling2_parallax uses);
@@ -96,14 +96,11 @@ def main():
 
     if wanted:
         print("prototype run (--shards): index not rewritten"); return
-    for p in {k[: -len(".weight_scale")] for k in new_entries}:
-        for c in PLANES:
-            del wmap[f"{p}.weight_scale.csf32_{c}"]
+    # The csf32 planes stay indexed: ignition requires every tensor in a shard header to be in the index (else
+    # "index/shard mismatch", 04:0xZ); the inkling2 recipe reads only the weight_scale names. total_size must cover all.
     wmap.update(new_entries)
-    left = [k for k in wmap if ".csf32_" in k]
-    if left:
-        sys.exit(f"{len(left)} csf32 entries left, e.g. {left[0]}")
     index["weight_map"] = dict(sorted(wmap.items()))
+    index.setdefault("metadata", {})["total_size"] = int(index.get("metadata", {}).get("total_size", 0)) + total
     (dst / "model.safetensors.index.json").write_text(json.dumps(index, indent=2) + "\n")
     print(f"done: {len(new_entries)} scales, {total / 1e9:.2f} GB, index rewritten")
 
