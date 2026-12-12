@@ -11,6 +11,9 @@
 # initialization failed: Operation not permitted", 2026-12-12 03:50Z).
 # nofile 65536: the final TP core write needs ~1060 open files and the container default is 1024 ("TP core export needs
 # approximately 1060 open file descriptors ... soft limit of 1024", try 6, 2026-12-12 05:12Z).
+# /data/flare/config is the container's ~/.config/flare: ignition writes development-signing-key.pem and
+# development-publisher.json there on first export and flare run must find the same profile, so it has to outlive the
+# container (try 7's core, 05:31Z, could not be served: "core signer is not a configured publisher").
 set -euo pipefail
 TAG=flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd
 CKPT=/data/models/Inkling-2-Small-NVFP4-614db89-expanded
@@ -18,9 +21,10 @@ CKPT=/data/models/Inkling-2-Small-NVFP4-614db89-expanded
 busy=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk '$1>2000' | wc -l)
 [ "$busy" = 0 ] || { echo "GPUs in use ($busy cards > 2 GB): stop the engine first"; exit 1; }
 sudo install -d -o rick -g rick /data/flare /data/flare/cores /data/flare/kernels /data/flare/hf
+sudo install -d -m 700 -o root -g root /data/flare/config
 exec docker run --rm --name flare-export --gpus all --ipc=host --ulimit memlock=-1 --ulimit stack=67108864 --ulimit nofile=65536:65536 \
   --security-opt seccomp=unconfined \
   -v "$CKPT":/data/models/Inkling-2-Small-NVFP4:ro \
   -v /data/flare/cores:/root/.cache/flare/cores -v /data/flare/kernels:/root/.cache/flare/kernels \
-  -v /data/flare/hf:/root/.cache/huggingface \
+  -v /data/flare/hf:/root/.cache/huggingface -v /data/flare/config:/root/.config/flare \
   "$TAG" ignition export inkling-2-small-nvfp4 --gpus 0,1,2,3 --verbose "$@"
