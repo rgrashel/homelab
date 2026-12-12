@@ -4,7 +4,8 @@
 # Checkpoint: local-inference-lab/Inkling-2-Small-NVFP4-CSF @614db89 (copied from the transfer drive, sha256 verified),
 # mounted read-only at the path the inkling2 recipe expects (/data/models/Inkling-2-Small-NVFP4).
 # Recipe defaults (the qualified 4x RTX PRO 6000 setup): concurrency 8, chunk 4096, FP8 KV, 7 DSpark drafts,
-# native expert scales. The cache entry (~327 GiB) lands in /data/flare/cores; the log is ~/flare-export.log.
+# CSF expert scales (the default "native" mode looks for plain weight_scale tensors, which this checkpoint does not have:
+# KeyError ...experts.0.up_proj.weight_scale, 03:53Z). The cache entry (~327 GiB) lands in /data/flare/cores; the log is ~/flare-export.log.
 # seccomp=unconfined: Docker's default profile blocks io_uring, which the b12x checkpoint loader needs ("io_uring bounce
 # initialization failed: Operation not permitted", 2026-12-12 03:50Z).
 set -euo pipefail
@@ -19,4 +20,4 @@ exec docker run --rm --name flare-export --gpus all --ipc=host --ulimit memlock=
   -v "$CKPT":/data/models/Inkling-2-Small-NVFP4:ro \
   -v /data/flare/cores:/root/.cache/flare/cores -v /data/flare/kernels:/root/.cache/flare/kernels \
   -v /data/flare/hf:/root/.cache/huggingface \
-  "$TAG" ignition export inkling-2-small-nvfp4 --gpus 0,1,2,3 --verbose "$@"
+  "$TAG" ignition export inkling-2-small-nvfp4 --gpus 0,1,2,3 --expert-scale-compression csf --verbose "$@"
