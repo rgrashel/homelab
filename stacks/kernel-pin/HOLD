@@ -1,0 +1,17 @@
+libnvidia-cfg1-615
+libnvidia-common-615
+libnvidia-compute-615
+libnvidia-decode-615
+libnvidia-encode-615
+libnvidia-extra-615
+libnvidia-fbc1-615
+libnvidia-gl-615
+linux-modules-nvidia-615-open-7.0.0-44-generic
+linux-modules-nvidia-615-open-generic
+nvidia-compute-utils-615
+nvidia-driver-615-open
+nvidia-firmware-615-615.71.09
+nvidia-kernel-common-615
+nvidia-kernel-source-615-open
+nvidia-utils-615
+xserver-xorg-video-nvidia-615
