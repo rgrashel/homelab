@@ -9,8 +9,8 @@
 #     Remove it (back to the default 3600) once the password is changed; it no longer matters then.
 #   - Studio's tools (web search, Python, terminal) run as root INSIDE this container; the only host folders it sees
 #     are /data/unsloth/{huggingface,work}.
-#   - GPUs: all four are visible, but DeepSeek (ds41-r39) holds ~92.8 of 97.9 GB on each card. Load a model only after
-#     the engine is stopped (Rick picks the time); a load next to it can push vLLM out of memory (inferred).
+#   - GPUs: all four are visible. Load a model only while DeepSeek (ds41-r39) is stopped: it holds ~92.8 of 97.9 GB on
+#     each card and a load next to it can push vLLM out of memory (inferred). Stopped 2026-12-12 15:50Z for Studio.
 # Apply with ../../apply.sh unsloth-studio
 name: unsloth-studio
 
@@ -34,7 +34,10 @@ services:
       - /data/unsloth/huggingface:/workspace/.cache/huggingface   # model and dataset downloads (/data: 944 GB free)
       - /data/unsloth/work:/workspace/host                        # exports and files Rick wants outside the container
       - studio-data:/opt/unsloth-studio                           # accounts, chats, runs (a named volume: needs symlinks)
-    mem_limit: 256g
+    # RAM cap. Rick 2026-12-12 15:50Z stopped DeepSeek for Studio ("I'm presuming with more RAM"): 440g of the 498 GiB
+    # host, ~58 GiB left for the OS. While ds41-r39 runs (it pins ~200 GiB host RAM) set this back to 256g, so a big
+    # Studio load fails inside this container instead of pushing the host out of memory and killing the engine.
+    mem_limit: 440g
 
 volumes:
   studio-data: {}
