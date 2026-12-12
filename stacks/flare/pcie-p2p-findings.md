@@ -121,3 +121,31 @@ Measuring step by step (ACS first, then the rest) shows what each change is wort
 - **Levers, none tried:** (a) ACS off at boot: may raise the PCIe ceiling, gain unknown. (b) BF16 reductions on one host:
   halves the traffic, needs a recipe change (numerics differ from what was qualified). (c) a single-host row-sharded
   prefill like DeepSeek's: a code change upstream. Chunk size does not change bytes per token.
+
+## 8. Single-host row-sharded BF16 prefill (patch `patches/inkling2-row-shard-pcie.patch`, Rick's yes): prompt processing ~2x
+
+- **What changed:** lever (c) of section 7. Prefill layers of >= 2048 rows reduce-scatter BF16 partial sums to row shards
+  over the b12x PCIe DMA runtime and all-gather them back, instead of the FP32 full-row one-shot all-reduce. Image
+  `flare-prep:hfi-1204b6d-hfr-d14ddc9-fi-123e5bd-rsp2` (91fb7da), core `gb202-tp4-202612120731`, served since 07:33:56Z.
+- **Measured:** the first export (image -rsp1) failed at "Construct graph catalog", 07:02Z: the DMA all-gather needs a
+  `[world, *source]` output, the edge exchange used the RoCE `[edges, world*columns]` layout. Fixed in -rsp2; export
+  07:04–07:31Z (`flare-export-rsp2-0704.log`). Old core 0552 served 07:03–07:04Z only; Inkling down 06:58–07:03Z and 07:04–07:34Z.
+- **Measured, same scripts** (`flare-rsp2-measure-0734.{log,dmon.txt}`; before: section 6 and 7):
+
+| Prompt tokens | Core 0552 | Core 0731 (row-sharded) |
+|---|---|---|
+| ~400 | 2,033 tok/s | 1,806 |
+| ~2,000 | 4,899 | 9,944 |
+| ~4,000 | 5,264 | 11,824 |
+| ~8,000 | 5,156 | 11,567 |
+| ~16,000 | 5,114 | 11,382 |
+| 97,786 | 4,781 (20.45 s) | 9,745 (10.03 s) |
+| e2e 36,837, TTFT | 5,031 (7.32 s) | 10,878 (3.39 s) |
+
+- **Measured, e2e:** coding answer correct (asserts pass), tool call round trip correct, decode 336 / 315 tok/s (was 302–308).
+- **Measured, dmon over the sweep** (samples > 150 W): power 253–263 W average per GPU (was 175–182 W), PCIe receive
+  16–19 GB/s and send 16–19 GB/s per GPU (was 27–37 GB/s). So less PCIe traffic per token and the GPUs closer to their cap.
+- **Numerics (inferred):** BF16 partial sums in prefill layers, as upstream does across RoCE hosts; not qualified by
+  Flare for a single host. The two e2e answers were correct; no wider quality check was run.
+- **Not persistent:** the serve script is started by hand (`TAG=...-rsp2 CORE_ENTRY=gb202-tp4-202612120731
+  ./inkling2-small-serve.sh --bypass-performance-check`); engine-boot does not start it.

@@ -1,0 +1,18 @@
+07:34:05Z
+07:34:05Z prompt    364 tokens     0.20 s      1806 tok/s  cached 0
+07:34:05Z prompt   2023 tokens     0.20 s      9944 tok/s  cached 12
+07:34:06Z prompt   4045 tokens     0.34 s     11824 tok/s  cached 12
+07:34:06Z prompt   7889 tokens     0.68 s     11567 tok/s  cached 12
+07:34:08Z prompt  15861 tokens     1.39 s     11382 tok/s  cached 12
+07:34:18Z prompt  97786 tokens    10.03 s      9745 tok/s  cached 12
+model Inkling-2-Small-NVFP4
+[1 coding] ttft 0.13s decode 335.8 tok/s usage {'prompt_tokens': 46, 'completion_tokens': 883, 'total_tokens': 929, 'prompt_tokens_details': {'cached_tokens': 12}, 'completion_tokens_details': {'reasoning_tokens': 594}} reasoning_chars 1760
+[1 coding] code ran, asserts passed
+[2 tool] ttft 0.14s calls {0: {'id': 'call_5b9134da14ba76cd637d97b1cdb94cda', 'name': 'get_weather', 'args': '{"city":"Sydney","unit":"c"}'}} text ''
+[2 tool] args parsed: {'city': 'Sydney', 'unit': 'c'}
+[2 tool] follow-up ttft 0.14s answer 'Sydney is currently 23°C and sunny.'
+[3 long] prompt 36837 tokens ttft 3.39s -> prefill 10878 tok/s, decode 314.8 tok/s; answer ''
+0, 71, 74 %, 266.28 W
+1, 59, 45 %, 270.50 W
+2, 69, 69 %, 269.55 W
+3, 69, 69 %, 267.75 W

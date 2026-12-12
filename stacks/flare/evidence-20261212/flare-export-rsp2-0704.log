@@ -1,0 +1,1116 @@
+
+==========
+== CUDA ==
+==========
+
+CUDA Version 13.2.1
+
+Container image Copyright (c) 2016-2023, NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+
+This container image and its contents are governed by the NVIDIA Deep Learning Container License.
+By pulling and using the container, you accept the terms and conditions of this license:
+https://developer.nvidia.com/ngc/nvidia-deep-learning-container-license
+
+A copy of this license is made available in this container at /NGC-DL-CONTAINER-LICENSE for your convenience.
+
+[ STARTED  ] Resolve checkpoint.
+[    OK    ] Resolve checkpoint.  inkling-2-small-nvfp4 · /data/models/In…  0.5s
+[ STARTED  ] Select GPUs.
+[    OK    ] Select GPUs.  GPUs 0-3 · concurrency 8 · images 4 · up to 7 …  0.1s
+[ STARTED  ] Connect tensor-parallel ranks.
+[    OK    ] Connect tensor-parallel ranks.  2.6s
+[ STARTED  ] Inspect checkpoint.
+[    OK    ] Inspect checkpoint.  5.5s
+[ STARTED  ] Load weights.
+[ STARTED  ] Load weights.
+b12x routing checkpoint shards: 0/97 shards routed, 0.00 GB selected on rank 0, 0:02
+b12x routing checkpoint shards: 97/97 shards routed, 0.00 GB selected on rank 0, 0:10
+b12x reading and scattering weights: 97/97 shards routed, 0.00 GB selected on rank 0, 0:10
+b12x reading and scattering weights: 97/97 shards routed, 6.26 GB selected on rank 0, 0:20
+b12x reading and scattering weights: 97/97 shards routed, 13.36 GB selected on rank 0, 0:32
+b12x reading and scattering weights: 97/97 shards routed, 20.47 GB selected on rank 0, 0:43
+b12x reading and scattering weights: 97/97 shards routed, 25.80 GB selected on rank 0, 0:53
+b12x reading and scattering weights: 97/97 shards routed, 31.16 GB selected on rank 0, 1:03
+b12x reading and scattering weights: 97/97 shards routed, 36.50 GB selected on rank 0, 1:13
+b12x reading and scattering weights: 97/97 shards routed, 43.56 GB selected on rank 0, 1:25
+b12x reading and scattering weights: 97/97 shards routed, 48.89 GB selected on rank 0, 1:35
+b12x reading and scattering weights: 97/97 shards routed, 55.64 GB selected on rank 0, 1:45
+b12x reading and scattering weights: 97/97 shards routed, 59.55 GB selected on rank 0, 1:56
+b12x reading and scattering weights: 97/97 shards routed, 66.65 GB selected on rank 0, 2:08
+b12x reading and scattering weights: 97/97 shards routed, 73.76 GB selected on rank 0, 2:19
+b12x reading and scattering weights: 97/97 shards routed, 80.86 GB selected on rank 0, 2:32
+b12x weights loaded: 86.85 GB selected on rank 0 · 171.98 GB physical reads; 162.41 s total loading; ROUTE 10.20s · SETUP 0.00s · PLAN 0.00s · READ 152.21s · SYNC 0.00s
+[    OK    ] Load weights.  162.4s
+[ STARTED  ] Load DSpark weights.
+b12x routing checkpoint shards: 0/1 shards routed, 0.00 GB selected on rank 0, 0:00
+b12x routing checkpoint shards: 1/1 shards routed, 0.00 GB selected on rank 0, 0:00
+b12x reading and scattering weights: 1/1 shards routed, 0.00 GB selected on rank 0, 0:00
+b12x weights loaded: 0.64 GB selected on rank 0 · 0.94 GB physical reads; 1.46 s total loading; ROUTE 0.00s · SETUP 0.00s · PLAN 0.00s · READ 1.45s · SYNC 0.00s
+[    OK    ] Load DSpark weights.  1.5s
+[    OK    ] Load weights.  164.1s
+[ STARTED  ] Allocate model state.
+[    OK    ] Allocate model state.  0.4s
+[ STARTED  ] Construct graph catalog.
+[    OK    ] Construct graph catalog.  9.6s
+[ STARTED  ] Prepare and tune kernels.
+b12x waiting for ranks: 0/39757 ready, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:00
+b12x planning comm.pcie: 0/668 ready, candidates 0/1 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:00
+b12x planning attention.gqa: 0/668 ready, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:00
+b12x planning moe.decode: 0/668 ready, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:02
+b12x planning attention.paged_decode: 0/668 ready, candidates 0/1 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:03
+b12x planning gemm.blockscaled_precision: 0/668 ready, candidates 0/72 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:03
+b12x planning gemm.bf16_gemv: 0/668 ready, candidates 0/12 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:03
+b12x planning gemm.bf16_gemv: 0/668 ready, candidates 0/10 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:13
+b12x planning programs gemm.bf16_gemv: 0/668 ready, candidates 0/10 prepared, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:15
+b12x preparing candidates gemm.bf16_gemv: 0/668 ready, candidates 2/3 prepared, rank 0 batch 1, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:16
+b12x autotuning gemm.bf16_gemv: 0/668 ready, candidates 3/3 prepared, rank 0 batch 1, round 0/3, 0 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:16
+b12x selecting attention.gqa: 2/668 ready, candidates 0/1 prepared, 6 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:16
+b12x materializing attention.gqa: 2/668 ready, candidates 0/1 prepared, 6 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:16
+b12x planning programs moe.decode: 4/668 ready, candidates 0/8 prepared, 9 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:17
+b12x preparing candidates moe.decode: 4/668 ready, candidates 1/2 prepared, rank 0 batch 1, 9 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:19
+b12x autotuning moe.decode: 4/668 ready, candidates 2/2 prepared, rank 0 batch 1, round 0/3, 9 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:19
+b12x materializing attention.paged_kv_write: 6/668 ready, candidates 0/1 prepared, 17 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:20
+b12x preparing candidates attention.gqa: 7/668 ready, candidates 1/3 prepared, rank 0 batch 1, 17 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:20
+b12x autotuning attention.gqa: 13/668 ready, candidates 3/3 prepared, rank 0 batch 1, round 2/3, 43 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:22
+b12x selecting norm.hyperconnection: 32/668 ready, candidates 0/1 prepared, 141 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:26
+b12x materializing attention.paged_decode: 33/668 ready, candidates 0/1 prepared, 141 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:26
+b12x preparing candidates gemm.blockscaled_precision: 42/668 ready, candidates 1/23 prepared, rank 0 batch 1, 181 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:28
+b12x autotuning gemm.blockscaled_precision: 42/668 ready, candidates 23/23 prepared, rank 0 batch 1, round 2/3, 181 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:28
+b12x materializing moe.route_topk: 47/668 ready, candidates 0/1 prepared, 231 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:29
+b12x selecting attention.paged_decode: 59/668 ready, candidates 0/1 prepared, 303 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:31
+b12x calibrating moe.decode: 70/668 ready, candidates 15/15 prepared, rank 0 batch 1, 389 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:33
+b12x selecting moe.route_topk: 77/668 ready, candidates 0/1 prepared, 465 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:35
+b12x autotuning norm.hyperconnection: 84/668 ready, candidates 2/2 prepared, rank 0 batch 1, round 2/3, 494 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:36
+b12x selecting sequence.embedding: 88/668 ready, candidates 0/1 prepared, 529 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:36
+b12x calibrating gemm.bf16_gemv: 97/668 ready, candidates 4/4 prepared, rank 0 batch 1, 615 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:38
+b12x autotuning gemm.bf16_gemv: 127/668 ready, candidates 3/3 prepared, rank 0 batch 1, round 2/3, 859 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:49
+b12x preparing candidates gemm.bf16_gemv: 177/668 ready, candidates 2/3 prepared, rank 0 batch 1, 1290 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 0:59
+b12x preparing candidates attention.varlen: 201/668 ready, candidates 1/9 prepared, rank 0 batch 1, 1475 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:08
+b12x autotuning attention.varlen: 201/668 ready, candidates 9/9 prepared, rank 0 batch 1, round 0/3, 1475 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:11
+b12x preparing candidates gemm.bf16_gemv: 201/668 ready, candidates 2/3 prepared, rank 0 batch 1, 1499 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:21
+b12x waiting for ranks gemm.bf16_gemv: 201/668 ready, candidates 3/3 prepared, rank 0 batch 1, 1646 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:29
+b12x materializing moe.decode: 204/668 ready, candidates 3/3 prepared, rank 0 batch 1, 1646 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:30
+b12x materializing gemm.bf16_gemv: 253/668 ready, candidates 3/3 prepared, rank 0 batch 1, 1646 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:31
+b12x waiting for ranks comm.pcie: 564/668 ready, candidates 0/250 prepared, 1646 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:35
+b12x waiting for ranks comm.pcie: 564/668 ready, candidates 108/250 prepared, rank 0 batch 108, 1754 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:45
+b12x waiting for ranks comm.pcie: 565/668 ready, candidates 4/241 prepared, rank 0 batch 4, 1900 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 1:55
+b12x waiting for ranks comm.pcie: 565/668 ready, candidates 132/241 prepared, rank 0 batch 132, 2027 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:05
+b12x waiting for ranks comm.pcie: 566/668 ready, candidates 10/196 prepared, rank 0 batch 10, 2146 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:15
+b12x waiting for ranks comm.pcie: 566/668 ready, candidates 101/196 prepared, rank 0 batch 101, 2237 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:25
+b12x waiting for ranks comm.pcie: 567/668 ready, candidates 23/252 prepared, rank 0 batch 23, 2355 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:35
+b12x waiting for ranks comm.pcie: 567/668 ready, candidates 138/252 prepared, rank 0 batch 138, 2471 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:45
+b12x waiting for ranks comm.pcie: 568/668 ready, candidates 28/236 prepared, rank 0 batch 28, 2612 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 2:55
+b12x waiting for ranks comm.pcie: 568/668 ready, candidates 152/236 prepared, rank 0 batch 152, 2736 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:05
+b12x waiting for ranks comm.pcie: 569/668 ready, candidates 26/228 prepared, rank 0 batch 26, 2846 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:15
+b12x waiting for ranks comm.pcie: 569/668 ready, candidates 122/228 prepared, rank 0 batch 122, 2943 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:25
+b12x waiting for ranks comm.pcie: 569/668 ready, candidates 227/228 prepared, rank 0 batch 227, 3048 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:35
+b12x waiting for ranks comm.pcie: 570/668 ready, candidates 110/249 prepared, rank 0 batch 110, 3159 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:45
+b12x waiting for ranks comm.pcie: 571/668 ready, candidates 9/246 prepared, rank 0 batch 9, 3306 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 3:55
+b12x waiting for ranks comm.pcie: 571/668 ready, candidates 136/246 prepared, rank 0 batch 136, 3434 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:05
+b12x waiting for ranks comm.pcie: 572/668 ready, candidates 32/249 prepared, rank 0 batch 32, 3575 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:15
+b12x waiting for ranks comm.pcie: 572/668 ready, candidates 153/249 prepared, rank 0 batch 153, 3697 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:25
+b12x waiting for ranks comm.pcie: 573/668 ready, candidates 41/243 prepared, rank 0 batch 41, 3834 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:35
+b12x waiting for ranks comm.pcie: 573/668 ready, candidates 165/243 prepared, rank 0 batch 165, 3958 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:45
+b12x waiting for ranks comm.pcie: 574/668 ready, candidates 62/246 prepared, rank 0 batch 62, 4097 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 4:55
+b12x waiting for ranks comm.pcie: 574/668 ready, candidates 201/246 prepared, rank 0 batch 201, 4237 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:05
+b12x compiling comm.pcie: 576/668 ready, candidates 0/1 prepared, 4282 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:09
+/opt/hfr/.venv/lib/python3.12/site-packages/nvidia_cutlass_dsl/dsl_packages/cutlass/base_dsl/dsl.py:2300: UserWarning: Argument wait_pointers (position 5) cannot be converted to a JitArgument for function 'cutlass___call___b12xcommpcie_dma_kernels_AddLaunch_object_at__Ptrgmem_Ptrgmem_Ptrgmem____CUstream0x0'. Its type `<class 'tuple'>` is not supported. If the value is known at compile time, annotate it: `wait_pointers: Constexpr`. Otherwise, implement the `JitArgument` or `DynamicExpression` protocol for type `<class 'tuple'>`, or register a custom argument adapter.
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+b12x waiting for ranks comm.pcie: 592/668 ready, candidates 8/8 prepared, rank 0 batch 8, 4329 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:19
+b12x waiting for ranks comm.pcie: 593/668 ready, candidates 22/25 prepared, rank 0 batch 22, 4351 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:29
+b12x waiting for ranks comm.pcie: 595/668 ready, candidates 7/12 prepared, rank 0 batch 7, 4377 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:39
+b12x waiting for ranks comm.pcie: 600/668 ready, candidates 3/8 prepared, rank 0 batch 3, 4425 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:49
+b12x waiting for ranks comm.pcie: 601/668 ready, candidates 18/25 prepared, rank 0 batch 18, 4448 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 5:59
+b12x waiting for ranks comm.pcie: 603/668 ready, candidates 3/12 prepared, rank 0 batch 3, 4474 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:09
+b12x waiting for ranks comm.pcie: 607/668 ready, candidates 20/20 prepared, rank 0 batch 20, 4523 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:19
+b12x waiting for ranks comm.pcie: 613/668 ready, candidates 4/22 prepared, rank 0 batch 4, 4573 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:29
+b12x waiting for ranks comm.pcie: 614/668 ready, candidates 9/14 prepared, rank 0 batch 9, 4600 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:39
+b12x waiting for ranks comm.pcie: 615/668 ready, candidates 12/12 prepared, rank 0 batch 12, 4618 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:49
+b12x waiting for ranks comm.pcie: 625/668 ready, candidates 19/20 prepared, rank 0 batch 19, 4717 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 6:59
+b12x waiting for ranks comm.pcie: 631/668 ready, candidates 12/19 prepared, rank 0 batch 12, 4773 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:09
+b12x waiting for ranks comm.pcie: 633/668 ready, candidates 5/19 prepared, rank 0 batch 5, 4797 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:19
+b12x waiting for ranks comm.pcie: 639/668 ready, candidates 4/20 prepared, rank 0 batch 4, 4855 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:29
+b12x waiting for ranks comm.pcie: 648/668 ready, candidates 4/17 prepared, rank 0 batch 4, 4955 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:39
+b12x waiting for ranks comm.pcie: 650/668 ready, candidates 9/12 prepared, rank 0 batch 9, 4981 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:49
+b12x waiting for ranks comm.pcie: 655/668 ready, candidates 13/17 prepared, rank 0 batch 13, 5038 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 7:59
+b12x waiting for ranks comm.pcie: 660/668 ready, candidates 11/14 prepared, rank 0 batch 11, 5092 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 8:09
+b12x waiting for ranks comm.pcie: 665/668 ready, candidates 8/11 prepared, rank 0 batch 8, 5143 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 8:19
+b12x ready comm.pcie: 668/668 ready, candidates 8/8 prepared, rank 0 batch 8, 5155 measured, 0 cached, 0 restored, 0 rejected, 0 compilations, 8:31
+[    OK    ] Prepare and tune kernels.  542.0s
+Graph catalog: 106 graphs (before compilation/capture)                          
+ Kind              Spec  B          W            P            D  Prefill  Count 
+ prefill           on    1          256,512,102  -            -  -        6     
+                                    4,2048,3072                                 
+                                    ,4096                                       
+ terminal_prefill  on    1          512,1024,20  -            -  -        5     
+                                    48,3072,409                                 
+                                    6                                           
+ speculative       on    8          8            12,14,16,18  7  -        15    
+                                                 ,20,22,24,2                    
+                                                 8,32,35,39,                    
+                                                 43,48,55,64                    
+ speculative       on    6          8            12,14,16,18  7  -        13    
+                                                 ,20,22,24,2                    
+                                                 8,32,35,39,                    
+                                                 43,48                          
+ speculative       on    4          8            6,7,8,9,10,  7  -        17    
+                                                 11,12,13,14                    
+                                                 ,16,18,20,2                    
+                                                 2,24,26,28,                    
+                                                 32                             
+ speculative       on    2          8            4,5,6,7,8,9  7  -        12    
+                                                 ,10,11,12,1                    
+                                                 3,14,16                        
+ speculative       on    1          8            2,3,4,5,6,7  7  -        7     
+                                                 ,8                             
+ speculative       on    8          1            8            -  -        1     
+ speculative       on    6          1            6            -  -        1     
+ speculative       on    4          1            4            -  -        1     
+ speculative       on    2          1            2            -  -        1     
+ speculative       on    1          1            1            -  -        1     
+ resume            on    1,2,4,6,8  1            -            -  -        5     
+ init              on    1,2,4,6,8  1            -            -  -        5     
+ restore           on    1,2,4,6,8  1            -            -  -        5     
+ snapshot          on    1,2,4,6,8  1            -            -  -        5     
+ vision            -     1          64,256,1024  -            -  -        6     
+                                    ,4096,16384                                 
+                                    ,65536                                      
+B=batch  W=logical width/tokens  P=packed rows  D=draft depth                   
+[ STARTED  ] Compile model forwards.
+[    OK    ] Compile model forwards.  14 compiler workers; per r…  27/27  208.6s
+[ STARTED  ] Load and warm compiled forwards.
+[    OK    ] Load and warm compiled forwards.  streamed frozen…  106/106  212.1s
+[ STARTED  ] Release serialized compiler state.
+[    OK    ] Release serialized compiler state.  0 MiB; guards a…  106/106  0.0s
+[ STARTED  ] Warm serving graphs.
+[    OK    ] Warm serving graphs.  106/106  0.9s
+[ STARTED  ] Prepare serving graphs.
+  capturing prefill4096: 6906 MiB free, 1012 MiB allocated, 5158 MiB reserved, 
+85277 MiB outside PyTorch
+  captured prefill4096 in 0.48s
+  capturing terminal_prefill4096: 5856 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85315 MiB outside PyTorch
+  captured terminal_prefill4096 in 0.46s
+  capturing prefill3072: 5820 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85351 MiB outside PyTorch
+  captured prefill3072 in 0.46s
+  capturing terminal_prefill3072: 5788 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85383 MiB outside PyTorch
+  captured terminal_prefill3072 in 0.46s
+  capturing vision65536: 5754 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85417 MiB outside PyTorch
+  captured vision65536 in 0.04s
+  capturing prefill2048: 5754 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85417 MiB outside PyTorch
+  captured prefill2048 in 0.45s
+  capturing terminal_prefill2048: 5718 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85453 MiB outside PyTorch
+  captured terminal_prefill2048 in 0.47s
+  capturing prefill1024: 5686 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85485 MiB outside PyTorch
+  captured prefill1024 in 0.22s
+  capturing terminal_prefill1024: 5680 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85491 MiB outside PyTorch
+  captured terminal_prefill1024 in 0.22s
+  capturing vision16384: 5676 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85495 MiB outside PyTorch
+  captured vision16384 in 0.04s
+  capturing terminal_prefill512: 5676 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85495 MiB outside PyTorch
+  captured terminal_prefill512 in 0.22s
+  capturing prefill512: 5670 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85501 MiB outside PyTorch
+  captured prefill512 in 0.22s
+  capturing speculative8x8-tokens64: 5666 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85505 MiB outside PyTorch
+  captured speculative8x8-tokens64 in 0.19s
+  capturing speculative8x8-tokens55: 5660 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85511 MiB outside PyTorch
+  captured speculative8x8-tokens55 in 0.19s
+  capturing speculative6x8-tokens48: 5656 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85515 MiB outside PyTorch
+  captured speculative6x8-tokens48 in 0.18s
+  capturing speculative8x8-tokens48: 5648 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85523 MiB outside PyTorch
+  captured speculative8x8-tokens48 in 0.19s
+  capturing speculative8x8-tokens43: 5642 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85529 MiB outside PyTorch
+  captured speculative8x8-tokens43 in 0.18s
+  capturing speculative6x8-tokens43: 5638 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85533 MiB outside PyTorch
+  captured speculative6x8-tokens43 in 0.18s
+  capturing speculative8x8-tokens39: 5632 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85539 MiB outside PyTorch
+  captured speculative8x8-tokens39 in 0.21s
+  capturing prefill256: 5628 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85543 MiB outside PyTorch
+  captured prefill256 in 0.22s
+  capturing speculative6x8-tokens39: 5622 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85549 MiB outside PyTorch
+  captured speculative6x8-tokens39 in 0.20s
+  capturing speculative8x8-tokens35: 5618 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85553 MiB outside PyTorch
+  captured speculative8x8-tokens35 in 0.18s
+  capturing speculative6x8-tokens35: 5612 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85559 MiB outside PyTorch
+  captured speculative6x8-tokens35 in 0.21s
+  capturing speculative8x8-tokens32: 5608 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85563 MiB outside PyTorch
+  captured speculative8x8-tokens32 in 0.19s
+  capturing speculative6x8-tokens32: 5602 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85569 MiB outside PyTorch
+  captured speculative6x8-tokens32 in 0.19s
+  capturing speculative8x8-tokens28: 5598 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85573 MiB outside PyTorch
+  captured speculative8x8-tokens28 in 0.18s
+  capturing speculative4x8-tokens32: 5590 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85581 MiB outside PyTorch
+  captured speculative4x8-tokens32 in 0.19s
+  capturing speculative6x8-tokens28: 5586 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85585 MiB outside PyTorch
+  captured speculative6x8-tokens28 in 0.20s
+  capturing speculative8x8-tokens24: 5580 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85591 MiB outside PyTorch
+  captured speculative8x8-tokens24 in 0.19s
+  capturing speculative4x8-tokens28: 5576 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85595 MiB outside PyTorch
+  captured speculative4x8-tokens28 in 0.20s
+  capturing speculative8x8-tokens22: 5570 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85601 MiB outside PyTorch
+  captured speculative8x8-tokens22 in 0.18s
+  capturing speculative6x8-tokens24: 5562 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85609 MiB outside PyTorch
+  captured speculative6x8-tokens24 in 0.18s
+  capturing speculative4x8-tokens26: 5556 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85615 MiB outside PyTorch
+  captured speculative4x8-tokens26 in 0.19s
+  capturing speculative8x8-tokens20: 5550 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85621 MiB outside PyTorch
+  captured speculative8x8-tokens20 in 0.18s
+  capturing speculative6x8-tokens22: 5546 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85625 MiB outside PyTorch
+  captured speculative6x8-tokens22 in 0.18s
+  capturing speculative4x8-tokens24: 5538 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85633 MiB outside PyTorch
+  captured speculative4x8-tokens24 in 0.20s
+  capturing speculative8x8-tokens18: 5534 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85637 MiB outside PyTorch
+  captured speculative8x8-tokens18 in 0.21s
+  capturing speculative6x8-tokens20: 5528 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85643 MiB outside PyTorch
+  captured speculative6x8-tokens20 in 0.19s
+  capturing speculative4x8-tokens22: 5524 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85647 MiB outside PyTorch
+  captured speculative4x8-tokens22 in 0.21s
+  capturing speculative6x8-tokens18: 5518 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85653 MiB outside PyTorch
+  captured speculative6x8-tokens18 in 0.19s
+  capturing speculative4x8-tokens20: 5512 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85659 MiB outside PyTorch
+  captured speculative4x8-tokens20 in 0.21s
+  capturing speculative8x8-tokens16: 5506 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85665 MiB outside PyTorch
+  captured speculative8x8-tokens16 in 0.20s
+  capturing speculative4x8-tokens18: 5502 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85669 MiB outside PyTorch
+  captured speculative4x8-tokens18 in 0.20s
+  capturing speculative8x8-tokens14: 5496 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85675 MiB outside PyTorch
+  captured speculative8x8-tokens14 in 0.20s
+  capturing speculative6x8-tokens16: 5492 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85679 MiB outside PyTorch
+  captured speculative6x8-tokens16 in 0.20s
+  capturing speculative8x8-tokens12: 5484 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85687 MiB outside PyTorch
+  captured speculative8x8-tokens12 in 0.18s
+  capturing speculative6x8-tokens14: 5480 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85691 MiB outside PyTorch
+  captured speculative6x8-tokens14 in 0.18s
+  capturing speculative4x8-tokens16: 5472 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85699 MiB outside PyTorch
+  captured speculative4x8-tokens16 in 0.18s
+  capturing speculative6x8-tokens12: 5468 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85703 MiB outside PyTorch
+  captured speculative6x8-tokens12 in 0.18s
+  capturing speculative4x8-tokens14: 5460 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85711 MiB outside PyTorch
+  captured speculative4x8-tokens14 in 0.18s
+  capturing speculative2x8-tokens16: 5456 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85715 MiB outside PyTorch
+  captured speculative2x8-tokens16 in 0.19s
+  capturing speculative4x8-tokens13: 5450 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85721 MiB outside PyTorch
+  captured speculative4x8-tokens13 in 0.19s
+  capturing speculative4x8-tokens12: 5446 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85725 MiB outside PyTorch
+  captured speculative4x8-tokens12 in 0.21s
+  capturing speculative2x8-tokens14: 5440 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85731 MiB outside PyTorch
+  captured speculative2x8-tokens14 in 0.20s
+  capturing vision4096: 5436 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85735 MiB outside PyTorch
+  captured vision4096 in 0.04s
+  capturing speculative4x8-tokens11: 5432 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85739 MiB outside PyTorch
+  captured speculative4x8-tokens11 in 0.19s
+  capturing speculative2x8-tokens13: 5426 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85745 MiB outside PyTorch
+  captured speculative2x8-tokens13 in 0.19s
+  capturing speculative4x8-tokens10: 5422 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85749 MiB outside PyTorch
+  captured speculative4x8-tokens10 in 0.19s
+  capturing speculative2x8-tokens12: 5416 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85755 MiB outside PyTorch
+  captured speculative2x8-tokens12 in 0.19s
+  capturing speculative4x8-tokens9: 5410 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85761 MiB outside PyTorch
+  captured speculative4x8-tokens9 in 0.19s
+  capturing speculative2x8-tokens11: 5404 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85767 MiB outside PyTorch
+  captured speculative2x8-tokens11 in 0.19s
+  capturing speculative2x8-tokens10: 5400 MiB free, 1012 MiB allocated, 6170 MiB
+reserved, 85771 MiB outside PyTorch
+  captured speculative2x8-tokens10 in 0.19s
+  capturing speculative2x8-tokens9: 5394 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85777 MiB outside PyTorch
+  captured speculative2x8-tokens9 in 0.20s
+  capturing speculative4x8-tokens8: 5390 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85781 MiB outside PyTorch
+  captured speculative4x8-tokens8 in 0.18s
+  capturing speculative4x8-tokens7: 5382 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85789 MiB outside PyTorch
+  captured speculative4x8-tokens7 in 0.18s
+  capturing speculative4x8-tokens6: 5378 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85793 MiB outside PyTorch
+  captured speculative4x8-tokens6 in 0.18s
+  capturing speculative2x8-tokens8: 5372 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85799 MiB outside PyTorch
+  captured speculative2x8-tokens8 in 0.18s
+  capturing speculative2x8-tokens7: 5368 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85803 MiB outside PyTorch
+  captured speculative2x8-tokens7 in 0.18s
+  capturing speculative1x8-tokens8: 5360 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85811 MiB outside PyTorch
+  captured speculative1x8-tokens8 in 0.18s
+  capturing speculative2x8-tokens6: 5354 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85817 MiB outside PyTorch
+  captured speculative2x8-tokens6 in 0.18s
+  capturing speculative1x8-tokens7: 5348 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85823 MiB outside PyTorch
+  captured speculative1x8-tokens7 in 0.21s
+  capturing speculative2x8-tokens5: 5344 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85827 MiB outside PyTorch
+  captured speculative2x8-tokens5 in 0.20s
+  capturing speculative1x8-tokens6: 5338 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85833 MiB outside PyTorch
+  captured speculative1x8-tokens6 in 0.19s
+  capturing speculative1x8-tokens5: 5334 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85837 MiB outside PyTorch
+  captured speculative1x8-tokens5 in 0.19s
+  capturing speculative8x1-tokens8: 5328 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85843 MiB outside PyTorch
+  captured speculative8x1-tokens8 in 0.17s
+  capturing speculative6x1-tokens6: 5322 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85849 MiB outside PyTorch
+  captured speculative6x1-tokens6 in 0.17s
+  capturing speculative2x8-tokens4: 5316 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85855 MiB outside PyTorch
+  captured speculative2x8-tokens4 in 0.18s
+  capturing resume8: 5312 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85859
+MiB outside PyTorch
+  captured resume8 in 0.02s
+  capturing speculative1x8-tokens4: 5312 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85859 MiB outside PyTorch
+  captured speculative1x8-tokens4 in 0.19s
+  capturing speculative1x8-tokens3: 5304 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85867 MiB outside PyTorch
+  captured speculative1x8-tokens3 in 0.19s
+  capturing resume6: 5300 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85871
+MiB outside PyTorch
+  captured resume6 in 0.02s
+  capturing speculative4x1-tokens4: 5300 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85871 MiB outside PyTorch
+  captured speculative4x1-tokens4 in 0.17s
+  capturing vision1024: 5294 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85877 MiB outside PyTorch
+  captured vision1024 in 0.04s
+  capturing resume4: 5294 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85877
+MiB outside PyTorch
+  captured resume4 in 0.02s
+  capturing speculative1x8-tokens2: 5294 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85877 MiB outside PyTorch
+  captured speculative1x8-tokens2 in 0.18s
+  capturing speculative2x1-tokens2: 5288 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85883 MiB outside PyTorch
+  captured speculative2x1-tokens2 in 0.17s
+  capturing resume2: 5282 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85889
+MiB outside PyTorch
+  captured resume2 in 0.01s
+  capturing resume1: 5282 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85889
+MiB outside PyTorch
+  captured resume1 in 0.01s
+  capturing speculative1x1-tokens1: 5282 MiB free, 1012 MiB allocated, 6170 MiB 
+reserved, 85889 MiB outside PyTorch
+  captured speculative1x1-tokens1 in 0.17s
+  capturing vision256: 5278 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85893 MiB outside PyTorch
+  captured vision256 in 0.03s
+  capturing vision64: 5278 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85893 MiB outside PyTorch
+  captured vision64 in 0.03s
+  capturing init8: 5276 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85895 
+MiB outside PyTorch
+  captured init8 in 0.01s
+  capturing restore8: 5276 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85895 MiB outside PyTorch
+  captured restore8 in 0.01s
+  capturing snapshot8: 5276 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85895 MiB outside PyTorch
+  captured snapshot8 in 0.01s
+  capturing init6: 5276 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85895 
+MiB outside PyTorch
+  captured init6 in 0.01s
+  capturing restore6: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured restore6 in 0.01s
+  capturing snapshot6: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured snapshot6 in 0.01s
+  capturing init4: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85897 
+MiB outside PyTorch
+  captured init4 in 0.01s
+  capturing restore4: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured restore4 in 0.01s
+  capturing snapshot4: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured snapshot4 in 0.01s
+  capturing init2: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85897 
+MiB outside PyTorch
+  captured init2 in 0.01s
+  capturing restore2: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured restore2 in 0.01s
+  capturing snapshot2: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured snapshot2 in 0.01s
+  capturing init1: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 85897 
+MiB outside PyTorch
+  captured init1 in 0.01s
+  capturing restore1: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured restore1 in 0.01s
+  capturing snapshot1: 5274 MiB free, 1012 MiB allocated, 6170 MiB reserved, 
+85897 MiB outside PyTorch
+  captured snapshot1 in 0.01s
+[    OK    ] Prepare serving graphs.  captured snapshot1 in 0.…  106/106  143.3s
+[ STARTED  ] Wait for tensor-parallel ranks.
+[    OK    ] Wait for tensor-parallel ranks.  3/3  0.1s
+[ PENDING  ] Clear disposable storage.  0.0s
+[    OK    ] Clear disposable storage.  5458948078 bytes  0.1s
+[ PENDING  ] Inspect CUDA graph functions.  0.0s
+[    OK    ] Inspect CUDA graph functions.  9816 functions, 5897 modules  0.6s
+[ PENDING  ] Serialize CUDA graphs.  0.0s
+[    OK    ] Serialize CUDA graphs.  106 graphs, 145692019 bytes  0.5s
+export: rank 0: kernel argument scan: 26990 occurrences and 1122 distinct addresses fall inside the recorded address envelope but resolve to no active recorded allocation (gap or inactive range), so each may be a stale pointer or a numeric constant
+export: rank 0:   graph "prefill4096" node 66 kernel nvjet_sm120_tst_mma_256x112x64_2_64x56x64_tmaAB_alignCD4_bz_TNNN (module-30), argument 0, offset 48: 0x100000000ed0 (80 occurrences)
+export: rank 0:   graph "prefill4096" node 100 kernel kernel_cutlass_kernel_b12xattentionpagedforward_extend_genericPagedForwardKernel_object_at__tensorptrbf16gmemalign16oi64div8i64div81_tensorptri8gmemalign16oi64div16i64div16i64div161_tenso_0 (module-9), argument 17, offset 8: 0x10000000000c (96 occurrences)
+export: rank 0:   graph "prefill4096" node 102 kernel nvjet_sm120_tst_mma_160x128x64_2_80x32x64_tmaAB_alignCD4_bz_TNNN (module-52), argument 0, offset 48: 0x100000001200 (97 occurrences)
+export: rank 0:   graph "prefill4096" node 199 kernel kernel_cutlass_kernel_b12xmoe_sharedkernelssituMoEDynamicKernelSitu_object_at__tensorptrbf16gmemalign16o460846081_tensorptri32gmemo1_tensorptrf32gmemo1_tensorptri8gmemalign16o1_tensorptri_0 (module-23), argument 25, offset 16: 0x510000000900 (1056 occurrences)
+export: rank 0:   graph "prefill4096" node 1171 kernel nvjet_sm120_tst_mma_96x256x64_2_48x64x64_tmaAB_alignCD4_bz_TNNN (module-22), argument 0, offset 48: 0x100000000cd0 (16 occurrences)
+export: rank 0:   graph "prefill4096" node 1172 kernel nvjet_sm120_tst_mma_64x120x64_4_16x120x64_tmaAB_alignCD4_bz_TNNN (module-49), argument 0, offset 48: 0x100000000108 (32 occurrences)
+export: rank 0:   graph "prefill4096" node 10460 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_ (module-63), argument 0, offset 8: 0x120000000004 (480 occurrences)
+export: rank 0:   graph "prefill4096" node 10466 kernel nvjet_sm120_tst_mma_128x96x64_3_64x24x64_tmaAB_alignCD4_bz_TNNN (module-20), argument 0, offset 48: 0x100000000200 (10 occurrences)
+export: rank 0:   graph "terminal_prefill4096" node 10458 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_14func_wrapper_tIfNS0_13MaxNanFunctorIfEEEEjfLi4ELi4EEEEEvT1_ (module-118), argument 0, offset 16: 0x320000000001 (28 occurrences)
+export: rank 0:   graph "prefill3072" node 66 kernel nvjet_sm120_tst_mma_128x176x64_2_32x88x64_tmaAB_alignCD4_bz_TNNN (module-199), argument 0, offset 48: 0xc0000000ed0 (80 occurrences)
+export: rank 0:   … 1112 more distinct addresses (25015 occurrences) not shown
+[ PENDING  ] Capture compiled modules and globals.  0.0s
+export: rank 2: kernel argument scan: 24888 occurrences and 1154 distinct addresses fall inside the recorded address envelope but resolve to no active recorded allocation (gap or inactive range), so each may be a stale pointer or a numeric constant
+export: rank 2:   graph "prefill4096" node 66 kernel nvjet_sm120_tst_mma_256x112x64_2_64x56x64_tmaAB_alignCD4_bz_TNNN (module-54), argument 0, offset 48: 0x100000000ed0 (80 occurrences)
+export: rank 2:   graph "prefill4096" node 100 kernel kernel_cutlass_kernel_b12xattentionpagedforward_extend_genericPagedForwardKernel_object_at__tensorptrbf16gmemalign16oi64div8i64div81_tensorptri8gmemalign16oi64div16i64div16i64div161_tenso_0 (module-16), argument 17, offset 8: 0x10000000000c (96 occurrences)
+export: rank 2:   graph "prefill4096" node 102 kernel nvjet_sm120_tst_mma_160x128x64_2_80x32x64_tmaAB_alignCD4_bz_TNNN (module-13), argument 0, offset 48: 0x100000001200 (97 occurrences)
+export: rank 2:   graph "prefill4096" node 199 kernel kernel_cutlass_kernel_b12xmoe_sharedkernelssituMoEDynamicKernelSitu_object_at__tensorptrbf16gmemalign16o460846081_tensorptri32gmemo1_tensorptrf32gmemo1_tensorptri8gmemalign16o1_tensorptri_0 (module-29), argument 25, offset 16: 0x510000000900 (1056 occurrences)
+export: rank 2:   graph "prefill4096" node 1171 kernel nvjet_sm120_tst_mma_96x256x64_2_48x64x64_tmaAB_alignCD4_bz_TNNN (module-14), argument 0, offset 48: 0x100000000cd0 (16 occurrences)
+export: rank 2:   graph "prefill4096" node 1172 kernel nvjet_sm120_tst_mma_64x120x64_4_16x120x64_tmaAB_alignCD4_bz_TNNN (module-25), argument 0, offset 48: 0x100000000108 (32 occurrences)
+export: rank 2:   graph "prefill4096" node 10460 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_ (module-55), argument 0, offset 8: 0x120000000004 (480 occurrences)
+export: rank 2:   graph "prefill4096" node 10466 kernel nvjet_sm120_tst_mma_128x96x64_3_64x24x64_tmaAB_alignCD4_bz_TNNN (module-56), argument 0, offset 48: 0x100000000200 (10 occurrences)
+export: rank 2:   graph "terminal_prefill4096" node 10458 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_14func_wrapper_tIfNS0_13MaxNanFunctorIfEEEEjfLi4ELi4EEEEEvT1_ (module-118), argument 0, offset 16: 0x320000000001 (28 occurrences)
+export: rank 2:   graph "prefill3072" node 66 kernel nvjet_sm120_tst_mma_128x176x64_2_32x88x64_tmaAB_alignCD4_bz_TNNN (module-205), argument 0, offset 48: 0xc0000000ed0 (80 occurrences)
+export: rank 2:   … 1144 more distinct addresses (22913 occurrences) not shown
+export: rank 3: kernel argument scan: 26983 occurrences and 1132 distinct addresses fall inside the recorded address envelope but resolve to no active recorded allocation (gap or inactive range), so each may be a stale pointer or a numeric constant
+export: rank 3:   graph "prefill4096" node 66 kernel nvjet_sm120_tst_mma_256x112x64_2_64x56x64_tmaAB_alignCD4_bz_TNNN (module-39), argument 0, offset 48: 0x100000000ed0 (80 occurrences)
+export: rank 3:   graph "prefill4096" node 100 kernel kernel_cutlass_kernel_b12xattentionpagedforward_extend_genericPagedForwardKernel_object_at__tensorptrbf16gmemalign16oi64div8i64div81_tensorptri8gmemalign16oi64div16i64div16i64div161_tenso_0 (module-16), argument 17, offset 8: 0x10000000000c (96 occurrences)
+export: rank 3:   graph "prefill4096" node 102 kernel nvjet_sm120_tst_mma_160x128x64_2_80x32x64_tmaAB_alignCD4_bz_TNNN (module-8), argument 0, offset 48: 0x100000001200 (97 occurrences)
+export: rank 3:   graph "prefill4096" node 199 kernel kernel_cutlass_kernel_b12xmoe_sharedkernelssituMoEDynamicKernelSitu_object_at__tensorptrbf16gmemalign16o460846081_tensorptri32gmemo1_tensorptrf32gmemo1_tensorptri8gmemalign16o1_tensorptri_0 (module-47), argument 25, offset 16: 0x510000000900 (1056 occurrences)
+export: rank 3:   graph "prefill4096" node 1171 kernel nvjet_sm120_tst_mma_96x256x64_2_48x64x64_tmaAB_alignCD4_bz_TNNN (module-12), argument 0, offset 48: 0x100000000cd0 (16 occurrences)
+export: rank 3:   graph "prefill4096" node 1172 kernel nvjet_sm120_tst_mma_64x120x64_4_16x120x64_tmaAB_alignCD4_bz_TNNN (module-41), argument 0, offset 48: 0x100000000108 (32 occurrences)
+export: rank 3:   graph "prefill4096" node 10460 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_ (module-59), argument 0, offset 8: 0x120000000004 (480 occurrences)
+export: rank 3:   graph "prefill4096" node 10466 kernel nvjet_sm120_tst_mma_128x96x64_3_64x24x64_tmaAB_alignCD4_bz_TNNN (module-49), argument 0, offset 48: 0x100000000200 (10 occurrences)
+export: rank 3:   graph "terminal_prefill4096" node 10458 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_14func_wrapper_tIfNS0_13MaxNanFunctorIfEEEEjfLi4ELi4EEEEEvT1_ (module-118), argument 0, offset 16: 0x320000000001 (28 occurrences)
+export: rank 3:   graph "prefill3072" node 66 kernel nvjet_sm120_tst_mma_128x176x64_2_32x88x64_tmaAB_alignCD4_bz_TNNN (module-203), argument 0, offset 48: 0xc0000000ed0 (80 occurrences)
+export: rank 3:   … 1122 more distinct addresses (25008 occurrences) not shown
+export: rank 1: kernel argument scan: 26411 occurrences and 1129 distinct addresses fall inside the recorded address envelope but resolve to no active recorded allocation (gap or inactive range), so each may be a stale pointer or a numeric constant
+export: rank 1:   graph "prefill4096" node 66 kernel nvjet_sm120_tst_mma_256x112x64_2_64x56x64_tmaAB_alignCD4_bz_TNNN (module-25), argument 0, offset 48: 0x100000000ed0 (80 occurrences)
+export: rank 1:   graph "prefill4096" node 100 kernel kernel_cutlass_kernel_b12xattentionpagedforward_extend_genericPagedForwardKernel_object_at__tensorptrbf16gmemalign16oi64div8i64div81_tensorptri8gmemalign16oi64div16i64div16i64div161_tenso_0 (module-16), argument 17, offset 8: 0x10000000000c (96 occurrences)
+export: rank 1:   graph "prefill4096" node 102 kernel nvjet_sm120_tst_mma_160x128x64_2_80x32x64_tmaAB_alignCD4_bz_TNNN (module-27), argument 0, offset 48: 0x100000001200 (97 occurrences)
+export: rank 1:   graph "prefill4096" node 199 kernel kernel_cutlass_kernel_b12xmoe_sharedkernelssituMoEDynamicKernelSitu_object_at__tensorptrbf16gmemalign16o460846081_tensorptri32gmemo1_tensorptrf32gmemo1_tensorptri8gmemalign16o1_tensorptri_0 (module-33), argument 25, offset 16: 0x510000000900 (1056 occurrences)
+export: rank 1:   graph "prefill4096" node 1171 kernel nvjet_sm120_tst_mma_96x256x64_2_48x64x64_tmaAB_alignCD4_bz_TNNN (module-30), argument 0, offset 48: 0x100000000cd0 (16 occurrences)
+export: rank 1:   graph "prefill4096" node 1172 kernel nvjet_sm120_tst_mma_64x120x64_4_16x120x64_tmaAB_alignCD4_bz_TNNN (module-23), argument 0, offset 48: 0x100000000108 (32 occurrences)
+export: rank 1:   graph "prefill4096" node 10460 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_7MeanOpsIffffEEjfLi4ELi4EEEEEvT1_ (module-47), argument 0, offset 8: 0x120000000004 (480 occurrences)
+export: rank 1:   graph "prefill4096" node 10466 kernel nvjet_sm120_tst_mma_128x96x64_3_64x24x64_tmaAB_alignCD4_bz_TNNN (module-14), argument 0, offset 48: 0x100000000200 (10 occurrences)
+export: rank 1:   graph "terminal_prefill4096" node 10458 kernel _ZN2at6native13reduce_kernelILi512ELi1ENS0_8ReduceOpIfNS0_14func_wrapper_tIfNS0_13MaxNanFunctorIfEEEEjfLi4ELi4EEEEEvT1_ (module-118), argument 0, offset 16: 0x320000000001 (28 occurrences)
+export: rank 1:   graph "prefill3072" node 66 kernel nvjet_sm120_tst_mma_128x176x64_2_32x88x64_tmaAB_alignCD4_bz_TNNN (module-196), argument 0, offset 48: 0xc0000000ed0 (80 occurrences)
+export: rank 1:   … 1119 more distinct addresses (24436 occurrences) not shown
+[    OK    ] Capture compiled modules and globals.  259279584 bytes, 657164 global bytes downloaded, 4008 duplicate stateless modules collapsed (54150984 bytes saved; 104 post-prune)  0.5s
+[ PENDING  ] Scan and copy reachable storage.  0.0s
+[    OK    ] Scan and copy reachable storage.  779684880 bytes scanned, 779684880 bytes downloaded, 0 bytes stored; 143 allocations omitted  0.9s
+[ PENDING  ] Materialize weight payloads.  0.0s
+[ PENDING  ] Materialize weight payloads.  10.0s
+[ PENDING  ] Materialize weight payloads.  20.0s
+[ PENDING  ] Materialize weight payloads.  30.0s
+[ PENDING  ] Materialize weight payloads.  40.0s
+[ PENDING  ] Materialize weight payloads.  50.0s
+[ PENDING  ] Materialize weight payloads.  60.0s
+[ PENDING  ] Materialize weight payloads.  70.0s
+[ PENDING  ] Materialize weight payloads.  80.0s
+[ PENDING  ] Materialize weight payloads.  90.0s
+[ PENDING  ] Materialize weight payloads.  100.0s
+[ PENDING  ] Materialize weight payloads.  110.0s
+[ PENDING  ] Materialize weight payloads.  120.0s
+[ PENDING  ] Materialize weight payloads.  130.0s
+[ PENDING  ] Materialize weight payloads.  140.0s
+[ PENDING  ] Materialize weight payloads.  150.0s
+[ PENDING  ] Materialize weight payloads.  160.0s
+[ PENDING  ] Materialize weight payloads.  170.0s
+[ PENDING  ] Materialize weight payloads.  180.0s
+[ PENDING  ] Materialize weight payloads.  190.0s
+[ PENDING  ] Materialize weight payloads.  200.0s
+[ PENDING  ] Materialize weight payloads.  210.0s
+[ PENDING  ] Export frontend assets.  0.0s
+[    OK    ] Export frontend assets.  0.0s
+[    OK    ] Materialize weight payloads.  219.2s
+[ STARTED  ] Wait for rank exports.
+[    OK    ] Wait for rank exports.  3/3  2.1s
+[ STARTED  ] Release preparation resources.
+[    OK    ] Release preparation resources.  10.1s
+[ PENDING  ] Assemble core payloads.  0.0s
+[    OK    ] Assemble core payloads.  4 ranks  2.1s
+[ PENDING  ] Validate core publication.  0.0s
+[    OK    ] Validate core publication.  1 deployments  0.0s
+[ PENDING  ] Verify frontend payloads.  0.0s
+[    OK    ] Verify frontend payloads.  26178678 bytes  0.0s
+[ PENDING  ] Compress and publish rank 0 executables.  0.0s
+[    OK    ] Compress and publish rank 0 executables.  404314439 plaintext bytes  0.4s
+[ PENDING  ] Verify and publish rank 0 data.  0.0s
+[    OK    ] Verify and publish rank 0 data.  87391222420 source bytes verified  5.3s
+[ PENDING  ] Compress and publish rank 1 executables.  0.0s
+[    OK    ] Compress and publish rank 1 executables.  404327823 plaintext bytes  0.6s
+[ PENDING  ] Verify and publish rank 1 data.  0.0s
+[    OK    ] Verify and publish rank 1 data.  87391225688 source bytes verified  5.3s
+[ PENDING  ] Compress and publish rank 2 executables.  0.0s
+[    OK    ] Compress and publish rank 2 executables.  404330151 plaintext bytes  0.4s
+[ PENDING  ] Verify and publish rank 2 data.  0.0s
+[    OK    ] Verify and publish rank 2 data.  87391225728 source bytes verified  5.2s
+[ PENDING  ] Compress and publish rank 3 executables.  0.0s
+[    OK    ] Compress and publish rank 3 executables.  404314559 plaintext bytes  0.5s
+[ PENDING  ] Verify and publish rank 3 data.  0.0s
+[    OK    ] Verify and publish rank 3 data.  87387565364 source bytes verified  5.3s
+[ PENDING  ] Verify and publish shared data.  0.0s
+[    OK    ] Verify and publish shared data.  0 source bytes verified  0.0s
+[ PENDING  ] Sign and publish core metadata.  0.0s
+[    OK    ] Sign and publish core metadata.  44205174 metadata bytes  0.2s
+[ PENDING  ] Commit core.  0.0s
+[    OK    ] Commit core.  /root/.cache/flare/cores/models/Inkling-2-Small-NVFP4/gb202-tp4-202612120731  0.0s
+GPU memory inventory at export (physical bytes; aliased storage counted once)
+Rank 0 / CUDA 0: 92,069.38 MiB used, 5,271.50 MiB free
+  Core fixed mappings: 86,198.00 MiB; kernel globals: 641.76 KiB
+  Retained storage: 86,198.63 MiB
+    Weights / numeric constants: 83,302.36 MiB
+      46,656.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      23,328.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      5,832.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      2,916.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      1,600.88 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.p
+rojections[*] — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      2,969.48 MiB  in 72 other source groups
+    Graph capture pool: 1,012.00 MiB
+      1,012.00 MiB  shared CUDA graph pool — ignition/preparation/capture.py
+    TP communication: 714.00 MiB
+      714.00 MiB  PeerStorage.owned — ignition/preparation/peer_storage.py
+    Other owned tensors: 639.07 MiB
+      576.00 MiB  resources[19]<VisionState>.arena — 
+ignition/components/vision_state.py:25
+      6.11 MiB  resources[2]<DeviceRequestState>.histogram — 
+ignition/components/sampling.py:71
+      4.50 MiB  
+resources[14]<PCIeAllReduce>._bf16_twoshot<PCIeTwoShotBF16>._push_shard — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/comm/pc
+ie/pcie_twoshot_bf16.py:126
+      1.50 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.r
+elative_rows — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      1.12 MiB  
+resources[7]['terminal_prefill3072']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.ids — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      49.84 MiB  in 2197 other source groups
+    Graph I/O / persistent state: 310.92 MiB
+      300.00 MiB  buffers['vision_pixel_values']
+      6.11 MiB  resources[4]<AdmissionBuffers>.admission_histogram — 
+ignition/components/sampling.py:172
+      2.00 MiB  buffers['vision_interpolation_indices']
+      1.00 MiB  buffers['vision_position_ids']
+      1.00 MiB  buffers['vision_interpolation_weights']
+      833.32 KiB  in 44 other source groups
+    Allocator slack: 180.25 MiB
+      168.84 MiB  inactive blocks / alignment
+      11.41 MiB  persistent tensor alignment / mapping tail
+    Unknown storage: 39.39 MiB
+      39.39 MiB  unattributed
+    Kernel globals: 641.76 KiB
+      100.00 KiB  module-121.precalc_xorwow_matrix
+      100.00 KiB  module-121.precalc_xorwow_offset_matrix
+      100.00 KiB  module-122.precalc_xorwow_matrix
+      100.00 KiB  module-122.precalc_xorwow_offset_matrix
+      2.25 KiB  module-121.mrg32k3aM1
+      239.51 KiB  in 7845 other source groups
+  Preparation-only storage: 4,388.13 MiB
+    Allocator slack: 3,981.67 MiB
+      3,981.67 MiB  inactive blocks / alignment
+    Preparation cache backing: 288.00 MiB
+      252.00 MiB  continuations — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      28.00 MiB  in 14 other source groups
+    Unknown storage: 96.13 MiB
+      96.13 MiB  unattributed
+    Other owned tensors: 22.33 MiB
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*] — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/prepara
+tion/types.py:520
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.weights — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.ids — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.38 MiB  
+resources[7]['terminal_prefill4096']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      15.02 MiB  in 164 other source groups
+  PyTorch allocated / reserved: 1,011.28 MiB / 6,170.00 MiB (overlaps storage 
+above)
+  Cache physically backed for preparation: 288.00 MiB; serving capacity is sized
+at load
+  Mapped host: 0 B; imported peers: 2,142.00 MiB (excluded from local VRAM)
+  Graphs: 106; kernels: 9816 in 5793 modules (246.64 MiB cubin data, not 
+resident VRAM)
+  Device usage minus tracked physical storage: 1,482.62 MiB
+Rank 1 / CUDA 1: 92,069.38 MiB used, 5,271.50 MiB free
+  Core fixed mappings: 86,198.00 MiB; kernel globals: 641.76 KiB
+  Retained storage: 86,198.63 MiB
+    Weights / numeric constants: 83,302.36 MiB
+      46,656.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      23,328.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      5,832.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      2,916.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      1,600.88 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.p
+rojections[*] — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      2,969.48 MiB  in 72 other source groups
+    Graph capture pool: 1,012.00 MiB
+      1,012.00 MiB  shared CUDA graph pool — ignition/preparation/capture.py
+    TP communication: 714.00 MiB
+      714.00 MiB  PeerStorage.owned — ignition/preparation/peer_storage.py
+    Other owned tensors: 639.07 MiB
+      576.00 MiB  resources[19]<VisionState>.arena — 
+ignition/components/vision_state.py:25
+      6.11 MiB  resources[2]<DeviceRequestState>.histogram — 
+ignition/components/sampling.py:71
+      4.50 MiB  
+resources[14]<PCIeAllReduce>._bf16_twoshot<PCIeTwoShotBF16>._push_shard — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/comm/pc
+ie/pcie_twoshot_bf16.py:126
+      1.50 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.r
+elative_rows — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      1.12 MiB  
+resources[7]['terminal_prefill3072']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.ids — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      49.84 MiB  in 2197 other source groups
+    Graph I/O / persistent state: 310.92 MiB
+      300.00 MiB  buffers['vision_pixel_values']
+      6.11 MiB  resources[4]<AdmissionBuffers>.admission_histogram — 
+ignition/components/sampling.py:172
+      2.00 MiB  buffers['vision_interpolation_indices']
+      1.00 MiB  buffers['vision_position_ids']
+      1.00 MiB  buffers['vision_interpolation_weights']
+      833.32 KiB  in 44 other source groups
+    Allocator slack: 180.25 MiB
+      168.84 MiB  inactive blocks / alignment
+      11.41 MiB  persistent tensor alignment / mapping tail
+    Unknown storage: 39.39 MiB
+      39.39 MiB  unattributed
+    Kernel globals: 641.76 KiB
+      100.00 KiB  module-121.precalc_xorwow_matrix
+      100.00 KiB  module-121.precalc_xorwow_offset_matrix
+      100.00 KiB  module-122.precalc_xorwow_matrix
+      100.00 KiB  module-122.precalc_xorwow_offset_matrix
+      2.25 KiB  module-121.mrg32k3aM1
+      239.51 KiB  in 7845 other source groups
+  Preparation-only storage: 4,388.13 MiB
+    Allocator slack: 3,981.67 MiB
+      3,981.67 MiB  inactive blocks / alignment
+    Preparation cache backing: 288.00 MiB
+      252.00 MiB  continuations — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      28.00 MiB  in 14 other source groups
+    Unknown storage: 96.13 MiB
+      96.13 MiB  unattributed
+    Other owned tensors: 22.33 MiB
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*] — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/prepara
+tion/types.py:520
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.weights — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.ids — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.38 MiB  
+resources[7]['terminal_prefill4096']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      15.02 MiB  in 164 other source groups
+  PyTorch allocated / reserved: 1,011.28 MiB / 6,170.00 MiB (overlaps storage 
+above)
+  Cache physically backed for preparation: 288.00 MiB; serving capacity is sized
+at load
+  Mapped host: 0 B; imported peers: 2,142.00 MiB (excluded from local VRAM)
+  Graphs: 106; kernels: 9816 in 5793 modules (246.65 MiB cubin data, not 
+resident VRAM)
+  Device usage minus tracked physical storage: 1,482.62 MiB
+Rank 2 / CUDA 2: 92,069.38 MiB used, 5,271.50 MiB free
+  Core fixed mappings: 86,198.00 MiB; kernel globals: 641.76 KiB
+  Retained storage: 86,198.63 MiB
+    Weights / numeric constants: 83,302.36 MiB
+      46,656.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      23,328.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      5,832.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      2,916.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      1,600.88 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.p
+rojections[*] — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      2,969.48 MiB  in 72 other source groups
+    Graph capture pool: 1,012.00 MiB
+      1,012.00 MiB  shared CUDA graph pool — ignition/preparation/capture.py
+    TP communication: 714.00 MiB
+      714.00 MiB  PeerStorage.owned — ignition/preparation/peer_storage.py
+    Other owned tensors: 639.07 MiB
+      576.00 MiB  resources[19]<VisionState>.arena — 
+ignition/components/vision_state.py:25
+      6.11 MiB  resources[2]<DeviceRequestState>.histogram — 
+ignition/components/sampling.py:71
+      4.50 MiB  
+resources[14]<PCIeAllReduce>._bf16_twoshot<PCIeTwoShotBF16>._push_shard — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/comm/pc
+ie/pcie_twoshot_bf16.py:126
+      1.50 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.r
+elative_rows — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      1.12 MiB  
+resources[7]['terminal_prefill3072']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.ids — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      49.84 MiB  in 2197 other source groups
+    Graph I/O / persistent state: 310.92 MiB
+      300.00 MiB  buffers['vision_pixel_values']
+      6.11 MiB  resources[4]<AdmissionBuffers>.admission_histogram — 
+ignition/components/sampling.py:172
+      2.00 MiB  buffers['vision_interpolation_indices']
+      1.00 MiB  buffers['vision_position_ids']
+      1.00 MiB  buffers['vision_interpolation_weights']
+      833.32 KiB  in 44 other source groups
+    Allocator slack: 180.25 MiB
+      168.84 MiB  inactive blocks / alignment
+      11.41 MiB  persistent tensor alignment / mapping tail
+    Unknown storage: 39.39 MiB
+      39.39 MiB  unattributed
+    Kernel globals: 641.76 KiB
+      100.00 KiB  module-121.precalc_xorwow_matrix
+      100.00 KiB  module-121.precalc_xorwow_offset_matrix
+      100.00 KiB  module-122.precalc_xorwow_matrix
+      100.00 KiB  module-122.precalc_xorwow_offset_matrix
+      2.25 KiB  module-121.mrg32k3aM1
+      239.51 KiB  in 7845 other source groups
+  Preparation-only storage: 4,388.13 MiB
+    Allocator slack: 3,981.67 MiB
+      3,981.67 MiB  inactive blocks / alignment
+    Preparation cache backing: 288.00 MiB
+      252.00 MiB  continuations — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      28.00 MiB  in 14 other source groups
+    Unknown storage: 96.13 MiB
+      96.13 MiB  unattributed
+    Other owned tensors: 22.33 MiB
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*] — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/prepara
+tion/types.py:520
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.weights — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.ids — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.38 MiB  
+resources[7]['terminal_prefill4096']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      15.02 MiB  in 164 other source groups
+  PyTorch allocated / reserved: 1,011.28 MiB / 6,170.00 MiB (overlaps storage 
+above)
+  Cache physically backed for preparation: 288.00 MiB; serving capacity is sized
+at load
+  Mapped host: 0 B; imported peers: 2,142.00 MiB (excluded from local VRAM)
+  Graphs: 106; kernels: 9816 in 5793 modules (246.65 MiB cubin data, not 
+resident VRAM)
+  Device usage minus tracked physical storage: 1,482.62 MiB
+Rank 3 / CUDA 3: 92,151.81 MiB used, 5,186.06 MiB free
+  Core fixed mappings: 86,198.00 MiB; kernel globals: 641.76 KiB
+  Retained storage: 86,198.63 MiB
+    Weights / numeric constants: 83,300.67 MiB
+      46,656.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      23,328.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_fp4 — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      5,832.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w1_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      2,916.00 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.experts<PreparedExperts>._imp
+l<B12XFP4ExpertWeights>.w2_blockscale — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/moe/fus
+ed_moe/_impl.py:438
+      1,600.88 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.p
+rojections[*] — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      2,967.80 MiB  in 72 other source groups
+    Graph capture pool: 1,012.00 MiB
+      1,012.00 MiB  shared CUDA graph pool — ignition/preparation/capture.py
+    TP communication: 714.00 MiB
+      714.00 MiB  PeerStorage.owned — ignition/preparation/peer_storage.py
+    Other owned tensors: 640.76 MiB
+      576.00 MiB  resources[19]<VisionState>.arena — 
+ignition/components/vision_state.py:25
+      6.11 MiB  resources[2]<DeviceRequestState>.histogram — 
+ignition/components/sampling.py:71
+      4.50 MiB  
+resources[14]<PCIeAllReduce>._bf16_twoshot<PCIeTwoShotBF16>._push_shard — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/comm/pc
+ie/pcie_twoshot_bf16.py:126
+      1.69 MiB  resources[0]<ModelWeights>.embedding — 
+/opt/hfr/hyperflare_recipes/recipes/inkling2/weights.py:40
+      1.50 MiB  
+resources[0]<ModelWeights>.layers[*]<LayerWeights>.attention<AttentionWeights>.r
+elative_rows — /opt/hfr/hyperflare_recipes/recipes/inkling2/attention.py:70
+      50.97 MiB  in 2198 other source groups
+    Graph I/O / persistent state: 310.92 MiB
+      300.00 MiB  buffers['vision_pixel_values']
+      6.11 MiB  resources[4]<AdmissionBuffers>.admission_histogram — 
+ignition/components/sampling.py:172
+      2.00 MiB  buffers['vision_interpolation_indices']
+      1.00 MiB  buffers['vision_position_ids']
+      1.00 MiB  buffers['vision_interpolation_weights']
+      833.32 KiB  in 44 other source groups
+    Allocator slack: 180.31 MiB
+      168.84 MiB  inactive blocks / alignment
+      11.47 MiB  persistent tensor alignment / mapping tail
+    Unknown storage: 39.34 MiB
+      39.34 MiB  unattributed
+    Kernel globals: 641.76 KiB
+      100.00 KiB  module-121.precalc_xorwow_matrix
+      100.00 KiB  module-121.precalc_xorwow_offset_matrix
+      100.00 KiB  module-122.precalc_xorwow_matrix
+      100.00 KiB  module-122.precalc_xorwow_offset_matrix
+      2.25 KiB  module-121.mrg32k3aM1
+      239.51 KiB  in 7845 other source groups
+  Preparation-only storage: 4,388.13 MiB
+    Allocator slack: 3,981.67 MiB
+      3,981.67 MiB  inactive blocks / alignment
+    Preparation cache backing: 288.00 MiB
+      252.00 MiB  continuations — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  draft2.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.key — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      2.00 MiB  layer11.value — 
+ignition/preparation/core_storage.py:CoreStorage.device_allocate
+      28.00 MiB  in 14 other source groups
+    Unknown storage: 96.13 MiB
+      96.13 MiB  unattributed
+    Other owned tensors: 22.33 MiB
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*] — 
+/opt/hfr/.venv/lib/python3.12/site-packages/flashinfer/experimental/b12x/prepara
+tion/types.py:520
+      1.50 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.weights — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.ids — /opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.47 MiB  
+resources[7]['prefill4096']<PreparedGeneration>.decoder<PreparedDecoder>.layers[
+*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared>.owners[
+*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      1.38 MiB  
+resources[7]['terminal_prefill4096']<PreparedGeneration>.decoder<PreparedDecoder
+>.layers[*]<PreparedLayer>.router<PreparedRouter>.plan<Plan>._prepared<_Prepared
+>.owners[*]<RouterScratch>.selected_logits — 
+/opt/hfr/hyperflare_recipes/components/moe.py:28
+      15.02 MiB  in 164 other source groups
+  PyTorch allocated / reserved: 1,011.28 MiB / 6,170.00 MiB (overlaps storage 
+above)
+  Cache physically backed for preparation: 288.00 MiB; serving capacity is sized
+at load
+  Mapped host: 0 B; imported peers: 2,142.00 MiB (excluded from local VRAM)
+  Graphs: 106; kernels: 9816 in 5793 modules (246.64 MiB cubin data, not 
+resident VRAM)
+  Device usage minus tracked physical storage: 1,565.06 MiB
+Graph executable overhead, resident kernel code, untracked driver/library 
+allocations, and other processes are included in device usage but cannot be 
+separated by this snapshot.
+Shared storage lists representative tensor owners; source lines identify owning 
+classes or closures.
+Temporary storage totals include allocator alignment and reservation; they do 
+not measure the exact live-memory peak.
+[ STARTED  ] Clear export staging.
+[    OK    ] Clear export staging.  0.6s
+[    OK    ] Export native core.  /root/.cache/flare/cores/models/Inkli…  289.0s
+Exported cache entry: /root/.cache/flare/cores/models/Inkling-2-Small-NVFP4/gb202-tp4-202612120731
