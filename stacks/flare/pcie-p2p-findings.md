@@ -74,3 +74,27 @@ Measuring step by step (ACS first, then the rest) shows what each change is wort
 - **Still possible without a reboot (source, not tried):** the IOMMU identity switch is not lockdown-gated; it needs only
   CAP_SYS_ADMIN and CAP_SYS_RAWIO (`drivers/iommu/iommu.c` `iommu_group_store_type`). The NVIDIA driver options need a
   driver reload. Both stop the desktop session on greenland.
+
+## 6. IOMMU passthrough + NVIDIA driver options, 06:22–06:28Z (Rick's yes ~06:20Z): prompt processing ~27x faster
+
+- **Applied without a reboot** with stack `gpu-p2p` (b660dac, fdd4c28): `/etc/modprobe.d/homelab-nvidia-p2p.conf` and
+  `reload.sh identity` (driver unloaded ~15 s; desktop, fan curve, lights, DCGM, power limits restarted). The first try
+  (06:22Z) got EPERM on the IOMMU type write; the second (06:23Z) succeeded with every group member unbound (cause of the
+  first refusal unknown; the kernel returns EPERM while a group still has an owner).
+- **Measured:** `flare doctor` 7 of 8 PASS; only "PCIe ACS" still FAIL (`flare-doctor-0624.txt`). Flare still started with
+  `--bypass-performance-check` for that one.
+- **Measured, same sweep script, same core:** (`flare-prefill-sweep-0625.log`, before: `flare-prefill-sweep-0609.log`)
+
+| Prompt tokens | Before (06:09Z) | After (06:25Z) |
+|---|---|---|
+| ~400 | 170 tok/s | 2,033 tok/s |
+| ~2,000 | 137 | 4,899 |
+| ~4,000 | 192 | 5,264 |
+| ~8,000 | 187 | 5,156 |
+| ~16,000 | 191 | 5,114 |
+
+- **Measured, end-to-end** (`flare-e2e-0627.log`): coding answer correct (asserts pass), tool call round trip correct,
+  36,837-token prompt TTFT 7.32 s = 5,031 tok/s (was 182.87 s = 201 tok/s), decode 302–308 tok/s (was 138–152).
+- **Not persistent:** the IOMMU type returns to translated (DMA-FQ) at the next boot; the driver options stay. Keeping
+  passthrough across boots needs `iommu=pt` on the kernel command line (Flare doctor remediation text; kernel-parameters.txt).
+- **Unknown:** whether turning ACS off (boot-time only, section 5) would add anything on top.
