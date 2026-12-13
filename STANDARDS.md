@@ -171,9 +171,9 @@ Source: 2026-11-07 and later operations.
 
 <a id="short-reports"></a>
 
-### Short, and needs-you first
+### Short, and Rick's actions first
 2026-09-27, Rick: "Okay, that was a wall of text." 2026-11-13: "You're burying me here. Help me."
-- Lead with whether Rick must do anything ("nothing needs you").
+- Lead with what Rick must do, if anything. 2026-12-13, Rick (Orca handoff): do not open messages with "nothing needs you".
 - Keep to about 5 lines and at most one yes/no question, never a menu.
 - Batch progress updates. Give detail only on request.
 
@@ -182,6 +182,7 @@ Source: 2026-11-07 and later operations.
 ### Commands in code blocks; links clickable
 2026-11-11, Rick: "Please put commands in a code block." 2026-11-26: "Clickable links only please."
 - Every command for Rick goes in its own fenced block, with the `cd` included.
+- 2026-12-13, Rick (Orca handoff): immediately before each command, say in plain words what it is for.
 - URLs are plain or Markdown links, never inside a code block.
 
 <a id="guidance-inline"></a>
