@@ -48,6 +48,11 @@ if [ -f lab-lead.pub ]; then
   rm -f "$tmp"
   trap - EXIT
 fi
+# tasmania: lab-lead's own ssh config (host names -> tailnet IPs, user lab-lead, its key), so plain `ssh greenland` works
+# in the lab-lead session (step 7, 2026-12-13).
+if [ "$H" = tasmania ]; then
+  sudo install -o "$USER_NAME" -g "$USER_NAME" -m 600 ../../hosts/tasmania/ssh_config.lab-lead "/home/$USER_NAME/.ssh/config"
+fi
 if [ "$H" = tasmania ] && [ -f ../../hosts/tasmania/known_hosts ]; then
   sudo install -o "$USER_NAME" -g "$USER_NAME" -m 644 ../../hosts/tasmania/known_hosts "/home/$USER_NAME/.ssh/known_hosts"
 fi

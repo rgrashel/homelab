@@ -13,6 +13,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 . ./.env
 IMG=node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (same as dsh)
+# tasmania's lead (lab-lead) runs as the lab-lead user since 2026-12-13 (security initiative step 7): never as rick,
+# or a second copy of the same Slack bot would start in rick's account.
+if [ "${HOMELAB_HOST:-}" = tasmania ] && [ "$(id -un)" != lab-lead ]; then echo "lead-channel on tasmania: apply as lab-lead"; exit 1; fi
 share=$HOME/.local/share/lead-channel conf=$HOME/.config/lead-channel state=$HOME/.local/state/lead-channel
 install -d -m 755 "$share" "$HOME/.local/bin" "$state"; install -d -m 700 "$conf" "$conf/mcp"
 CHAT=slack
