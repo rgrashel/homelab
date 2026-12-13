@@ -13,6 +13,9 @@ cd "$(dirname "$0")"
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq uidmap slirp4netns rootlesskit >/dev/null
 [ -f /etc/apparmor.d/rootlesskit ] || { echo "no stock AppArmor profile for rootlesskit"; exit 1; }
 sudo apparmor_parser -r /etc/apparmor.d/rootlesskit   # load it now (kernel.apparmor_restrict_unprivileged_userns=1 here)
+# put <owner> <mode> <dest>: standard input as a file, through a temp file (australia-dev's install is uutils 0.10.0:
+# installing /dev/stdin over an existing file fails with "install: No such file or directory", measured 2026-12-13).
+put() { local t; t=$(mktemp); cat > "$t"; sudo install -o "$1" -g "$1" -m "$2" "$t" "$3"; rm -f "$t"; }
 SUBID=296608   # sub-ids after rick (100000), ground-control (165536) and lab-lead (231072); 65536 each
 i=0
 for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003; do
@@ -24,12 +27,12 @@ for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003; do
   grep -q "^$U:" /etc/subgid || echo "$U:$sub:65536" | sudo tee -a /etc/subgid >/dev/null
   id -nG "$U" | tr ' ' '\n' | grep -qx docker && sudo gpasswd -d "$U" docker >/dev/null
   sudo install -d -o "$U" -g "$U" -m 700 "/home/$U/.ssh"
-  printf 'from="100.111.97.35" %s\n' "$(cat lab-lead.pub)" | sudo install -o "$U" -g "$U" -m 600 /dev/stdin "/home/$U/.ssh/authorized_keys"
+  printf 'from="100.111.97.35" %s\n' "$(cat lab-lead.pub)" | put "$U" 600 "/home/$U/.ssh/authorized_keys"
   for d in .config .config/systemd .config/systemd/user .config/docker; do sudo install -d -o "$U" -g "$U" "/home/$U/$d"; done
   sudo install -o "$U" -g "$U" -m 644 docker.service "/home/$U/.config/systemd/user/docker.service"
   sudo install -o "$U" -g "$U" -m 644 daemon.json "/home/$U/.config/docker/daemon.json"
   # DOCKER_HOST for login shells and for ssh commands (apply.sh), so `docker` reaches the user's own engine.
-  echo "export DOCKER_HOST=unix:///run/user/$id_num/docker.sock" | sudo install -o "$U" -g "$U" -m 644 /dev/stdin "/home/$U/.docker-host"
+  echo "export DOCKER_HOST=unix:///run/user/$id_num/docker.sock" | put "$U" 644 "/home/$U/.docker-host"
   # First line of .bashrc: Ubuntu's .bashrc returns early for non-interactive shells (ssh commands).
   sudo grep -qx '. ~/.docker-host' "/home/$U/.bashrc" || sudo sed -i '1i . ~/.docker-host' "/home/$U/.bashrc"
   sudo loginctl enable-linger "$U"
