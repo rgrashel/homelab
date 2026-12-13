@@ -12,12 +12,15 @@ echo "dev-tools: $(for p in $(sed 's/#.*//' packages); do printf '%s %s; ' "$p" 
 
 # MySQL client option file for shirelto-lead: read-only login to local's MySQL over the tailnet (2026-11-16).
 # Used only as: mysql --defaults-extra-file=~/.config/shirelto-local-readonly/my.cnf
-if [ -s secrets/database_readonly_password ]; then
+# Not for the loop's user ground-control (ground-control#2835): MySQL is not in the loop's tool list (ground-control-lead 2026-12-13).
+if [ -s secrets/database_readonly_password ] && [ "$(id -un)" != ground-control ]; then
   d=~/.config/shirelto-local-readonly; install -d -m 700 "$d"
   t=$(mktemp); chmod 600 "$t"
   printf '[client]\nuser=shirelto-readonly\npassword=%s\nhost=env-router-local.tail6fa71e.ts.net\nport=3306\n' "$(cat secrets/database_readonly_password)" > "$t"
   if cmp -s "$t" "$d/my.cnf"; then rm -f "$t"; else install -m 600 "$t" "$d/my.cnf"; rm -f "$t"; echo "dev-tools: updated $d/my.cnf"; fi
 fi
+
+rm -rf secrets
 
 # Subnet routes: reach dev's VPC (10.1.0.0/16, advertised by env-router-dev) over the tailnet, for shirelto-lead's
 # read-only sign-in to dev's Aurora on 3306 (Rick: read-only DB access in every environment "over the tailnet", 2026-11-15).
