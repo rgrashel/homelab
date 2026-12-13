@@ -19,10 +19,26 @@ set -euo pipefail
 # agy is Rick's own tool signed in with his Google login: install it only into rick's home (2026-12-13, security step 4:
 # lab-lead's copy on tasmania was deleted on Rick's yes; an apply by lab-lead must not put it back).
 [ "$(id -un)" = rick ] || { echo "antigravity-cli: Rick's own tool, apply as rick (running as $(id -un))"; exit 1; }
+bin="$HOME/.local/bin/agy"
+AGY_REMOVE=0; [ -f .env ] && . ./.env
+if [ "$AGY_REMOVE" = 1 ]; then   # removal (env/<host>.env): undo everything below, then list agy's data for a by-path delete
+  if [ -x "$bin" ]; then
+    rc=$(AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 30 "$bin" remote-control status 2>&1 | grep -oE 'Daemon status: [a-z]+' | cut -d' ' -f3 || true)
+    [ "$rc" = active ] && AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 60 "$bin" remote-control stop && echo "antigravity-cli: Remote Control daemon stopped"
+  fi
+  systemctl --user disable --now antigravity-cli-daemon.service 2>/dev/null || true
+  if [ -f /etc/apparmor.d/agy ]; then sudo apparmor_parser -R /etc/apparmor.d/agy; sudo rm -f /etc/apparmor.d/agy; echo "antigravity-cli: AppArmor profile agy removed"; fi
+  rm -f "$bin" && echo "antigravity-cli: $bin removed"
+  echo "antigravity-cli: still running: $(pgrep -u "$(id -u)" -af '(^|/)(agy|antigravity)( |$)' || echo none)"
+  echo "antigravity-cli: agy data left to delete by path:"
+  for p in ~/.gemini ~/.antigravity* ~/.config/antigravity* ~/.cache/antigravity* ~/.local/share/antigravity* ~/.config/systemd/user/antigravity*; do
+    [ -e "$p" ] && du -sh "$p"
+  done
+  exit 0
+fi
 VERSION=1.5.14
 URL=https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.14-5302690847260672/linux-x64/cli_linux_x64.tar.gz
 SHA512=83311d3f354567612dc16c1ae2ea9b503d6f6833aa4e138d39aa229da3f3bb99b0e4d7cca0bce4796b0060d6a51d8113eb7449ed5dc0e7900bf217107ea5bff9
-bin="$HOME/.local/bin/agy"
 have=$([ -x "$bin" ] && AGY_CLI_DISABLE_AUTO_UPDATE=true timeout 20 "$bin" --version 2>/dev/null || true)
 if [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$have" "$VERSION" | sort -V | head -1)" != "$VERSION" ]; then
   d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
