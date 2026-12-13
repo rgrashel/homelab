@@ -102,7 +102,7 @@ stop_watchers() {   # stop_watchers <user>: the watchers and the GitHub gateway 
 case $mode in
 prepare)
   # 1. ground-control's October files (2026-10-11: .claude, .claude-token, .claude.json, .codex), set aside unopened
-  #    (Rick's yes 2026-12-13), so the new logins start clean and the reviewer finds no old config.toml.
+  #    and kept (deleted only on Rick's yes), so the new logins start clean and the reviewer finds no old config.toml.
   aside=$GH/october-20261011
   if [ ! -d "$aside" ]; then
     install -d -m 700 -o $G -g $G "$aside"
