@@ -289,6 +289,113 @@ class SlackBot {
       .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
   }
 
+  renderRichInline(el) {
+    if (!el || typeof el !== 'object') return ''
+    if (el.type === 'text') {
+      const raw = el.text || ''
+      const s = el.style || {}
+      if (!raw || (!s.code && !s.bold && !s.italic && !s.strike)) return raw
+      const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/)
+      if (!m || !m[2]) return raw
+      let inner = m[2]
+      if (s.code) inner = `\`${inner}\``
+      else {
+        if (s.bold) inner = `**${inner}**`
+        if (s.italic) inner = `*${inner}*`
+        if (s.strike) inner = `~~${inner}~~`
+      }
+      return `${m[1]}${inner}${m[3]}`
+    }
+    if (el.type === 'user') return `@${this.username.get(el.user_id) || el.user_id}`
+    if (el.type === 'channel') return `#${this.chanName.get(el.channel_id) || el.channel_id}`
+    if (el.type === 'usergroup') return `@${el.usergroup_id}`
+    if (el.type === 'broadcast') return `@${el.range || 'here'}`
+    if (el.type === 'link') return el.text && el.text !== el.url ? `${el.text} (${el.url})` : (el.url || '')
+    if (el.type === 'emoji') return `:${el.name}:`
+    if (el.type === 'date') return el.fallback || String(el.timestamp || '')
+    return ''
+  }
+
+  renderRichText(block) {
+    const out = []
+    for (const el of block?.elements || []) {
+      if (el.type === 'rich_text_section') {
+        out.push((el.elements || []).map(c => this.renderRichInline(c)).join(''))
+      } else if (el.type === 'rich_text_list') {
+        const pad = '  '.repeat(el.indent || 0)
+        const items = (el.elements || []).map((item, idx) => {
+          const prefix = el.style === 'ordered' ? `${idx + 1}. ` : '- '
+          const body = (item.elements || []).map(c => this.renderRichInline(c)).join('').trim()
+          return `${pad}${prefix}${body}`
+        })
+        out.push(items.join('\n'))
+      } else if (el.type === 'rich_text_preformatted') {
+        const code = (el.elements || []).map(c => c.text || this.renderRichInline(c)).join('')
+        out.push(`\`\`\`\n${code.replace(/\n$/, '')}\n\`\`\``)
+      } else if (el.type === 'rich_text_quote') {
+        const q = (el.elements || []).map(c => this.renderRichInline(c)).join('')
+        out.push(q.split('\n').map(l => `> ${l}`).join('\n'))
+      }
+    }
+    return out.join('\n')
+  }
+
+  renderTableCell(cell) {
+    let text = ''
+    if (cell?.type === 'raw_text') text = cell.text || ''
+    else if (cell?.type === 'rich_text') text = this.renderRichText(cell)
+    else if (typeof cell?.text === 'string') text = this.render(cell.text)
+    return text.replace(/\r?\n+/g, ' ').replace(/\|/g, '\\|').trim()
+  }
+
+  renderTable(block) {
+    const rows = Array.isArray(block?.rows) ? block.rows : []
+    if (!rows.length) return ''
+    const cols = Math.max(...rows.map(r => (Array.isArray(r) ? r.length : 0)))
+    if (!cols) return ''
+    const fmtRow = r => {
+      const cells = []
+      for (let i = 0; i < cols; i++) cells.push(this.renderTableCell(r?.[i]))
+      return `| ${cells.join(' | ')} |`
+    }
+    const sep = `| ${Array(cols).fill('---').join(' | ')} |`
+    return [fmtRow(rows[0]), sep, ...rows.slice(1).map(fmtRow)].join('\n')
+  }
+
+  renderBlocks(blocks = []) {
+    const parts = []
+    for (const b of blocks) {
+      if (!b || typeof b !== 'object') continue
+      let chunk = ''
+      if (b.type === 'rich_text') chunk = this.renderRichText(b)
+      else if (b.type === 'table') chunk = this.renderTable(b)
+      else if (b.type === 'header') chunk = `**${this.render(b.text?.text || '')}**`
+      else if (b.type === 'section') {
+        const segs = []
+        if (b.text?.text) segs.push(this.render(b.text.text))
+        for (const f of b.fields || []) if (f?.text) segs.push(this.render(f.text))
+        chunk = segs.join('\n')
+      } else if (b.type === 'context') {
+        chunk = (b.elements || []).map(e => this.render(e?.text || '')).filter(Boolean).join(' ')
+      } else if (b.type === 'markdown') {
+        chunk = this.render(b.text || '')
+      } else if (b.type === 'divider') {
+        chunk = '---'
+      }
+      if (chunk && chunk.trim()) parts.push(chunk.replace(/^\n+|\n+$/g, ''))
+    }
+    return parts.join('\n\n')
+  }
+
+  renderMessage(msg) {
+    const blocks = msg?.blocks
+    if (Array.isArray(blocks) && (blocks.some(b => b?.type === 'table') || !(msg?.text || '').trim())) {
+      const rendered = this.renderBlocks(blocks).trim()
+      if (rendered) return rendered
+    }
+    return this.render(msg?.text || '').trim()
+  }
+
   mentionize(t) {
     const parts = t.split(/(```[\s\S]*?```|`[^`\n]*`)/)
     return parts.map((p, i) => i % 2 ? p : p.replace(/(^|[^\w-])@([a-z][\w-]*)(?![\w-])/g, (m, pre, n) => {
@@ -423,8 +530,8 @@ class SlackBot {
       const m = (d.messages || []).some(q =>
         q.user === this.botUserId ||
         (q.bot_id && this.botIds.get(q.bot_id) === this.botUserId) ||
-        this.nameRegex(this.name).test(this.render(q.text)) ||
-        (this.allowed.has(q.user) && ALL_RE.test(this.render(q.text)))
+        this.nameRegex(this.name).test(this.renderMessage(q)) ||
+        (this.allowed.has(q.user) && ALL_RE.test(this.renderMessage(q)))
       )
       ;(m ? this.myThreads : this.notMine).add(root)
       return m
@@ -472,7 +579,7 @@ class SlackBot {
 
     const isDm = ev.channel_type === 'im'
     const root = ev.thread_ts && ev.thread_ts !== ev.ts ? ev.thread_ts : undefined
-    let text = this.render(ev.text || '').trim()
+    let text = this.renderMessage(ev)
 
     if (fromAlerter) {
       if (root) return
@@ -525,7 +632,7 @@ class SlackBot {
     if (!m) {
       const d = await this.apiGet('conversations.history', { channel, latest: ts, inclusive: true, limit: 1 }).catch(() => ({}))
       const q = d.messages?.[0]?.ts === ts ? d.messages[0] : null
-      m = q ? { text: this.render(q.text), thread_ts: q.thread_ts || ts } : { text: '', thread_ts: ts }
+      m = q ? { text: this.renderMessage(q), thread_ts: q.thread_ts || ts } : { text: '', thread_ts: ts }
     }
     const snippet = (m.text || '').replace(/\s+/g, ' ').slice(0, 160)
     const meta = {
@@ -621,7 +728,7 @@ class SlackBot {
         const d = await this.apiGet('conversations.history', { channel: a.channel_id, limit })
         const lines = (d.messages || []).reverse().map(m => {
           const who = m.user ? (this.username.get(m.user) || m.user) : (m.username || m.bot_id || 'bot')
-          return `[${m.ts}] ${who}: ${this.render(m.text || '')}`
+          return `[${m.ts}] ${who}: ${this.renderMessage(m)}`
         })
         return { content: [{ type: 'text', text: lines.join('\n') || '(empty)' }] }
       } catch (e) {
