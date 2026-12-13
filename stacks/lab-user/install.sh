@@ -77,4 +77,9 @@ else
   sudo install -o root -g root -m 440 sudoers/lab-hosts.sudoers /etc/sudoers.d/lab-lead
 fi
 
-echo "lab-user ($H): $(id "$USER_NAME") sudoers=$(sudo test -f /etc/sudoers.d/lab-lead && echo scoped || echo none)"
+# 7. Package helper on every machine, rick-dev included (Rick, 2026-12-13): apt through homelab-packages only.
+sudo install -o root -g root -m 755 homelab-packages /usr/local/sbin/homelab-packages
+sudo visudo -cf sudoers/packages.sudoers >/dev/null
+sudo install -o root -g root -m 440 sudoers/packages.sudoers /etc/sudoers.d/lab-lead-packages
+
+echo "lab-user ($H): $(id "$USER_NAME") sudoers=$(sudo test -f /etc/sudoers.d/lab-lead && echo scoped || echo none) packages=$(sudo test -f /etc/sudoers.d/lab-lead-packages && echo yes || echo no)"

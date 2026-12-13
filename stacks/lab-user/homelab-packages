@@ -1,0 +1,74 @@
+#!/bin/bash
+# Managed by homelab stacks/lab-user (installed root-owned at /usr/local/sbin/homelab-packages on every lab machine).
+# lab-lead runs it through sudo to keep the machines' packages current (Rick, 2026-12-13: "Yes. And that just go
+# everywhere that we have machines/servers/VMs."). Only apt, only the package sources the machine already has:
+#   status                 what can be upgraded, and whether a reboot is waiting
+#   plan                   refresh the package lists and show what `upgrade` would change (changes nothing)
+#   upgrade                refresh and upgrade everything except the CAREFUL set below; never removes a package
+#   upgrade-only NAME...   upgrade just these installed packages (how a CAREFUL one is upgraded, on purpose)
+#   apply LIST             install the packages a homelab stack's packages/<host>.list names; a line "-name" removes
+#                          that package, refused if the removal would take any package it does not name with it
+# Names are plain Debian package names (optionally =version); never a file, a URL or an apt option. No new sources.
+# needrestart is suspended: services are restarted by hand (warn #leads first). Reboots stay Rick's.
+# Not a privilege boundary (lab-lead has docker on 4 of the machines); it narrows what lab-lead can do as root by mistake.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1 LC_ALL=C
+APT=(apt-get -y -q -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
+# Upgrading these restarts docker (every container on the machine), the GPU container runtime or the tailnet link.
+CAREFUL='^(docker-ce|docker-ce-cli|docker-ce-rootless-extras|docker-buildx-plugin|docker-compose-plugin|containerd\.io|nvidia-container-toolkit.*|libnvidia-container.*|tailscale)$'
+NAME='^[a-z0-9][a-z0-9.+-]*(=[A-Za-z0-9.+~:-]+)?$'
+log() { logger -t homelab-packages -- "${SUDO_USER:-root}: $*"; }
+die() { echo "homelab-packages: $*" >&2; exit 1; }
+names_ok() { local n; for n in "$@"; do [[ $n =~ $NAME ]] || die "refused: '$n' is not a package name"; done; }
+
+cmd=${1:-}; shift || true
+case $cmd in
+  status)
+    apt list --upgradable 2>/dev/null | tail -n +2
+    if [ -f /var/run/reboot-required ]; then echo "reboot required: $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | tr '\n' ' ')"; fi ;;
+  plan)
+    "${APT[@]}" update >/dev/null
+    "${APT[@]}" -s --with-new-pkgs upgrade | grep -E '^(Inst|Remv|Conf) ' | grep -v '^Conf' || echo "nothing to upgrade"
+    held=$(apt list --upgradable 2>/dev/null | tail -n +2 | cut -d/ -f1 | grep -E "$CAREFUL" || true)
+    [ -z "$held" ] || echo "careful (not upgraded by 'upgrade'; use upgrade-only): $(echo $held)" ;;
+  upgrade)
+    [ $# -eq 0 ] || die "usage: homelab-packages upgrade"
+    log "upgrade"
+    "${APT[@]}" update >/dev/null
+    # Hold the CAREFUL packages that are installed and not already held, for this run only.
+    already=$(apt-mark showhold)
+    hold=$(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' | awk '$1 ~ /^.i/ {print $2}' | grep -E "$CAREFUL" | grep -vxF -f <(printf '%s\n' "$already") || true)
+    [ -z "$hold" ] || { apt-mark hold $hold >/dev/null; trap 'apt-mark unhold $hold >/dev/null' EXIT; }
+    "${APT[@]}" --no-remove --with-new-pkgs upgrade
+    [ ! -f /var/run/reboot-required ] || echo "reboot required (Rick's): $(sort -u /var/run/reboot-required.pkgs 2>/dev/null | tr '\n' ' ')" ;;
+  upgrade-only)
+    [ $# -gt 0 ] || die "usage: homelab-packages upgrade-only NAME..."
+    names_ok "$@"
+    log "upgrade-only $*"
+    "${APT[@]}" update >/dev/null
+    "${APT[@]}" --no-remove --only-upgrade install "$@" ;;
+  apply)
+    [ $# -eq 1 ] || die "usage: homelab-packages apply <homelab checkout>/stacks/<stack>/packages/<host>.list"
+    f=$(realpath -e -- "$1")
+    [[ $f =~ ^/home/(lab-lead|rick)/(homelab|\.homelab)/stacks/[a-z0-9-]+/packages/[a-z0-9-]+\.list$ ]] && [ -f "$f" ] \
+      || die "refused: $1 is not a homelab stack's packages/<host>.list"
+    add=(); del=()
+    while read -r l; do
+      l=${l%%#*}; l=${l//[[:space:]]/}; [ -n "$l" ] || continue
+      if [ "${l:0:1}" = - ]; then del+=("${l:1}"); else add+=("$l"); fi
+    done < "$f"
+    names_ok "${add[@]}" "${del[@]}"
+    log "apply $f: install ${add[*]:-none}; remove ${del[*]:-none}"
+    if [ ${#del[@]} -gt 0 ]; then
+      present=(); for n in "${del[@]}"; do dpkg-query -W -f '${db:Status-Abbrev}' "${n%%=*}" 2>/dev/null | grep -q '^.i' && present+=("${n%%=*}"); done
+      if [ ${#present[@]} -gt 0 ]; then
+        sim=$("${APT[@]}" -s remove "${present[@]}" 2>&1) || die "refused: apt would not remove ${present[*]}: $(echo "$sim" | grep '^E:' | head -1)"
+        extra=$(echo "$sim" | awk '/^Remv /{print $2}' | grep -vxF -f <(printf '%s\n' "${present[@]}") || true)
+        [ -z "$extra" ] || die "refused: removing ${present[*]} would also remove: $(echo $extra)"
+        "${APT[@]}" remove "${present[@]}"
+      fi
+    fi
+    if [ ${#add[@]} -gt 0 ]; then "${APT[@]}" update >/dev/null; "${APT[@]}" --no-remove install "${add[@]}"; fi
+    echo "packages applied: ${#add[@]} wanted, ${#del[@]} removed-if-present" ;;
+  *) die "usage: homelab-packages status | plan | upgrade | upgrade-only NAME... | apply LIST" ;;
+esac

@@ -1,0 +1,4 @@
+# Managed by homelab stacks/lab-user, installed as /etc/sudoers.d/lab-lead-packages on every lab machine (rick-dev too).
+# Package updates and installs through the checking helper only (Rick, 2026-12-13: "Yes. And that just go everywhere
+# that we have machines/servers/VMs.").
+lab-lead ALL=(root) NOPASSWD: /usr/local/sbin/homelab-packages *
