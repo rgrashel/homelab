@@ -7,7 +7,7 @@
 # The loop is unaffected: it uses its own git settings (git-as.sh) and github.mjs.
 set -euo pipefail
 cd "$(dirname "$0")"
-install -d "$HOME/.local/bin"
+install -d "$HOME/.local/bin" "$HOME/.local/state"   # the gh wrapper logs its calls there
 install -m 755 gh-app-token "$HOME/.local/bin/gh-app-token"
 install -m 755 gh "$HOME/.local/bin/gh"
 for h in https://github.com https://gist.github.com; do
