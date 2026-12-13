@@ -1,8 +1,0 @@
-[Unit]
-Description=Back up SearXNG to greenland (homelab repo: stacks/searxng/backup.sh)
-Wants=network-online.target
-After=network-online.target docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/home/rick/homelab/stacks/searxng/backup.sh

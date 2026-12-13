@@ -12,7 +12,7 @@ committed, then applied by a script. No hand edits on the hosts.
 | `tools/browser/browse` | headless browser for the lab lead (Playwright Chromium, run per use): screenshots, page text, click-through checks |
 | `hosts/tasmania/install-docker.sh` | Docker Engine from Docker's apt repo |
 | `hosts/tasmania/install-tools.sh` | age + sops (pinned, checksum-verified) |
-| `stacks/monitoring/backup.sh`, `restore.sh` | nightly data backup to greenland (timer in `systemd/`) and restore |
+| `stacks/monitoring/restore.sh` | restore from the old greenland copies (the per-stack nightly backups were retired 2026-12-13; Kopia, stacks/backup-agent, backs up this machine) |
 
 Secrets are in git only encrypted with sops + age (`*.sops.yaml`, `*.sops`). The age private key is in
 `~/.config/sops/age/keys.txt` on the control node and in Rick's password manager; apply.sh decrypts into

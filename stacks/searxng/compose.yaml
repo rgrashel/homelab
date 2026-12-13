@@ -4,7 +4,7 @@
 # https://searxng.tail6fa71e.ts.net/  (tailnet only): /search?q=...&format=json for tools, the web page for people.
 # LiteLLM also offers it as the search tool "searxng-search" (/v1/search/searxng-search).
 # Settings: settings.template.yml in git; the two secrets come from secrets.sops.yaml (render-secrets.sh).
-# No data worth backing up: only the stack's tailnet identity (backup.sh).
+# No data worth backing up: only the stack's tailnet identity (in Docker volumes, covered by the Kopia backup, stacks/backup-agent).
 name: searxng
 
 services:

@@ -46,7 +46,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=90d
       - --web.enable-lifecycle          # apply.sh reloads the config without a restart
-      - --web.enable-admin-api          # backup.sh takes TSDB snapshots
+      - --web.enable-admin-api          # TSDB snapshot API (the old backup.sh used it; retired 2026-12-13)
       - --web.enable-otlp-receiver      # OpenTelemetry metrics in: POST /api/v1/otlp/v1/metrics (the shirelto app; see prometheus.yml otlp)
     volumes:
       - ./prometheus:/etc/prometheus:ro

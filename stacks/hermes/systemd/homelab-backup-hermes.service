@@ -1,8 +1,0 @@
-[Unit]
-Description=Back up Hermes to greenland (homelab repo: stacks/hermes/backup.sh)
-Wants=network-online.target
-After=network-online.target docker.service
-
-[Service]
-Type=oneshot
-ExecStart=/home/rick/homelab/stacks/hermes/backup.sh

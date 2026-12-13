@@ -13,6 +13,16 @@ sudo install -d -m 755 /usr/local/lib/homelab-backup /usr/local/lib/homelab-back
 sudo install -m 755 agent.sh /usr/local/lib/homelab-backup/agent.sh
 # This machine's pre-backup steps (prepare/<host>/*), and nothing left over from earlier ones.
 sudo find /usr/local/lib/homelab-backup/prepare.d -mindepth 1 -delete
+# Retired 2026-12-13 on Rick's yes (security initiative): the old per-stack timers ran rick-writable
+# /home/rick/homelab/stacks/*/backup.sh as root with rick's SSH key. Kopia covers the same data.
+for s in hermes lab litellm monitoring searxng; do
+  u=homelab-backup-$s
+  if [ -e /etc/systemd/system/$u.timer ] || [ -e /etc/systemd/system/$u.service ]; then
+    sudo systemctl disable --now $u.timer >/dev/null 2>&1 || true
+    sudo rm -f /etc/systemd/system/$u.timer /etc/systemd/system/$u.service
+    sudo systemctl daemon-reload; echo "retired $u"
+  fi
+done
 if [ -d "prepare/$HOMELAB_HOST" ]; then for f in "prepare/$HOMELAB_HOST"/*; do sudo install -m 755 "$f" /usr/local/lib/homelab-backup/prepare.d/; done; fi
 # docker --env-file takes values literally (no shell quoting), so strip the quotes the .env files use.
 { sed -E '/^\s*(#|$)/d; s/^([A-Z_]+)="(.*)"$/\1=\2/' .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo tee /etc/homelab-backup/agent.env >/dev/null
