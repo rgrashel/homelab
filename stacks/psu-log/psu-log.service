@@ -1,0 +1,19 @@
+[Unit]
+Description=Log the power supply's readings (Corsair HX1500i via hwmon) once a second to /var/lib/psu-log (homelab stack psu-log)
+After=multi-user.target
+
+[Service]
+User=psulog
+Group=psulog
+Environment=PSU_LOG_DIR=/var/lib/psu-log
+ExecStart=/usr/bin/python3 /usr/local/lib/psu-log/psu-log.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/psu-log
+
+[Install]
+WantedBy=multi-user.target
