@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Runs ON each host in HOSTS as rick (apply.sh): Orca's headless server ("orca-ide serve"), always up, for Orca clients on the tailnet
-# (Rick 2026-12-01: "install orca in serve mode on rick-dev"; 2026-12-02: also on tasmania, "it deserves that level of promotion").
-#   On tasmania its agents run as rick with the lab's control-node access (sops key, ssh to every host): that is the point.
+# Runs ON each host in HOSTS (apply.sh): Orca's headless server ("orca-ide serve"), always up, for Orca clients on the tailnet
+# (Rick 2026-12-01: "install orca in serve mode on rick-dev"; 2026-12-02: also on tasmania;
+#  2026-12-13: migrated tasmania's server from rick:6768 to dedicated user lab-lead:6769).
+#   On tasmania it runs as lab-lead (UID 2000) with lab-ops SOPS key and scoped sudo; rick's old :6768 server is retired.
 # Source: stablyai/orca docs/site/content/docs/remote-servers.mdx,
 # "Install only the server on Linux": the server-only build (orcad + Node + the orca-ide CLI; no GTK/X11, no apt packages),
 # pinned with its checksum kept here. It has no browser panes, dictation or paired web client (those need the desktop app).
@@ -11,11 +12,18 @@
 #   Pair a client (prints a secret access link; run it on that host):  orca-ide pair --address <its tailnet IPv4>
 #   Update: change VER and SHA below and apply again; paired clients cannot update this server.
 set -euo pipefail
+cd "$(dirname "$0")"
+[ -f .env ] && . ./.env
+H="${HOMELAB_HOST:-$(hostname -s)}"
+if [ "$H" = tasmania ] && [ "$(id -un)" != lab-lead ]; then
+  echo "orca-server (tasmania): managed under dedicated user lab-lead (:6769); skipping as $(id -un)"
+  exit 0
+fi
 VER=1.4.285
 SHA=30dc50246643550d3a9c1790df678f22116a651d341eb75da44569c8e73a8326   # orca-server-linux-x64.tar.gz, release v$VER
 ADDR=$(tailscale ip -4 | head -1)   # this host's tailnet IPv4 (rick-dev 100.74.234.72, tasmania 100.111.97.35)
 [ -n "$ADDR" ] || { echo "orca-server: no tailnet IPv4"; exit 1; }
-PORT=6768
+PORT=${PORT:-6768}
 dir="$HOME/.local/opt/orca-server-$VER"
 if [ ! -x "$dir/bin/orca-ide" ]; then
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
