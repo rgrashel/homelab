@@ -15,7 +15,7 @@
         "channels:history", "channels:read",
         "groups:history", "groups:read",
         "im:history", "im:read", "im:write",
-        "chat:write",
+        "chat:write", "chat:write.customize",
         "reactions:read", "reactions:write",
         "files:read", "files:write",
         "users:read"
