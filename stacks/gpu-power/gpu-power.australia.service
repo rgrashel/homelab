@@ -12,6 +12,8 @@
 # 2026-12-13 new case: the cards moved slots, so bus ids changed (C1 -> D1 for the Inkling card, F1 -> 21) and this unit
 #   failed at boot ("No devices found"), leaving both cards at 600 W. Now by GPU UUID, which follows the card:
 #   aef5b32f = Inkling 2 Mini card (stack inkling-mini pins the same UUID), 600 W; ad90b6e3 = the other card, 300 W.
+# 2026-12-13 ~23:5xZ (Rick: "Take inkling down. Cap the cards at 550W. And bring up DeepSeek on Australia."): both cards
+#   550 W for DeepSeek TP2 (stack engine-boot). UPS note: 7-day peak to then was 113 % at 350/600/300 W caps.
 Description=GPU power limits (homelab gpu-power)
 After=nvidia-persistenced.service
 Wants=nvidia-persistenced.service
@@ -19,8 +21,8 @@ Wants=nvidia-persistenced.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 600
-ExecStart=/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 300
+ExecStart=/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 550
+ExecStart=/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 550
 
 [Install]
 WantedBy=multi-user.target

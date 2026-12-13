@@ -1,3 +1,5 @@
+# STOPPED 2026-12-13 ~23:5xZ (Rick: "Take inkling down"): australia serves DeepSeek again (stack engine-boot). HOSTS is
+# empty so an apply cannot restart it; the stopped container and the weights stay. To serve it again: HOSTS = australia.
 # Inkling 2 Mini (Thinking Machines, 26.4B / 3.4B active, checkpoint rev 5703cc2) on australia's BOTTOM card only
 # (bus C1, pinned by UUID; 600 W cap in stack gpu-power). Rick 2026-12-12 ~01:2xZ: "Okay, load it up."
 # Recipe and sources: /home/rick/lab-lead/reports/Inkling 2 Mini on RTX PRO 6000.md on tasmania (HF blog 2026-11-25,

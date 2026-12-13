@@ -4,10 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 case ${HOMELAB_HOST:?} in
-  australia)   # 2026-12-12: australia serves Inkling 2 Mini (stack inkling-mini, restarts by itself); DeepSeek is on greenland.
-    # To bring DeepSeek back at boot: restore "start=/home/rick/llm/ds41-start.sh" here and stop inkling-mini.
-    systemctl --user disable dsv41-boot.service 2>/dev/null || true
-    echo "engine-boot: australia runs inkling-mini; dsv41-boot disabled ($(systemctl --user is-enabled dsv41-boot.service 2>&1))"; exit 0 ;;
+  australia) start=/home/rick/llm/ds41-start.sh ;;   # DeepSeek EXL3 TP2 (sousekd abliterated 92911bc), both cards
+    # 2026-12-12 to 12-13 australia served Inkling 2 Mini instead (stack inkling-mini); Rick 2026-12-13 ~23:5xZ: "Take inkling
+    # down. Cap the cards at 550W. And bring up DeepSeek on Australia."
   greenland)   # 2026-12-13: greenland's engine runs as lab-lead from stack ds41-engine (its own boot unit). Rick disabled his dsv41-boot here.
     echo "engine-boot: greenland uses stack ds41-engine"; exit 1 ;;
   *) echo "engine-boot: no engine on $HOMELAB_HOST"; exit 1 ;;
