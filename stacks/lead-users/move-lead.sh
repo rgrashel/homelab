@@ -2,6 +2,7 @@
 # Moves one lead's files from rick to its own user (security initiative step 8). Run by Rick, as root, once per lead:
 #   sudo bash ~rick/.homelab/stacks/lead-users/move-lead.sh <lead>            stop rick's copy, copy, chown
 #   sudo bash ~rick/.homelab/stacks/lead-users/move-lead.sh <lead> --rollback start rick's copy again
+# Never chown the whole home: ~/.local/share/docker holds the user's rootless images, owned by its sub-uids.
 # Copies, never moves: rick's files stay as they are until Rick says to delete them, so a rollback is only units.
 # After the copy, lab-lead applies lead-channel as the lead user and starts its units (step 7's pattern on tasmania).
 # What to copy comes from each lead's own list in #leads (2026-12-13).
@@ -15,7 +16,7 @@ new() { systemctl --user -M "$U@" "$@"; }
 copy() {   # copy <path under /home/rick>: to the same path under the new home, owned by the lead user
   local src=$R/$1 dst=$H/$1
   [ -e "$src" ] || { echo "missing: $src"; exit 1; }
-  install -d -o "$U" -g "$U" "$(dirname "$dst")"
+  local p=$H; for part in $(dirname "$1" | tr '/' ' '); do [ "$part" = . ] && break; p=$p/$part; install -d -o "$U" -g "$U" "$p"; done
   rsync -a "$src" "$(dirname "$dst")/"
   chown -R "$U:$U" "$dst"
 }
@@ -62,6 +63,5 @@ case $lead in
     # The mockup site (tailscaled reads the folder as root): point it at the new folder.
     tailscale serve --bg --http=8081 "$new_dir/mockups" >/dev/null ;;
 esac
-chown -R "$U:$U" "$H"   # also the parent folders install -d created
 du -sh "$H" | sed "s|^|copied: |"
 echo "next: lab-lead applies lead-channel as $U and starts $units"
