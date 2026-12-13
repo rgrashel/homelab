@@ -4,7 +4,11 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${HOMELAB_HOST:?}"
-LEADS=$(. "env/$HOMELAB_HOST.env"; echo "$LEADS")
+# And only the leads of the user it is applied as (USER_<lead>, default rick; security initiative step 8): a lead's
+# own user never receives another lead's tokens. That user is APPLY_USER for a remote host, else whoever runs apply.sh
+# (rick, or lab-lead, whose ssh logins are its own).
+me=$(id -un); [ "$HOMELAB_HOST" != "$(hostname)" ] && [ -n "${APPLY_USER:-}" ] && me=$APPLY_USER
+LEADS=$(. "env/$HOMELAB_HOST.env"; for l in $LEADS; do u=USER_${l//-/_}; [ "${!u:-rick}" = "$me" ] && printf '%s ' "$l"; done)
 rm -rf secrets; install -d -m 700 secrets
 umask 077
 x() { sops decrypt --extract "[\"$1\"]" secrets.sops.yaml; }
