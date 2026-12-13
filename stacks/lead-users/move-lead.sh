@@ -130,6 +130,8 @@ PY
     # ui-design-lead's mockups (it posts mockup HTML and screenshots there).
     share_acl "$U" rw "$R/gc-work/drafts" rick
     share_acl "$U" r  "$R/gc-run/scratchpad/shirelto/shirelto"
+    # One log, read only, for diagnosis (shirelto-lead 2026-12-13). Lost if the watcher recreates the file: then re-run.
+    f=$R/gc-run/scratchpad/watch-repo-shirelto-shirelto.log; [ -f "$f" ] && setfacl -m "u:$U:r" "$f" && echo "acl: $U r on $f"
     share_acl "$U" rw /home/ui-design-lead/ui-design/mockups ui-design-lead
     echo "other $R/shirelto* folders (not copied): $(ls -d $R/shirelto* | grep -vxE "$R/shirelto|$R/shirelto-experiments" | tr '\n' ' ')" ;;
 esac
