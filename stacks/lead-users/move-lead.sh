@@ -57,7 +57,10 @@ case $lead in
     grep -rl "$old_dir" "$D/storages" 2>/dev/null | xargs -r sed -i "s|$old_dir|$new_dir|g"
     for f in "$D"/sessions/*/*/session.v4.jsonl.zstd; do
       [ -e "$f" ] || continue
-      zstd -dc "$f" | sed "s|$old_dir|$new_dir|g" | zstd -q -19 -o "$f.new" && mv "$f.new" "$f"
+      # dsh reads the file as zstd frames and needs the header line ALONE in the first frame (assertZstdHeaderFrame;
+      # one big frame was "corrupt", measured 2026-12-13): header frame, then one frame for the rest.
+      t=$(mktemp); zstd -dcq "$f" | sed "s|$old_dir|$new_dir|g" > "$t"
+      { head -n 1 "$t" | zstd -q -c; tail -n +2 "$t" | zstd -q -c; } > "$f.new" && rm -f "$t" && mv "$f.new" "$f"
     done
     chown -R "$U:$U" "$D"
     # The mockup site (tailscaled reads the folder as root): point it at the new folder.
