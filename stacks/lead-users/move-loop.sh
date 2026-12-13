@@ -215,6 +215,10 @@ PY
   chgrp -R $READ "$RR"; chmod -R g-w "$RR"; find "$RR" -type d -exec chmod g+rxs {} +
   setfacl -m "g:$READ:x" $GH $GH/gc-run
   echo "run root: group $READ, setgid, r-x"
+  # The leads' user managers (linger) started before they joined gc-run-readers: restart them so their sessions get the
+  # group (ground-control-lead, #leads post 1797182417). shirelto-lead's enabled session restarts with it (agree the
+  # moment with shirelto-lead first); ground-control-lead's is started by lab-lead after the cutover.
+  for u in $L shirelto-lead; do id -nG "$u" | grep -qw $READ && systemctl restart "user@$(id -u "$u").service" && echo "restarted $u's user manager (group $READ)"; done
   share_acl $G r "$LH/gc-work/drafts"
   share_acl shirelto-lead rw "$LH/gc-work/drafts" $L
   # 6. The loop's units, from the run root's bin/ (the loop's own flat copy of tools/by-hand at main).
