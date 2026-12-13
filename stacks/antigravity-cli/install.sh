@@ -4,7 +4,6 @@
 # desktop app on Rick's laptop can also open rick-dev over SSH and sets up its own remote server there (antigravity.google/docs/ssh).
 # Rick signs in himself on first run of `agy`.
 # Was also on australia-dev (Rick 2026-11-24 to 2026-12-13; removed on his word with AGY_REMOVE=1 at acbbf8f).
-# recorded here so the host is in the repo — the version check below leaves his self-updated agy alone).
 # Also on tasmania (Rick 2026-12-13, terminal: "Can you install antigravity cli on tasmania?"), for his own use there.
 # No env/tasmania.env: no AppArmor profile (tasmania has no userns restriction) and no Remote Control daemon.
 # Source: Google's release manifest (the one antigravity.google/cli/install.sh reads:
