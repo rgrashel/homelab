@@ -1,0 +1,16 @@
+{
+  "defaults": {
+    "allowed_users": ["rgrashel"],
+    "external_peers": ["ground-control-lead", "shirelto-lead", "ui-design-lead"],
+    "alert_users": ["watcher"],
+    "chat_mode": "home"
+  },
+  "bots": [
+    {
+      "name": "lab-lead",
+      "orca_bot": "lab-lead",
+      "secret_source": "lead-channel",
+      "files_dir": "/home/rick/lab-lead/.slack-files"
+    }
+  ]
+}

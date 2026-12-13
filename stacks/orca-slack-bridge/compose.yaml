@@ -1,0 +1,30 @@
+# Multi-bot agent-agnostic Slack Socket Mode bridge for Orca on tasmania.
+# Holds Socket Mode connections for every bot in bots.json, exposes one 0600 Unix socket (/state/mcp.sock)
+# for per-bot stdio MCP proxies registered via `orca-ide bot tools add`, and forwards inbound events over
+# /state/wake.sock to orca-slack-wake.service (`orca-ide orchestration send`). Zero Orca Cloud.
+# Apply with ../../apply.sh orca-slack-bridge.
+name: orca-slack-bridge
+
+services:
+  orca-slack-bridge:
+    container_name: orca-slack-bridge
+    image: node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (same pin as lead-channel)
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    command: ["node", "/app/bridge.mjs"]
+    environment:
+      BRIDGE_CONFIG: /app/bots.json
+      BRIDGE_SECRETS_DIR: /run/secrets
+      BRIDGE_STATE_DIR: /state
+    volumes:
+      - ./bots.json:/app/bots.json:ro
+      - ./bridge.mjs:/app/bridge.mjs:ro
+      - ./secrets:/run/secrets:ro
+      - /home/rick/.local/state/orca-slack-bridge:/state
+      - /home/rick/lab-lead/.slack-files:/home/rick/lab-lead/.slack-files
