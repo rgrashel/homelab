@@ -95,7 +95,7 @@ umask 022
 
 # tailscale serve needs sudo: rick has it; a lead's own user (stack lead-users, step 8) does not, and there
 # stacks/lead-users/move-lead.sh (run by Rick as root) points the serve config at the new folder.
-if sudo -n true 2>/dev/null; then
+if id -nG | tr " " "\n" | grep -qx sudo; then   # group check: a failed sudo by a lead user would be logged as an incident
   # The lead's dsh page on the tailnet (https, this host's name, port DSH_HTTPS).
   want="http://127.0.0.1:$((DSH_PORT + 1))"
   have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); w=d.get('Web',{}); print(next((h.get('Proxy','') for k,v in w.items() if k.endswith(':$DSH_HTTPS') for h in v.get('Handlers',{}).values()), ''))")
