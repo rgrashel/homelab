@@ -27,12 +27,24 @@ if [ -d "prepare/$HOMELAB_HOST" ]; then for f in "prepare/$HOMELAB_HOST"/*; do s
 # docker --env-file takes values literally (no shell quoting), so strip the quotes the .env files use.
 { sed -E '/^\s*(#|$)/d; s/^([A-Z_]+)="(.*)"$/\1=\2/' .env; echo "HOMELAB_HOST=$HOMELAB_HOST"; } | sudo tee /etc/homelab-backup/agent.env >/dev/null
 sudo chmod 600 /etc/homelab-backup/agent.env
-sudo install -m 600 secrets/client.env /etc/homelab-backup/client.env; rm -rf secrets
+sudo install -m 600 secrets/client.env /etc/homelab-backup/client.env
+sudo install -m 600 secrets/alert_webhook /etc/homelab-backup/alert_webhook; rm -rf secrets
+# A failed backup posts to #loop-alerts (2026-12-13: tasmania's backup failed silently for 32 nights).
+sudo install -m 755 alert.sh /usr/local/lib/homelab-backup/alert.sh
+sudo tee /etc/systemd/system/homelab-backup-alert@.service >/dev/null <<'UNIT'
+[Unit]
+Description=Post a failed %i to Slack #loop-alerts (homelab repo: stacks/backup-agent)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/homelab-backup/alert.sh %i
+UNIT
 sudo tee /etc/systemd/system/homelab-backup.service >/dev/null <<UNIT
 [Unit]
 Description=Nightly Kopia backup of this machine (homelab repo: stacks/backup-agent)
 Wants=network-online.target
 After=network-online.target docker.service
+OnFailure=homelab-backup-alert@%n.service
 
 [Service]
 Type=oneshot
