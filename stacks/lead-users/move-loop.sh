@@ -81,6 +81,13 @@ share_acl() {   # share_acl <user> <r|rw> <folder> [<user that must keep access 
   echo "acl: $u $m on $f${back:+ (and $back on new files)}"
 }
 
+run_busy() {   # run_busy <user>: the user's processes with /gc-run/scratchpad/ in their args, other than the long-running five
+  # (a run, its roles, hand-off or anything added later; ground-control-lead, #leads post 1797181517).
+  ps -u "$1" -o pid=,args= | awk 'index($0, "/gc-run/scratchpad/") {
+    for (i = 2; i <= NF; i++) if ($i ~ /(^|\/)(watch-repo\.py|ghgateway\.py|lead-tools\.py|lead-tools-start\.sh|gc-board-web\.py)$/) next
+    print }' | cut -c1-160
+}
+
 stop_watchers() {   # stop_watchers <user>: the watchers and the GitHub gateway outlive ground-control.service (KillMode=process).
   # TERM is the loop's documented pause (state files are written atomically; ground-control-lead, #leads post
   # 1797181337): watchers first, then the gateway. Exact PIDs, listed and confirmed first, never by pattern.
@@ -144,6 +151,15 @@ cutover)
   # 1. Stop rick's loop and lead (the same Slack bots, ports and GitHub app must never run twice), and keep them off.
   as rick stop $LOOP_UNITS $LEAD_UNITS 2>/dev/null || true; as rick disable $LOOP_UNITS $LEAD_UNITS 2>/dev/null || true
   echo "stopped as rick: $LOOP_UNITS $LEAD_UNITS"
+  # No run may be cut in half: wait (up to an hour) until none of rick's run processes is alive. The timer is off, so
+  # only a watcher can start a new one meanwhile.
+  for t in $(seq 1 120); do
+    busy=$(run_busy rick); [ -z "$busy" ] && break
+    [ "$t" = 1 ] && { echo "a run is active; waiting for it to end (checking every 30 s, up to an hour):"; echo "$busy"; }
+    [ "$t" = 120 ] && { echo "still active after an hour; nothing stopped beyond rick's units: rerun cutover later, or rollback"; exit 1; }
+    sleep 30
+  done
+  echo "no run active"
   stop_watchers rick
   # 2. Final copy (only what changed since prepare), then the keys.
   loop_data | copy_list
