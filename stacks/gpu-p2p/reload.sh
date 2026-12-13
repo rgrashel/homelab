@@ -2,7 +2,7 @@
 # Runs ON greenland by hand as rick (apply.sh does not run it), from ~/.homelab/stacks/gpu-p2p after an apply:
 #   reload.sh identity   IOMMU passthrough for the 4 GPU groups, then load the driver with /etc/modprobe.d options
 #   reload.sh auto       undo: the groups back to the boot default (translated, DMA-FQ), same driver reload
-# Why and sources: stacks/flare/pcie-p2p-findings.md (NVIDIA CUDA Programming Guide 3.4.2.5; kernel ABI
+# Why and sources: stacks/gpu-p2p/pcie-p2p-findings.md (NVIDIA CUDA Programming Guide 3.4.2.5; kernel ABI
 # sysfs-kernel-iommu_groups: the type can change only while no driver is bound to a device in the group).
 # The IOMMU type does not survive a reboot (boot default is translated; iommu=pt on the kernel line would keep it).
 # Disruption: the NVIDIA driver is unloaded for about a minute, so the kiosk dashboard / desktop session, fan curve,
