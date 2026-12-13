@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Runs ON each host in HOSTS via apply.sh: provisions the dedicated `lab-lead` account (UID/GID 2000).
+# Phase 1 is strictly additive: `rick` and all running services under `rick` are untouched.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+H="${HOMELAB_HOST:-$(hostname -s)}"
+USER_NAME="lab-lead"
+UID_NUM=2000
+GID_NUM=2000
+
+# 1. Group & user (fixed UID/GID 2000 across all lab hosts)
+if ! getent group "$USER_NAME" >/dev/null; then
+  sudo groupadd --gid "$GID_NUM" "$USER_NAME"
+fi
+if ! id "$USER_NAME" >/dev/null 2>&1; then
+  sudo useradd --uid "$UID_NUM" --gid "$GID_NUM" --create-home --home-dir "/home/$USER_NAME" --shell /bin/bash "$USER_NAME"
+fi
+
+# 2. Supplementary groups per host
+# NOTE: `docker` group is root-equivalent on hosts where granted. Intentionally omitted on rick-dev.
+case "$H" in
+  tasmania|greenland|australia-dev)
+    getent group docker >/dev/null && sudo usermod -aG docker "$USER_NAME"
+    ;;
+  australia)
+    getent group docker >/dev/null && sudo usermod -aG docker "$USER_NAME"
+    getent group libvirt >/dev/null && sudo usermod -aG libvirt "$USER_NAME"
+    ;;
+  rick-dev)
+    # No docker group and no sudo on Rick's personal dev VM.
+    ;;
+esac
+
+# 3. Lingering on tasmania (for lab-lead's user systemd services in Phase 3)
+if [ "$H" = tasmania ]; then
+  sudo loginctl enable-linger "$USER_NAME"
+fi
+
+# 4. SSH directory + authorized_keys locked to tasmania's tailnet IP
+sudo install -d -o "$USER_NAME" -g "$USER_NAME" -m 700 "/home/$USER_NAME/.ssh"
+if [ -f lab-lead.pub ]; then
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  printf 'from="100.111.97.35" %s\n' "$(cat lab-lead.pub)" > "$tmp"
+  sudo install -o "$USER_NAME" -g "$USER_NAME" -m 600 "$tmp" "/home/$USER_NAME/.ssh/authorized_keys"
+  rm -f "$tmp"
+  trap - EXIT
+fi
+
+# 5. Distinct Git identity for lab-lead
+tmp_git=$(mktemp)
+cat > "$tmp_git" <<'GIT'
+[user]
+	name = lab-lead
+	email = lab-lead@lab.shirelto.com
+GIT
+sudo install -o "$USER_NAME" -g "$USER_NAME" -m 644 "$tmp_git" "/home/$USER_NAME/.gitconfig"
+rm -f "$tmp_git"
+
+# 6. Scoped sudoers (lab hosts only; never on rick-dev)
+if [ "$H" = rick-dev ]; then
+  sudo rm -f /etc/sudoers.d/lab-lead
+else
+  sudo visudo -cf sudoers/lab-hosts.sudoers >/dev/null
+  sudo install -o root -g root -m 440 sudoers/lab-hosts.sudoers /etc/sudoers.d/lab-lead
+fi
+
+echo "lab-user ($H): $(id "$USER_NAME") sudoers=$([ -f /etc/sudoers.d/lab-lead ] && echo scoped || echo none)"
