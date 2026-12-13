@@ -1,0 +1,24 @@
+#!/bin/bash
+# Managed by homelab stacks/lab-user (installed root-owned at /usr/local/sbin/homelab-install-units on the lab hosts).
+# apply.sh runs it through sudo to install a stack's systemd/ units, so the lab-lead user can apply stacks that ship
+# timers (security initiative step 4, 2026-12-13) without a general `sudo install`. It installs only regular files named
+# homelab-*.service / homelab-*.timer from <homelab checkout>/stacks/<stack>/systemd, reloads systemd and enables the timers.
+# Not a privilege boundary: lab-lead is in the docker group (root-equivalent); it narrows what a mistake can touch.
+set -euo pipefail
+[ $# -eq 1 ] || { echo "usage: homelab-install-units <homelab checkout>/stacks/<stack>/systemd" >&2; exit 2; }
+d=$(realpath -e -- "$1")
+[[ $d =~ ^/home/(lab-lead|rick)/(homelab|\.homelab)/stacks/[a-z0-9-]+/systemd$ ]] \
+  || { echo "homelab-install-units: refused: $d is not a homelab stack's systemd folder" >&2; exit 1; }
+shopt -s nullglob
+units=("$d"/*)
+[ ${#units[@]} -gt 0 ] || { echo "homelab-install-units: no units in $d" >&2; exit 1; }
+for u in "${units[@]}"; do
+  n=${u##*/}
+  if ! [[ $n =~ ^homelab-[A-Za-z0-9@._-]+\.(service|timer)$ ]] || [ -L "$u" ] || [ ! -f "$u" ]; then
+    echo "homelab-install-units: refused: $n (only regular files named homelab-*.service or homelab-*.timer)" >&2; exit 1
+  fi
+done
+for u in "${units[@]}"; do install -o root -g root -m 0644 -- "$u" /etc/systemd/system/; done
+systemctl daemon-reload
+for u in "${units[@]}"; do case $u in *.timer) systemctl enable --now -- "${u##*/}" >/dev/null 2>&1;; esac; done
+echo "units installed: ${units[*]##*/}"

@@ -29,4 +29,8 @@ Cmnd_Alias LAB_SERVICES = \
     /usr/bin/systemctl enable *, \
     /usr/bin/systemctl disable *
 
-lab-lead ALL=(root) NOPASSWD: LAB_OBSERVE, LAB_SERVICES
+# A stack's systemd/ units, through the checking helper (apply.sh; step 4, 2026-12-13).
+Cmnd_Alias LAB_UNITS = \
+    /usr/local/sbin/homelab-install-units *
+
+lab-lead ALL=(root) NOPASSWD: LAB_OBSERVE, LAB_SERVICES, LAB_UNITS

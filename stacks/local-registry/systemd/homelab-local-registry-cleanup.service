@@ -3,7 +3,9 @@ Description=Local registry: keep the newest 10 images per repository and all pus
 After=docker.service
 [Service]
 Type=oneshot
-User=rick
+# Runs as the lab-lead user from its checkout (security initiative step 4, 2026-12-13; was rick). Apply this stack as
+# lab-lead so that checkout is the live one.
+User=lab-lead
 Environment=KEEP=10
 Environment=KEEP_DAYS=14
-ExecStart=/home/rick/.homelab/stacks/local-registry/cleanup.sh
+ExecStart=/home/lab-lead/.homelab/stacks/local-registry/cleanup.sh

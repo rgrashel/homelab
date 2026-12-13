@@ -75,9 +75,13 @@ apply_local() {
   fi
   # Timers (nightly backups) come from the stack's systemd/ folder.
   if [ -d "$dir/systemd" ]; then
-    for u in "$dir"/systemd/*; do sudo install -m 0644 "$u" /etc/systemd/system/; done
-    sudo systemctl daemon-reload
-    for t in "$dir"/systemd/*.timer; do sudo systemctl enable --now "$(basename "$t")" >/dev/null 2>&1; done
+    # Through stacks/lab-user's checking helper when the host has it (lab-lead may run only that), else as before.
+    if [ -x /usr/local/sbin/homelab-install-units ]; then sudo -n /usr/local/sbin/homelab-install-units "$(realpath "$dir/systemd")"
+    else
+      for u in "$dir"/systemd/*; do sudo install -m 0644 "$u" /etc/systemd/system/; done
+      sudo systemctl daemon-reload
+      for t in "$dir"/systemd/*.timer; do sudo systemctl enable --now "$(basename "$t")" >/dev/null 2>&1; done
+    fi
   fi
   reload_config ""
   # A stack's own settings that live inside its data (not in compose): its post-apply.sh, if any.
@@ -85,7 +89,8 @@ apply_local() {
 }
 
 # Installs a remote stack's systemd/ units and enables its timers ($1 = stack); run through ssh as: bash -c "$REMOTE_UNITS" _ <stack>
-REMOTE_UNITS='bash -c '"'"'cd .homelab/stacks/$1/systemd && for u in *; do sudo install -m 0644 "$u" /etc/systemd/system/; done && sudo systemctl daemon-reload && for t in *.timer; do [ -e "$t" ] && sudo systemctl enable --now "$t" >/dev/null; done; echo "units installed: $(ls | tr "\n" " ")"'"'"' _'
+# (through stacks/lab-user's checking helper when the host has it, as in apply_local).
+REMOTE_UNITS='bash -c '"'"'cd .homelab/stacks/$1/systemd && if [ -x /usr/local/sbin/homelab-install-units ]; then sudo -n /usr/local/sbin/homelab-install-units "$PWD"; else for u in *; do sudo install -m 0644 "$u" /etc/systemd/system/; done && sudo systemctl daemon-reload && for t in *.timer; do [ -e "$t" ] && sudo systemctl enable --now "$t" >/dev/null; done; echo "units installed: $(ls | tr "\n" " ")"; fi'"'"' _'
 apply_remote() {
   local h=$1
   $SSH "$h" "mkdir -p .homelab/stacks/$stack"

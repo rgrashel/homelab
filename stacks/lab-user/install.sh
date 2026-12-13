@@ -65,6 +65,8 @@ rm -f "$tmp_git"
 if [ "$H" = rick-dev ]; then
   sudo rm -f /etc/sudoers.d/lab-lead
 else
+  # The unit installer apply.sh uses (see homelab-install-units); installed before the sudoers rule that names it.
+  sudo install -o root -g root -m 755 homelab-install-units /usr/local/sbin/homelab-install-units
   sudo visudo -cf sudoers/lab-hosts.sudoers >/dev/null
   sudo install -o root -g root -m 440 sudoers/lab-hosts.sudoers /etc/sudoers.d/lab-lead
 fi
