@@ -4,7 +4,7 @@
 # MCP server with headless Chromium, the same image and settings tasmania's dsh-browser used (stack dsh, removed 2026-12-01).
 # - Listens on 127.0.0.1:8931 only (host network): the loop's dsh, running on this host behind without-keys.sh (bwrap that
 #   keeps the network), reaches it with the dsh row `mcp-browser` (transport streamable-http, url http://127.0.0.1:8931/mcp).
-# - Sees GC_RUN_ROOT (/home/rick/gc-run/scratchpad, ground-control-lead 2026-11-19) at the same path, as rick's uid, so a
+# - Sees GC_RUN_ROOT ($HOME/gc-run/scratchpad of the running user; ground-control-lead 2026-11-19) at the same path, as that user, so a
 #   screenshot saved with an absolute path inside the designer's clone lands in that clone, and file:// opens its HTML.
 #   A bare filename lands in the container's own folder: the designer saves with absolute paths.
 # - Reaches local at https://env-router-local.tail6fa71e.ts.net (measured 2026-11-19); no saved logins, nothing kept
@@ -13,7 +13,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 IMG=australia.tail6fa71e.ts.net:5008/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb
-RUNS=/home/rick/gc-run/scratchpad
+RUNS=$HOME/gc-run/scratchpad   # GC_RUN_ROOT of the loop's user (ground-control.service: %h/gc-run/scratchpad)
+# The running user's Docker: a user without the docker group (the loop's user ground-control, ground-control#2835) has
+# its own rootless Docker (stack lead-users), where root INSIDE the container is that user outside. For rick (docker
+# group) nothing changes: same unit, --user <uid>:<gid>.
+if [ -z "${DOCKER_HOST:-}" ] && [ -S "/run/user/$(id -u)/docker.sock" ] && ! id -nG | tr ' ' '\n' | grep -qx docker; then
+  export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+fi
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then CONTAINER_USER=0:0; else CONTAINER_USER=$(id -u):$(id -g); fi
+ENVLINE=; [ -n "${DOCKER_HOST:-}" ] && ENVLINE="Environment=DOCKER_HOST=$DOCKER_HOST"$'\n'   # unit unchanged for rick
 install -d -m 755 "$HOME/.config/systemd/user"
 docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
 cat > "$HOME/.config/systemd/user/designer-browser.service" <<UNIT
@@ -21,8 +29,8 @@ cat > "$HOME/.config/systemd/user/designer-browser.service" <<UNIT
 [Unit]
 Description=Headless browser (Playwright MCP) for the loop's designer role (homelab designer-browser)
 [Service]
-ExecStartPre=-/usr/bin/docker rm -f designer-browser
-ExecStart=/usr/bin/docker run --rm --name designer-browser --network host --init --user $(id -u):$(id -g) \\
+${ENVLINE}ExecStartPre=-/usr/bin/docker rm -f designer-browser
+ExecStart=/usr/bin/docker run --rm --name designer-browser --network host --init --user $CONTAINER_USER \\
   --cap-drop ALL --security-opt no-new-privileges --memory 2g --shm-size 1g \\
   -v $RUNS:$RUNS -w $RUNS \\
   $IMG --host 127.0.0.1 --port 8931 --allowed-hosts 127.0.0.1:8931,localhost:8931 --isolated \\
