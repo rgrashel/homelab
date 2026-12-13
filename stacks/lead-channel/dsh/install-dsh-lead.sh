@@ -82,7 +82,7 @@ if origins:
     img = "mcr.microsoft.com/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb"
     ins.append({"id": "mcp-browser", "name": "@deepseek-ai/dsh-mcp-client", "config": {"serverName": "browser", "transport": "stdio",
                 "command": "docker", "args": ["run", "-i", "--rm", "--network", "host", "--user", os.environ.get("CONTAINER_USER", f"{os.getuid()}:{os.getgid()}"),
-                "-e", "HOME=/tmp", "--shm-size", "1g", "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+                "-e", "HOME=/tmp", "-w", o, "--shm-size", "1g", "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--label", f"lead-browser={lead}", "-v", f"{o}:{o}", img, "--headless", "--isolated", "--viewport-size", "1280,900",
                 "--allowed-origins", origins, "--output-dir", o], "toolCallTimeoutMs": 120000}})
 with open(out, "w") as f:
