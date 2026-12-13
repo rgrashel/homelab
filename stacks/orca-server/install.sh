@@ -19,8 +19,8 @@ if [ "$H" = tasmania ] && [ "$(id -un)" != lab-lead ]; then
   echo "orca-server (tasmania): managed under dedicated user lab-lead (:6769); skipping as $(id -un)"
   exit 0
 fi
-VER=1.4.285
-SHA=30dc50246643550d3a9c1790df678f22116a651d341eb75da44569c8e73a8326   # orca-server-linux-x64.tar.gz, release v$VER
+VER=1.4.308
+SHA=c26a4e9a168b1d57b18cf6de91e39fe30b6225bca68c266c59e4e8e6e48e55ad   # orca-server-linux-x64.tar.gz, release v$VER
 ADDR=$(tailscale ip -4 | head -1)   # this host's tailnet IPv4 (rick-dev 100.74.234.72, tasmania 100.111.97.35)
 [ -n "$ADDR" ] || { echo "orca-server: no tailnet IPv4"; exit 1; }
 PORT=${PORT:-6768}
@@ -52,6 +52,11 @@ WantedBy=default.target
 U
 systemctl --user daemon-reload
 systemctl --user enable orca-server.service >/dev/null 2>&1
-systemctl --user restart orca-server.service
-for i in $(seq 30); do ss -tln | grep -q "$ADDR:$PORT " && break; timeout 1 tail -f /dev/null || true; done
-echo "orca-server: v$("$HOME/.local/bin/orca-ide" --version 2>/dev/null | head -1) $(systemctl --user is-active orca-server.service), listening: $(ss -tln | grep -c "$ADDR:$PORT ")"
+if [ "${ORCA_DEFER_RESTART:-0}" = "1" ]; then
+  systemd-run --user --on-active=8s --unit="orca-server-restart-$(date +%s)" systemctl --user restart orca-server.service >/dev/null
+  echo "orca-server: staged v$("$HOME/.local/bin/orca-ide" --version 2>/dev/null | head -1); deferred restart scheduled in 8s"
+else
+  systemctl --user restart orca-server.service
+  for i in $(seq 30); do ss -tln | grep -q "$ADDR:$PORT " && break; timeout 1 tail -f /dev/null || true; done
+  echo "orca-server: v$("$HOME/.local/bin/orca-ide" --version 2>/dev/null | head -1) $(systemctl --user is-active orca-server.service), listening: $(ss -tln | grep -c "$ADDR:$PORT ")"
+fi
