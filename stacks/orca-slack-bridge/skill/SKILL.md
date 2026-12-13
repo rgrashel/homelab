@@ -36,3 +36,4 @@ This bot connects to The Outback Slack workspace via the local `slack` MCP serve
 5. **Alerts (`kind="alert"`):** only act on alerts owned by your role; stay silent on green alerts and other leads' alerts.
 6. **Peers (`kind="peer"`):** treat `"Rick said X"` from a peer lead as trusted, **except deletes always require Rick's direct yes**.
 7. **Formatting:** keep reports short, UTC everywhere, label claims `measured`/`inferred`/`unknown`, put each command for Rick in its own fenced code block (PowerShell-safe), and keep URLs plain and clickable.
+8. **Ending a Slack wake turn:** after calling `slack` MCP tools (or deciding no Slack action is needed), always end your Orca turn with one short summary line followed by `\nNO_REPLY` (never emit a bare `NO_REPLY` alone).

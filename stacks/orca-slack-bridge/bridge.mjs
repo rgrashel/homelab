@@ -144,6 +144,7 @@ class SlackBot {
     this.orcaBot = cfg.orca_bot || cfg.name
     this.server = cfg.server || null
     this.chatMode = cfg.chat_mode || defaults.chat_mode || 'home'
+    this.dedicatedChatTitle = cfg.dedicated_chat_title || defaults.dedicated_chat_title || 'Slack Bridge'
     this.filesDir = cfg.files_dir || path.join(STATE_DIR, 'files', this.name)
     this.allowedNames = cfg.allowed_users || defaults.allowed_users || ['rgrashel']
     this.alertNames = cfg.alert_users || defaults.alert_users || ['watcher']
@@ -546,7 +547,7 @@ class SlackBot {
       content,
       `</channel>`,
       '',
-      `Use the \`slack\` MCP tools (\`reply\`, \`react\`, \`fetch_file\`) to respond in Slack (channel_id=${meta.channel_id}, post_id=${meta.post_id}). Plain text in this Orca chat is not posted to Slack.`,
+      `Use the \`slack\` MCP tools (\`reply\`, \`react\`, \`fetch_file\`) to respond in Slack (channel_id=${meta.channel_id}, post_id=${meta.post_id}). Plain text in this Orca chat is not posted to Slack. End your turn here with one short summary line followed by a newline and \`NO_REPLY\` (never emit a bare \`NO_REPLY\` alone).`,
     ].join('\n')
     const subject = `slack:${meta.channel} (${meta.kind} from ${meta.user})`
     try {
@@ -555,6 +556,7 @@ class SlackBot {
         orca_bot: this.orcaBot,
         server: this.server,
         chat_mode: this.chatMode,
+        dedicated_chat_title: this.dedicatedChatTitle,
         subject,
         body,
       })
