@@ -11,7 +11,7 @@ services:
     image: node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (same pin as lead-channel)
     restart: unless-stopped
     network_mode: host
-    user: "1000:1000"
+    user: "2000:2000"
     read_only: true
     cap_drop: [ALL]
     security_opt:
@@ -26,5 +26,5 @@ services:
       - ./bots.json:/app/bots.json:ro
       - ./bridge.mjs:/app/bridge.mjs:ro
       - ./secrets:/run/secrets:ro
-      - /home/rick/.local/state/orca-slack-bridge:/state
-      - /home/rick/lab-lead/.slack-files:/home/rick/lab-lead/.slack-files
+      - /home/lab-lead/.local/state/orca-slack-bridge:/state
+      - /home/lab-lead/.slack-files:/home/lab-lead/.slack-files

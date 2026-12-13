@@ -10,7 +10,7 @@
       "name": "lab-lead",
       "orca_bot": "lab-lead",
       "secret_source": "lead-channel",
-      "files_dir": "/home/rick/lab-lead/.slack-files"
+      "files_dir": "/home/lab-lead/.slack-files"
     }
   ]
 }
