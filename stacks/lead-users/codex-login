@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# One-time Codex sign-in for the loop's reviewer (user ground-control; ground-control#2837: the reviewer writes only its own
+# ~/.codex/auth.json). Installed by move-loop.sh; Rick runs it as ground-control: it prints a link and a code, he signs in
+# in his browser. Prints only the sign-in status, never the token.
+set -euo pipefail
+codex=$(ls -d "$HOME"/.nvm/versions/node/*/bin/codex | sort -V | tail -1)
+PATH=$(dirname "$codex"):$PATH "$codex" login --device-auth
+PATH=$(dirname "$codex"):$PATH "$codex" login status 2>&1 | grep -viE "token|key|sk-" || true
