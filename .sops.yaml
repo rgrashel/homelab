@@ -1,5 +1,12 @@
-# sops encrypts the files matching these rules for the home lab age key. The private key lives only in
-# ~/.config/sops/age/keys.txt on the control node and in Rick's password manager; never in git.
+# Two-tier SOPS age encryption for ~/homelab (2026-12-13):
+#   1. Crown jewels (Kopia backup repo, B2 offsite mirror, Tailscale OAuth write client, rick's deploy key):
+#      Rick-only age key (~/.config/sops/age/keys.txt on tasmania + Rick's password manager). lab-lead cannot decrypt.
+#   2. Routine lab-ops stacks:
+#      Encrypted to BOTH Rick's age key (break-glass recovery) AND lab-lead's age key (/home/lab-lead/.config/sops/age/keys.txt).
 creation_rules:
-  - path_regex: \.sops(\.yaml)?$
+  - path_regex: ^(stacks/(backup|offsite)/secrets\.sops\.yaml|tools/tailscale/secrets\.sops\.yaml|hosts/tasmania/deploy-key\.sops)$
     age: age1r8de85uer0pwk7p6mfewhh2qmmmvll7z7vt5de4shxynzy5gmsxqwfx5ql
+  - path_regex: \.sops(\.yaml)?$
+    age: >-
+      age1r8de85uer0pwk7p6mfewhh2qmmmvll7z7vt5de4shxynzy5gmsxqwfx5ql,
+      age1v3n9qnkyxcf7cu35dpt9h66z7dg2epga4eucphhlpxwr40fsdqnq87v9we
