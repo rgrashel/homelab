@@ -141,6 +141,48 @@ function render(t = '') {
           .replace(/<(https?:[^|>]+)\|([^>]+)>/g, '$2 ($1)').replace(/<(https?:[^>]+)>/g, '$1')
           .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 }
+// Slack → session from a message's blocks. Posts sent with markdown_text arrive as rich_text blocks whose plain `text`
+// fallback can drop whole list sections (seen 2026-12-13: a list replaced by ", with interactive elements"), so the
+// blocks are the real content: sections, lists (bullet/ordered, nested), code, quotes, mentions, links, emoji.
+function blocksText(blocks) {
+  if (!Array.isArray(blocks) || !blocks.length) return ''
+  const st = (t, s = {}) => { if (s.code) return '`' + t + '`'; if (s.bold) t = `*${t}*`; if (s.italic) t = `_${t}_`; if (s.strike) t = `~${t}~`; return t }
+  const inl = els => (els || []).map(e => {
+    switch (e.type) {
+      case 'text': return st(e.text || '', e.style)
+      case 'link': return e.text && e.text !== e.url ? `${st(e.text, e.style)} (${e.url})` : e.url
+      case 'user': return `@${USERNAME.get(e.user_id) || e.user_id}`
+      case 'usergroup': return `@${e.usergroup_id}`
+      case 'channel': return `#${e.channel_id}`
+      case 'broadcast': return `@${e.range}`
+      case 'emoji': return e.unicode ? e.unicode.split('-').map(h => String.fromCodePoint(parseInt(h, 16))).join('') : `:${e.name}:`
+      case 'date': return e.fallback || ''
+      default: return e.text || ''
+    }
+  }).join('')
+  const out = []
+  const el = (b) => {
+    switch (b.type) {
+      case 'rich_text_section': out.push(inl(b.elements)); break
+      case 'rich_text_preformatted': out.push('```\n' + inl(b.elements) + '\n```'); break
+      case 'rich_text_quote': out.push(inl(b.elements).split('\n').map(l => '> ' + l).join('\n')); break
+      case 'rich_text_list': {
+        const pad = '    '.repeat(b.indent || 0)
+        ;(b.elements || []).forEach((it, i) => out.push(pad + (b.style === 'ordered' ? `${(b.offset || 0) + i + 1}. ` : '• ') + inl(it.elements)))
+        break
+      }
+      default: if (b.elements) b.elements.forEach(el)
+    }
+  }
+  for (const b of blocks) {
+    if (b.type === 'rich_text') (b.elements || []).forEach(el)
+    else if (b.type === 'markdown' && b.text) out.push(b.text)
+    else if (b.type === 'section' && b.text && b.text.text) out.push(render(b.text.text))
+    else if (b.type === 'header' && b.text && b.text.text) out.push(`*${b.text.text}*`)
+  }
+  // a section ends where the next block starts; join with newlines and trim the trailing newline Slack leaves
+  return out.map(x => x.replace(/\n$/, '')).join('\n').trim()
+}
 // session → Slack: @rgrashel / @<lead> become real mentions (outside code).
 function mentionize(t) {
   const parts = t.split(/(```[\s\S]*?```|`[^`\n]*`)/)
@@ -437,7 +479,7 @@ async function inbound(ev) {
   seen.add(key); if (seen.size > 2000) seen.delete(seen.values().next().value)
   const isDm = ev.channel_type === 'im'
   const root = ev.thread_ts && ev.thread_ts !== ev.ts ? ev.thread_ts : undefined
-  let text = render(ev.text || '').trim()
+  let text = blocksText(ev.blocks) || render(ev.text || '').trim()
   if (fromAlerter) {                                                     // to every lead; replies under it are not
     if (root) return
     const meta = { channel_id: ev.channel, channel: await channelName(ev.channel), post_id: ev.ts, user: ALERTERS.get(uid), kind: 'alert' }
