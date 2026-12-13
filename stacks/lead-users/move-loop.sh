@@ -102,7 +102,7 @@ stop_watchers() {   # stop_watchers <user>: the watchers and the GitHub gateway 
   w=$(ps -o pid=,args= -p "$pids" | awk '$2 ~ /(^|\/)python3?(\.[0-9]+)?$/ {for (i = 3; i <= NF; i++) if ($i ~ /\/watch-repo\.py$/) {print $1; break}}' | paste -sd, -)
   g=$(ps -o pid=,args= -p "$pids" | awk '$2 ~ /(^|\/)python3?(\.[0-9]+)?$/ {for (i = 3; i <= NF; i++) if ($i ~ /\/ghgateway\.py$/) {print $1; break}}' | paste -sd, -)
   if [ -n "$w" ]; then kill -TERM ${w//,/ } 2>/dev/null || true; for t in $(seq 1 30); do ps -p "$w" >/dev/null 2>&1 || break; sleep 1; done; fi
-  if [ -n "$g" ]; then kill -TERM ${g//,/ } 2>/dev/null || true; sleep 2; fi
+  if [ -n "$g" ]; then kill -TERM ${g//,/ } 2>/dev/null || true; for t in $(seq 1 30); do ps -p "$g" >/dev/null 2>&1 || break; sleep 1; done; fi   # 2 s was too short (2026-12-13 18:01Z)
   left=$( { ps -o pid= -p "$pids" || true; } | tr -d ' ' | paste -sd' ' -)
   [ -z "$left" ] || { echo "still running: $left (not killed harder; tell lab-lead)"; exit 1; }
   echo "stopped ($u): watchers $w, gateway ${g:-none}"
