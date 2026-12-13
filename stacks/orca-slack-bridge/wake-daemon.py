@@ -57,7 +57,8 @@ def _resolve_dedicated_chat(orca_bot: str, server: str | None, title: str, mappi
     open_chats = _list_open_bot_chats(orca_bot, server)
     if saved_id and any(c.get("id") == saved_id for c in open_chats):
         return saved_id
-    matching = [c for c in open_chats if c.get("title") == title and c.get("id")]
+    expected_titles = {title, f"slack-bridge: {title}"}
+    matching = [c for c in open_chats if c.get("title") in expected_titles and c.get("id")]
     if matching:
         matching.sort(key=lambda c: c.get("lastActivityAt") or 0, reverse=True)
         chosen = matching[0]["id"]
