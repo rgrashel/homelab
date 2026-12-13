@@ -37,7 +37,7 @@ if [ "$H" = tasmania ]; then
   sudo loginctl enable-linger "$USER_NAME"
 fi
 
-# 4. SSH directory + authorized_keys locked to tasmania's tailnet IP
+# 4. SSH directory + authorized_keys locked to tasmania's tailnet IP + known_hosts on tasmania
 sudo install -d -o "$USER_NAME" -g "$USER_NAME" -m 700 "/home/$USER_NAME/.ssh"
 if [ -f lab-lead.pub ]; then
   tmp=$(mktemp)
@@ -46,6 +46,9 @@ if [ -f lab-lead.pub ]; then
   sudo install -o "$USER_NAME" -g "$USER_NAME" -m 600 "$tmp" "/home/$USER_NAME/.ssh/authorized_keys"
   rm -f "$tmp"
   trap - EXIT
+fi
+if [ "$H" = tasmania ] && [ -f ../../hosts/tasmania/known_hosts ]; then
+  sudo install -o "$USER_NAME" -g "$USER_NAME" -m 644 ../../hosts/tasmania/known_hosts "/home/$USER_NAME/.ssh/known_hosts"
 fi
 
 # 5. Distinct Git identity for lab-lead
@@ -66,4 +69,4 @@ else
   sudo install -o root -g root -m 440 sudoers/lab-hosts.sudoers /etc/sudoers.d/lab-lead
 fi
 
-echo "lab-user ($H): $(id "$USER_NAME") sudoers=$([ -f /etc/sudoers.d/lab-lead ] && echo scoped || echo none)"
+echo "lab-user ($H): $(id "$USER_NAME") sudoers=$(sudo test -f /etc/sudoers.d/lab-lead && echo scoped || echo none)"

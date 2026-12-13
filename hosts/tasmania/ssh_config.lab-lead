@@ -1,0 +1,17 @@
+# Used by apply.sh on tasmania when running as the dedicated lab-lead user.
+# Key: ~lab-lead/.ssh/id_ed25519_lab_lead (never in git).
+Host australia
+  HostName 100.86.175.2
+Host greenland
+  HostName 100.105.211.44
+Host australia-dev
+  HostName 100.86.22.100
+Host rick-dev
+  HostName 100.74.234.72
+Host *
+  User lab-lead
+  IdentityFile ~/.ssh/id_ed25519_lab_lead
+  IdentitiesOnly yes
+  BatchMode yes
+  UserKnownHostsFile ~/.ssh/known_hosts
+  StrictHostKeyChecking yes

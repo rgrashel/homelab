@@ -11,7 +11,11 @@ dir=stacks/$stack
 [ -f "$dir/compose.yaml" ] || [ -x "$dir/install.sh" ] || { echo "no such stack: $stack"; exit 1; }
 if [ -n "$(git status --porcelain -- "$dir" apply.sh hosts)" ]; then echo "uncommitted changes: commit first"; exit 1; fi
 hosts=${2:-$(cat "$dir/HOSTS")}
-SSH="ssh -F hosts/tasmania/ssh_config"
+if [ "$(id -un)" = "lab-lead" ] && [ -f hosts/tasmania/ssh_config.lab-lead ]; then
+  SSH="ssh -F hosts/tasmania/ssh_config.lab-lead"
+else
+  SSH="ssh -F hosts/tasmania/ssh_config"
+fi
 self=$(hostname)
 
 # Mounted config files can change without the container changing: make the service re-read them.
