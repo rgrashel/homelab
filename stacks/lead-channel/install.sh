@@ -82,6 +82,10 @@ if [ -x "$HOME/.local/bin/agy" ]; then
   install -m 755 agy/slack-channel-agy.mjs "$share/slack-channel-agy.mjs"
   install -m 755 agy/lead-session-agy "$HOME/.local/bin/lead-session-agy"
   install -m 644 agy/lead-session-agy@.service "$HOME/.config/systemd/user/lead-session-agy@.service"
+elif [ -e "$HOME/.config/systemd/user/lead-session-agy@.service" ]; then   # agy removed from this host (australia-dev 2026-12-13)
+  for l in $LEADS; do systemctl --user disable --now "lead-session-agy@$l.service" 2>/dev/null || true; rm -f "$conf/session/$l-agy.env"; done
+  rm -rf "$share/slack-channel-agy.mjs" "$HOME/.local/bin/lead-session-agy" "$HOME/.config/systemd/user/lead-session-agy@.service" "$conf/agy"
+  echo "lead-channel: agy variant removed (no agy here)"
 fi
 systemctl --user daemon-reload
 for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
