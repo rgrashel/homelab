@@ -151,8 +151,9 @@ cutover)
   [ -f $GH/.codex/auth.json ] || { echo "no Codex login for $G yet: run codex-login as $G first"; exit 1; }
   [ -f $LH/.claude/.credentials.json ] || { echo "no Claude login for $L yet: run claude-login as $L first"; exit 1; }
   # 1. Stop rick's loop and lead (the same Slack bots, ports and GitHub app must never run twice), and keep them off.
-  as rick stop $LOOP_UNITS $LEAD_UNITS 2>/dev/null || true; as rick disable $LOOP_UNITS $LEAD_UNITS 2>/dev/null || true
-  echo "stopped as rick: $LOOP_UNITS $LEAD_UNITS"
+  #    One unit at a time, so a unit rick does not have cannot keep the others running.
+  for u in $LOOP_UNITS $LEAD_UNITS; do as rick stop "$u" 2>/dev/null || true; as rick disable "$u" 2>/dev/null || true; done
+  for u in $LOOP_UNITS $LEAD_UNITS; do echo "as rick: $u $(as rick is-active "$u" 2>/dev/null || true)"; done
   # No run may be cut in half: wait (up to an hour) until none of rick's run processes is alive. The timer is off, so
   # only a watcher can start a new one meanwhile.
   for t in $(seq 1 120); do
