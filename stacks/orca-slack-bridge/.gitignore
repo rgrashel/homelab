@@ -1,2 +1,3 @@
 secrets/
 .config-applied
+__pycache__/
