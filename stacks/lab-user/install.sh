@@ -33,7 +33,8 @@ case "$H" in
 esac
 
 # 3. Lingering on tasmania (for lab-lead's user systemd services in Phase 3)
-if [ "$H" = tasmania ]; then
+# greenland too since 2026-12-13: the ds41-engine boot unit is lab-lead's user unit (security initiative step 5).
+if [ "$H" = tasmania ] || [ "$H" = greenland ]; then
   sudo loginctl enable-linger "$USER_NAME"
 fi
 

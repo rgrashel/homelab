@@ -1,0 +1,15 @@
+# Managed by homelab stacks/ds41-engine. Starts greenland's DeepSeek engine (ds41-r39) at boot as the lab-lead user
+# (linger on), through this stack's start.sh with all its preflights (no other engine, GPUs free, enough host RAM).
+# Replaces rick's dsv41-boot unit (stacks/engine-boot) for greenland at the cutover (security initiative step 5).
+[Unit]
+Description=Start the DeepSeek engine (ds41-r39) at boot (homelab ds41-engine)
+
+[Service]
+Type=oneshot
+# Docker and the GPU driver come up as system services: wait for both (up to 5 min).
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 150); do docker info >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1 && exit 0; sleep 2; done; echo "docker or GPUs not ready"; exit 1'
+ExecStart=%h/.homelab/stacks/ds41-engine/start.sh
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

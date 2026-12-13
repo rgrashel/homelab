@@ -33,4 +33,8 @@ Cmnd_Alias LAB_SERVICES = \
 Cmnd_Alias LAB_UNITS = \
     /usr/local/sbin/homelab-install-units *
 
-lab-lead ALL=(root) NOPASSWD: LAB_OBSERVE, LAB_SERVICES, LAB_UNITS
+# Drop the page cache before an engine start (stacks/ds41-engine start.sh preflight; 2026-12-13). Exact arguments only.
+Cmnd_Alias LAB_ENGINE = \
+    /usr/sbin/sysctl -q vm.drop_caches\=1
+
+lab-lead ALL=(root) NOPASSWD: LAB_OBSERVE, LAB_SERVICES, LAB_UNITS, LAB_ENGINE
