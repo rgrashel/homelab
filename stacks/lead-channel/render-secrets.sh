@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 # own user never receives another lead's tokens. That user is APPLY_USER for a remote host, else whoever runs apply.sh
 # (rick, or lab-lead, whose ssh logins are its own).
 me=$(id -un); [ "$HOMELAB_HOST" != "$(hostname)" ] && [ -n "${APPLY_USER:-}" ] && me=$APPLY_USER
-LEADS=$(. "env/$HOMELAB_HOST.env"; for l in $LEADS; do u=USER_${l//-/_}; [ "${!u:-rick}" = "$me" ] && printf '%s ' "$l"; done)
+LEADS=$(. "env/$HOMELAB_HOST.env"; for l in $LEADS; do u=USER_${l//-/_}; [ "${!u:-rick}" = "$me" ] && printf '%s ' "$l"; done; true)
 rm -rf secrets; install -d -m 700 secrets
 umask 077
 x() { sops decrypt --extract "[\"$1\"]" secrets.sops.yaml; }
