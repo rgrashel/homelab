@@ -4,6 +4,8 @@
 # to be secure and not use my creds everywhere"; agreed in #leads 2026-12-13 by all three leads).
 #   users      ui-design-lead 2001, shirelto-lead 2002, ground-control-lead 2003 (fixed ids); home 0750; no sudo;
 #              NOT in the docker group (root-equivalent here: it would reach Rick's home again)
+#              plus the loop's existing user ground-control 1001 (group ground-control 1002, created 2026-10; ground-control#2835):
+#              only its home mode, ssh key, rootless docker and linger are set here; rick stays in group ground-control
 #   docker     each user's own rootless dockerd (docker.service, a user unit; socket /run/user/<uid>/docker.sock)
 #   ssh        lab-lead's key, from tasmania's tailnet address only, so lab-lead applies the lead's stacks as that user
 #   linger     on, so the lead's units run at boot without a login
@@ -18,8 +20,9 @@ sudo apparmor_parser -r /etc/apparmor.d/rootlesskit   # load it now (kernel.appa
 put() { local t; t=$(mktemp); cat > "$t"; sudo install -o "$1" -g "$1" -m "$2" "$t" "$3"; rm -f "$t"; }
 SUBID=296608   # sub-ids after rick (100000), ground-control (165536) and lab-lead (231072); 65536 each
 i=0
-for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003; do
+for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003 ground-control:1001; do
   U=${spec%%:*} id_num=${spec##*:} sub=$((SUBID + i * 65536)); i=$((i + 1))
+  [ "$U" = ground-control ] && ! id "$U" >/dev/null 2>&1 && { echo "user ground-control missing: not created here"; exit 1; }
   getent group "$U" >/dev/null || sudo groupadd --gid "$id_num" "$U"
   id "$U" >/dev/null 2>&1 || sudo useradd --uid "$id_num" --gid "$id_num" --create-home --home-dir "/home/$U" --shell /bin/bash "$U"
   sudo chmod 750 "/home/$U"
@@ -27,13 +30,16 @@ for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003; do
   grep -q "^$U:" /etc/subgid || echo "$U:$sub:65536" | sudo tee -a /etc/subgid >/dev/null
   id -nG "$U" | tr ' ' '\n' | grep -qx docker && sudo gpasswd -d "$U" docker >/dev/null
   sudo install -d -o "$U" -g "$U" -m 700 "/home/$U/.ssh"
-  printf 'from="100.111.97.35" %s\n' "$(cat lab-lead.pub)" | put "$U" 600 "/home/$U/.ssh/authorized_keys"
+  # keep any other key lines already there (ground-control's home predates this stack)
+  { sudo cat "/home/$U/.ssh/authorized_keys" 2>/dev/null | grep -vF "$(cut -d' ' -f2 lab-lead.pub)" || true
+    printf 'from="100.111.97.35" %s\n' "$(cat lab-lead.pub)"; } | put "$U" 600 "/home/$U/.ssh/authorized_keys"
   for d in .config .config/systemd .config/systemd/user .config/docker; do sudo install -d -o "$U" -g "$U" "/home/$U/$d"; done
   sudo install -o "$U" -g "$U" -m 644 docker.service "/home/$U/.config/systemd/user/docker.service"
   sudo install -o "$U" -g "$U" -m 644 daemon.json "/home/$U/.config/docker/daemon.json"
   # DOCKER_HOST for login shells and for ssh commands (apply.sh), so `docker` reaches the user's own engine.
   echo "export DOCKER_HOST=unix:///run/user/$id_num/docker.sock" | put "$U" 644 "/home/$U/.docker-host"
   # First line of .bashrc: Ubuntu's .bashrc returns early for non-interactive shells (ssh commands).
+  sudo test -f "/home/$U/.bashrc" || put "$U" 644 "/home/$U/.bashrc" < /etc/skel/.bashrc
   sudo grep -qx '. ~/.docker-host' "/home/$U/.bashrc" || sudo sed -i '1i . ~/.docker-host' "/home/$U/.bashrc"
   sudo loginctl enable-linger "$U"
   sudo systemctl start "user@$id_num.service"
