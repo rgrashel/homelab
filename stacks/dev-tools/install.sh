@@ -62,7 +62,7 @@ echo "dev-tools: shellcheck $("$HOME/.local/bin/shellcheck" --version | sed -n '
 CLAUDE_CODE=2.1.331
 nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)
 if [ -n "$nodebin" ]; then
-  have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}')
+  have=$(PATH=$nodebin:$PATH claude --version 2>/dev/null | awk '{print $1}' || true)   # none yet on a new user
   if [ "$have" != "$CLAUDE_CODE" ]; then
     PATH=$nodebin:$PATH npm install --global --no-fund --no-audit --allow-scripts=@anthropic-ai/claude-code "@anthropic-ai/claude-code@$CLAUDE_CODE" >/dev/null && echo "dev-tools: claude-code $have -> $CLAUDE_CODE"
   fi
