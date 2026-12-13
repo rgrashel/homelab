@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# One-time Claude Code sign-in for a lead user (security initiative step 8). Installed by move-lead.sh; Rick runs it as
+# the lead user: it prints a link, he signs in in his browser and pastes the code back.
+set -euo pipefail
+claude=$(ls -d "$HOME"/.nvm/versions/node/*/bin/claude | sort -V | tail -1)
+PATH=$(dirname "$claude"):$PATH DISABLE_AUTOUPDATER=1 "$claude" auth login
+PATH=$(dirname "$claude"):$PATH "$claude" auth status | grep -viE "token|key" || true

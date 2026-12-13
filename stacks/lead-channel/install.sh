@@ -44,9 +44,12 @@ for l in $LEADS; do
     ex=$(git -C "${!d}" rev-parse --absolute-git-dir)/info/exclude; mkdir -p "$(dirname "$ex")"
     grep -qx '/.slack-files/' "$ex" 2>/dev/null || echo '/.slack-files/' >> "$ex"
   fi
-  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" > "$conf/mcp/$l.json" <<'PY'
+  # SearXNG search tool (SEARXNG_<lead>=1): for a lead whose ~/.claude.json no longer carries it (moved to its own user).
+  sx=SEARXNG_$k; searx=""; [ "${!sx:-}" = 1 ] && searx=$HOME/.claude/mcp/searxng-search.mjs
+  nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -V | tail -1 || true)
+  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" "$searx" "$nodebin" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
-lead, img, share, conf, state, ug, chat, mcpkey, files = sys.argv[1:]
+lead, img, share, conf, state, ug, chat, mcpkey, files, searx, nodebin = sys.argv[1:]
 args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges", "--memory", "256m", "--label", f"lead-channel={lead}",
         "-e", f"LEAD_NAME={lead}", "-e", "LEAD_ENV_FILE=/run/lead.env", "-e", f"LEAD_LOG=/logs/{lead}.log",
@@ -62,6 +65,9 @@ if os.path.exists(mcpkey):
     # The loop's four checked GitHub actions (ground-control #1954), same key, its own LiteLLM path.
     servers["lead-tools"] = {"type": "http", "url": "https://llm.lab.shirelto.com/lead_tools/mcp",
                              "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
+if searx:
+    if not os.path.exists(searx) or not nodebin: sys.exit(f"SEARXNG_{lead}=1 but no {searx} or node")
+    servers["searxng"] = {"command": nodebin, "args": [searx], "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
 print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
