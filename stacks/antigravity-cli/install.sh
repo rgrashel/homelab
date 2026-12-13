@@ -5,6 +5,8 @@
 # Rick signs in himself on first run of `agy`.
 # Also on australia-dev (Rick installed it there himself 2026-11-24 14:41Z to try Gemini 4 Neon next to the lead sessions;
 # recorded here so the host is in the repo — the version check below leaves his self-updated agy alone).
+# Also on tasmania (Rick 2026-12-13, terminal: "Can you install antigravity cli on tasmania?"), for his own use there.
+# No env/tasmania.env: no AppArmor profile (tasmania has no userns restriction) and no Remote Control daemon.
 # Source: Google's release manifest (the one antigravity.google/cli/install.sh reads:
 # https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json), pinned here by
 # URL and sha512. The tarball holds one binary, `antigravity`, installed as ~/.local/bin/agy (already on PATH via
