@@ -83,7 +83,9 @@ share_acl() {   # share_acl <user> <r|rw> <folder> [<user that must keep access 
 
 run_busy() {   # run_busy <user>: the user's processes with /gc-run/scratchpad/ in their args, other than the long-running five
   # (a run, its roles, hand-off or anything added later; ground-control-lead, #leads post 1797181517).
-  ps -u "$1" -o pid=,args= | awk 'index($0, "/gc-run/scratchpad/") {
+  # designer-browser (a docker container that mounts the run root: docker client, docker-init, tini, node /app/cli.js) is
+  # no run either (ground-control-lead, post 1797181875).
+  ps -u "$1" -o pid=,args= | awk 'index($0, "/gc-run/scratchpad/") && !index($0, "/app/cli.js") && $2 !~ /(^|\/)docker$/ {
     for (i = 2; i <= NF; i++) if ($i ~ /(^|\/)(watch-repo\.py|ghgateway\.py|lead-tools\.py|lead-tools-start\.sh|gc-board-web\.py)$/) next
     print }' | cut -c1-160
 }
@@ -99,8 +101,8 @@ stop_watchers() {   # stop_watchers <user>: the watchers and the GitHub gateway 
   [ "$ok" = y ] || { echo "not stopped (in a cutover rick's units are already off: move-loop.sh rollback starts them again)"; exit 1; }
   w=$(ps -o pid=,args= -p "$pids" | awk '$2 ~ /(^|\/)python3?(\.[0-9]+)?$/ {for (i = 3; i <= NF; i++) if ($i ~ /\/watch-repo\.py$/) {print $1; break}}' | paste -sd, -)
   g=$(ps -o pid=,args= -p "$pids" | awk '$2 ~ /(^|\/)python3?(\.[0-9]+)?$/ {for (i = 3; i <= NF; i++) if ($i ~ /\/ghgateway\.py$/) {print $1; break}}' | paste -sd, -)
-  if [ -n "$w" ]; then kill -TERM ${w//,/ }; for t in $(seq 1 30); do ps -p "$w" >/dev/null 2>&1 || break; sleep 1; done; fi
-  if [ -n "$g" ]; then kill -TERM ${g//,/ }; sleep 2; fi
+  if [ -n "$w" ]; then kill -TERM ${w//,/ } 2>/dev/null || true; for t in $(seq 1 30); do ps -p "$w" >/dev/null 2>&1 || break; sleep 1; done; fi
+  if [ -n "$g" ]; then kill -TERM ${g//,/ } 2>/dev/null || true; sleep 2; fi
   left=$( { ps -o pid= -p "$pids" || true; } | tr -d ' ' | paste -sd' ' -)
   [ -z "$left" ] || { echo "still running: $left (not killed harder; tell lab-lead)"; exit 1; }
   echo "stopped ($u): watchers $w, gateway ${g:-none}"
