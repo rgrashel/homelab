@@ -136,6 +136,7 @@ function buildTools(botName, filesDir) {
 
 const ALL_RE = /(^|[^\w-])@(here|channel|everyone|all)(?![\w-])/i
 const OK_SUBTYPES = new Set([undefined, 'file_share', 'bot_message', 'thread_broadcast', 'me_message'])
+const PEER_RECEIPT_EMOJIS = new Set(['eyes', 'white_check_mark', 'inbox_tray'])
 
 class SlackBot {
   constructor(cfg, defaults, allBotNames) {
@@ -625,6 +626,7 @@ class SlackBot {
     const fromPeer = this.peers.has(ev.user)
     if (!fromAllowed && !fromPeer) return
     if (ev.item_user !== this.botUserId || ev.item?.type !== 'message') return
+    if (fromPeer && (!added || PEER_RECEIPT_EMOJIS.has(ev.reaction))) return
     const { channel, ts } = ev.item
     const who = fromAllowed ? this.allowed.get(ev.user) : this.peers.get(ev.user)
     if (fromPeer && !this.peerOk()) return
