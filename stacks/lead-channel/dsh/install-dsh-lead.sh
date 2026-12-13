@@ -81,7 +81,7 @@ if origins:
     o = os.path.join(files, "out")
     img = "mcr.microsoft.com/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb"
     ins.append({"id": "mcp-browser", "name": "@deepseek-ai/dsh-mcp-client", "config": {"serverName": "browser", "transport": "stdio",
-                "command": "docker", "args": ["run", "-i", "--rm", "--network", "host", "--user", f"{os.getuid()}:{os.getgid()}",
+                "command": "docker", "args": ["run", "-i", "--rm", "--network", "host", "--user", os.environ.get("CONTAINER_USER", f"{os.getuid()}:{os.getgid()}"),
                 "-e", "HOME=/tmp", "--shm-size", "1g", "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                 "--label", f"lead-browser={lead}", "-v", f"{o}:{o}", img, "--headless", "--isolated", "--viewport-size", "1280,900",
                 "--allowed-origins", origins, "--output-dir", o], "toolCallTimeoutMs": 120000}})
@@ -93,16 +93,20 @@ with open(out, "w") as f:
 PY
 umask 022
 
-# The lead's dsh page on the tailnet (https, this host's name, port DSH_HTTPS).
-want="http://127.0.0.1:$((DSH_PORT + 1))"
-have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); w=d.get('Web',{}); print(next((h.get('Proxy','') for k,v in w.items() if k.endswith(':$DSH_HTTPS') for h in v.get('Handlers',{}).values()), ''))")
-[ "$have" = "$want" ] || sudo tailscale serve --bg --https="$DSH_HTTPS" "$want" >/dev/null
-# Mockup preview (Rick 2026-11-25: Slack can't open HTML files): <LEAD_DIR>/mockups served read-only by tailscale serve on
-# this host's tailnet name, port MOCKUPS_HTTP (plain http, tailnet only); the lab's Caddy gives it the name
-# https://mockups.lab.shirelto.com (stacks/lab). Files only: tailscaled serves the folder, no code runs.
-if [ -n "${MOCKUPS_HTTP:-}" ]; then
-  install -d "$LEAD_DIR/mockups"
-  have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((h.get('Path','') for k,v in d.get('Web',{}).items() if k.endswith(':$MOCKUPS_HTTP') for h in v.get('Handlers',{}).values()), ''))")
-  [ "$have" = "$LEAD_DIR/mockups" ] || sudo tailscale serve --bg --http="$MOCKUPS_HTTP" "$LEAD_DIR/mockups" >/dev/null
-fi
+# tailscale serve needs sudo: rick has it; a lead's own user (stack lead-users, step 8) does not, and there
+# stacks/lead-users/move-lead.sh (run by Rick as root) points the serve config at the new folder.
+if sudo -n true 2>/dev/null; then
+  # The lead's dsh page on the tailnet (https, this host's name, port DSH_HTTPS).
+  want="http://127.0.0.1:$((DSH_PORT + 1))"
+  have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); w=d.get('Web',{}); print(next((h.get('Proxy','') for k,v in w.items() if k.endswith(':$DSH_HTTPS') for h in v.get('Handlers',{}).values()), ''))")
+  [ "$have" = "$want" ] || sudo tailscale serve --bg --https="$DSH_HTTPS" "$want" >/dev/null
+  # Mockup preview (Rick 2026-11-25: Slack can't open HTML files): <LEAD_DIR>/mockups served read-only by tailscale serve on
+  # this host's tailnet name, port MOCKUPS_HTTP (plain http, tailnet only); the lab's Caddy gives it the name
+  # https://mockups.lab.shirelto.com (stacks/lab). Files only: tailscaled serves the folder, no code runs.
+  if [ -n "${MOCKUPS_HTTP:-}" ]; then
+    install -d "$LEAD_DIR/mockups"
+    have=$(sudo tailscale serve status --json | python3 -c "import json,sys; d=json.load(sys.stdin); print(next((h.get('Path','') for k,v in d.get('Web',{}).items() if k.endswith(':$MOCKUPS_HTTP') for h in v.get('Handlers',{}).values()), ''))")
+    [ "$have" = "$LEAD_DIR/mockups" ] || sudo tailscale serve --bg --http="$MOCKUPS_HTTP" "$LEAD_DIR/mockups" >/dev/null
+  fi
+else echo "dsh lead $lead: tailscale serve left as is (no sudo as $(id -un); set by stack lead-users)"; fi
 echo "dsh lead $lead: dsh $("$d/node_modules/.bin/dsh" --version), page https://$(tailscale status --self --json | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))'):$DSH_HTTPS"

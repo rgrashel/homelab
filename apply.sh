@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apply a stack from this repo.   Usage: ./apply.sh <stack> [host]
+# Apply a stack from this repo.   Usage: ./apply.sh <stack> [host]   (APPLY_USER=<user> to log in as another user)
 # With no host, applies to every host listed in stacks/<stack>/HOSTS. Runs on tasmania (the control node):
 # tasmania itself is applied in place; other hosts get a copy in ~/.homelab/stacks/<stack> over SSH
 # (hosts/tasmania/ssh_config). Refuses uncommitted changes, so what runs is always what git records.
@@ -15,6 +15,12 @@ if [ "$(id -un)" = "lab-lead" ] && [ -f hosts/tasmania/ssh_config.lab-lead ]; th
   SSH="ssh -F hosts/tasmania/ssh_config.lab-lead"
 else
   SSH="ssh -F hosts/tasmania/ssh_config"
+fi
+# APPLY_USER=<user>: log in to the remote host as that user instead of the config's (lab-lead), for stacks that belong to
+# a lead's own user (stacks/lead-users, security initiative step 8; lab-lead's key is in its authorized_keys).
+if [ -n "${APPLY_USER:-}" ]; then
+  [[ $APPLY_USER =~ ^[a-z][a-z0-9-]*$ ]] || { echo "bad APPLY_USER"; exit 1; }
+  SSH="$SSH -l $APPLY_USER"
 fi
 self=$(hostname)
 
@@ -114,6 +120,6 @@ apply_remote() {
 for h in $hosts; do
   grep -qw "$h" "$dir/HOSTS" || { echo "$h is not listed in $dir/HOSTS"; exit 1; }
   echo "== $stack -> $h"
-  if [ "$h" = "$self" ]; then apply_local; else apply_remote "$h"; fi
+  if [ "$h" = "$self" ]; then [ -z "${APPLY_USER:-}" ] || { echo "APPLY_USER is for remote hosts"; exit 1; }; apply_local; else apply_remote "$h"; fi
 done
-echo "applied $stack ($hosts) at $(git rev-parse --short HEAD) $(date -u +%FT%TZ)"
+echo "applied $stack ($hosts${APPLY_USER:+ as $APPLY_USER}) at $(git rev-parse --short HEAD) $(date -u +%FT%TZ)"

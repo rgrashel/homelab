@@ -16,6 +16,19 @@ IMG=node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c
 # tasmania's lead (lab-lead) runs as the lab-lead user since 2026-12-13 (security initiative step 7): never as rick,
 # or a second copy of the same Slack bot would start in rick's account.
 if [ "${HOMELAB_HOST:-}" = tasmania ] && [ "$(id -un)" != lab-lead ]; then echo "lead-channel on tasmania: apply as lab-lead"; exit 1; fi
+# Each lead is installed only by its own Linux user (security initiative step 8): USER_<lead> in .env names it, and a
+# lead without one is still rick's. Applying as one user never touches another user's leads.
+all=$LEADS LEADS=""
+for l in $all; do k=${l//-/_}; u=USER_$k; [ "${!u:-rick}" = "$(id -un)" ] && LEADS="$LEADS $l"; done
+LEADS=${LEADS# }
+[ -n "$LEADS" ] || { echo "lead-channel: no leads for user $(id -un) on ${HOMELAB_HOST:-this host} (USER_<lead> in .env)"; exit 1; }
+# A lead user's own rootless Docker (stack lead-users): containers run as root INSIDE, which is the lead user outside
+# (the lead user's own uid inside would be a sub-uid outside and could not read its own 0700 folders).
+if [ -z "${DOCKER_HOST:-}" ] && [ -S "/run/user/$(id -u)/docker.sock" ] && ! id -nG | tr ' ' '\n' | grep -qx docker; then
+  export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+fi
+if docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then CONTAINER_USER=0:0; else CONTAINER_USER=$(id -u):$(id -g); fi
+export CONTAINER_USER
 share=$HOME/.local/share/lead-channel conf=$HOME/.config/lead-channel state=$HOME/.local/state/lead-channel
 install -d -m 755 "$share" "$HOME/.local/bin" "$state"; install -d -m 700 "$conf" "$conf/mcp"
 CHAT=slack
@@ -31,7 +44,7 @@ for l in $LEADS; do
     ex=$(git -C "${!d}" rev-parse --absolute-git-dir)/info/exclude; mkdir -p "$(dirname "$ex")"
     grep -qx '/.slack-files/' "$ex" 2>/dev/null || echo '/.slack-files/' >> "$ex"
   fi
-  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$(id -u):$(id -g)" "$CHAT" "secrets/$l.mcp-key" "$files" > "$conf/mcp/$l.json" <<'PY'
+  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
 lead, img, share, conf, state, ug, chat, mcpkey, files = sys.argv[1:]
 args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "--cap-drop", "ALL",
@@ -76,6 +89,7 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   engine=${!e:-claude}
   printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nLEAD_ENGINE=%s\nNODE_BIN=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$engine" "$(dirname "$claude")/node" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
   # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
+  [ -n "${DOCKER_HOST:-}" ] && printf 'DOCKER_HOST=%s\n' "$DOCKER_HOST" >> "$conf/session/$l.env"
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
@@ -122,7 +136,7 @@ done
 if [ -f "$HOME/.config/systemd/user/lab-lead.service" ] && systemctl --user is-enabled -q lab-lead.service 2>/dev/null; then
   systemctl --user disable lab-lead.service 2>/dev/null && echo "lab-lead.service disabled (replaced by lead-session@lab-lead)"
 fi
-# Leads no longer on this machine lose their token.
+# Leads no longer on this machine, or moved to their own user (USER_<lead>), lose their token here.
 for f in "$conf"/*.env; do [ -e "$f" ] || continue; l=$(basename "$f" .env); case " $LEADS " in *" $l "*) ;; *) rm -f "$f" "$conf/mcp/$l.json";; esac; done
 rm -rf secrets
 echo "lead-channel ($CHAT) installed for: $LEADS"
