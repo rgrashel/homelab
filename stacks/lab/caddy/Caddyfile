@@ -37,6 +37,13 @@
 	}
 	@gc2 host gc2.lab.shirelto.com
 	handle @gc2 {
+		# Until the app requires auth on its write endpoints (dev-lead, pre-cutover): read-only API through here.
+		# /mcp (lead-tools, its own Bearer auth) stays open. The updater talks to :8392 directly, not through here.
+		@gc2write {
+			path /api/*
+			not method GET HEAD
+		}
+		respond @gc2write "read-only through gc2.lab.shirelto.com until the API has auth" 403
 		reverse_proxy 100.111.97.35:8392   # tasmania: ground-control-v2 (stacks/ground-control-v2; trusts this node as proxy)
 	}
 	@unsloth host unsloth.lab.shirelto.com
