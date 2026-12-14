@@ -1,9 +1,9 @@
-# homelab stack gc-check-tools: end-to-end check as ground-control (verify.sh): rootless docker, a container that uses
-# the socket (Testcontainers' Ryuk), a published port, terraform, Chromium. Run by install.sh; rerun with
+# homelab stack gc-check-tools: check as ground-control (verify.sh): terraform off PATH, plugin cache,
+# Docker data and Playwright browsers removed. Run by install.sh; rerun with
 # `sudo -n systemctl start homelab-gc-check-tools-verify.service`, then read journalctl -u for its result.
 [Unit]
 Description=ground-control check tools: verify (homelab gc-check-tools)
-After=homelab-gc-dockerd.service homelab-gc-check-tools.service
+After=homelab-gc-check-tools.service
 
 [Service]
 Type=oneshot

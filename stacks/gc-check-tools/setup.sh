@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
-# Runs as ground-control (homelab-gc-check-tools.service). The paths below are what ground-control-v2 binds into its
-# agent sandbox (dev-lead 2026-12-14); the two caches are bound read-only there, so they are filled here, before a check.
+# Runs as ground-control (homelab-gc-check-tools.service). Provides terraform, kept OFF v2's PATH (see below), and
+# removes what this stack no longer provides.
 set -euo pipefail
 TF=1.16.4   # = stacks/ci-runner/Dockerfile TERRAFORM_VERSION (the runners' pin); SHA-256 from the same file
 TF_SHA256=dc94af0eef1147718ad7c8daea792ed199e3e0492eec180d0adafa2a65a879df
-PW=1.64.1   # = shirelto/shirelto src/smoke/package.json @playwright/test
-export PATH=$HOME/.npm-global/bin:/usr/bin:/bin
-export PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright
+export PATH=/usr/bin:/bin
+
+# Removed on Rick's yes 2026-12-14 ~15:55Z: the rootless Docker engine and the Playwright browsers. Nothing used them
+# (measured: the only containers ever started on ground-control's dockerd were this stack's own verify runs, and v2's
+# agent sandbox masks the docker socket). Docker's image store holds files owned by ground-control's sub-UIDs, so it is
+# removed inside a user namespace that maps them. Idempotent.
+rm -rf "$HOME/.cache/ms-playwright" "$HOME/.config/docker"
+[ ! -e "$HOME/.local/share/docker" ] || unshare --map-root-user --map-auto rm -rf "$HOME/.local/share/docker"
+
 # terraform is kept OFF v2's PATH (2026-12-14, shirelto-lead + ground-control-lead, option a): v2's terraform checks
 # skip when it is absent and CI runs them against the runners' mirror. It stays installed in ~/.local/opt for a later (b).
 TFBIN=$HOME/.local/opt/terraform/terraform
-mkdir -p "${TFBIN%/*}" "$HOME/.terraform.d/plugin-cache" "$PLAYWRIGHT_BROWSERS_PATH"
+mkdir -p "${TFBIN%/*}" "$HOME/.terraform.d/plugin-cache"
 [ -f "$HOME/.local/bin/terraform" ] && mv -f "$HOME/.local/bin/terraform" "$TFBIN"
 
 if [ "$("$TFBIN" version -json 2>/dev/null | sed -n 's/.*"terraform_version": *"\([^"]*\)".*/\1/p')" != "$TF" ]; then
@@ -20,10 +26,4 @@ if [ "$("$TFBIN" version -json 2>/dev/null | sed -n 's/.*"terraform_version": *"
   unzip -q -o "$t/tf.zip" terraform -d "$t"
   install -m 0755 "$t/terraform" "$TFBIN.new" && mv -f "$TFBIN.new" "$TFBIN"
 fi
-
-# Node comes from stacks/ground-control-v2 (tools.sh). playwright install skips browsers already present.
-command -v npm >/dev/null || { echo "gc-check-tools: no npm in ~/.npm-global (apply ground-control-v2 first)"; exit 1; }
-npm exec --yes --package="playwright@$PW" -- playwright install chromium 2>&1 | sed '/^ *|/d'
-chrome=$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium_headless_shell-*/chrome-*/chrome-headless-shell 2>/dev/null | sort | tail -1)
-[ -x "$chrome" ] || { echo "gc-check-tools: Chromium headless shell missing after install"; exit 1; }
-echo "check-tools: terraform $("$TFBIN" version | head -1) (off PATH) playwright $PW browsers: $(ls "$PLAYWRIGHT_BROWSERS_PATH" | tr '\n' ' ')"
+echo "check-tools: terraform $("$TFBIN" version | head -1) (off PATH); no docker, no playwright browsers"

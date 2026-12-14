@@ -1,7 +1,7 @@
-# homelab stack gc-check-tools: terraform, Playwright Chromium and the Terraform plugin cache for ground-control
+# homelab stack gc-check-tools: terraform (off PATH), the Terraform plugin cache, and removal of the retired Docker data and browsers, for ground-control
 # (setup.sh, run as ground-control). Run by install.sh on each apply; idempotent.
 [Unit]
-Description=ground-control check tools: terraform, Playwright Chromium (homelab gc-check-tools)
+Description=ground-control check tools: terraform off PATH (homelab gc-check-tools)
 After=network-online.target
 Wants=network-online.target
 
