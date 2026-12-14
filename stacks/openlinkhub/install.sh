@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 # local API are applied: the same fan curve and lighting (fans.sh) and power-lights.py as a lab-lead user unit.
 # Upgrading australia to the pinned release, udev rule and config.json needs a root apply of this stack.
 if [ "$(hostname -s)" = australia ] && ! sudo -n true 2>/dev/null; then
-  FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
+  FANS_SENSOR=1 FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
   install -d ~/.config/systemd/user; install -m 644 power-lights.user.service ~/.config/systemd/user/power-lights.service
   systemctl --user daemon-reload; systemctl --user enable -q power-lights.service; systemctl --user restart power-lights.service
   echo "power-lights (user unit): $(systemctl --user is-active power-lights.service)"; exit 0

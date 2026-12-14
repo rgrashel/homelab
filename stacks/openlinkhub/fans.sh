@@ -11,6 +11,7 @@
 # lab-lead has no root and drives the hub only through the local API), so edits made in the web UI are kept until then.
 set -euo pipefail
 cd "$(dirname "$0")"
+# FANS_SENSOR: australia's OpenLinkHub 0.9.2 rejects sensor 11; it uses 1 (GPU = defaultNvidiaGPU 0 = bus 21, its hotter card).
 A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub
 POINTS='[{"x":0,"y":30},{"x":50,"y":30},{"x":65,"y":45},{"x":75,"y":65},{"x":82,"y":85},{"x":85,"y":100},{"x":100,"y":100}]'
 COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
@@ -28,7 +29,7 @@ done
 [ -n "${hub:-}" ] || { echo "fans: the iCUE LINK hub did not appear within 30 s"; exit 1; }
 chans=$(curl -fs $A/devices/ | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']; print(','.join(c for c,f in d.items() if f.get('HasSpeed')))")
 if ! curl -fs $A/temperatures/ | python3 -c "import json,sys; sys.exit(0 if '$P' in json.load(sys.stdin)['data'] else 1)"; then
-  ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":11,\"static\":false,\"zeroRpm\":false,\"linear\":false}")" "create profile $P"
+  ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":${FANS_SENSOR:-11},\"static\":false,\"zeroRpm\":false,\"linear\":false}")" "create profile $P"
 fi
 ok "$(curl -fs -X PUT $A/temperatures/updateGraph -d "{\"profile\":\"$P\",\"updateType\":1,\"points\":$POINTS}")" "fan curve"
 ok "$(curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"$P\"}")" "fans on $P"
