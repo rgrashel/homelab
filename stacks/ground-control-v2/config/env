@@ -19,9 +19,8 @@ GROUNDCONTROL_GITHUB_OWNER=rgrashel
 GROUNDCONTROL_GITHUB_APP_ID=5088658
 # Cutover 2026-12-14 (Rick: stop v1, v2 handles the shirelto issues): v2 watches shirelto/shirelto too.
 GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2,shirelto/shirelto
-# Start paused (read once at startup, held in memory; IssueWatcher groundcontrol.pause) so shirelto-lead can hold #1878
-# before v2 takes it. Pause/resume is ground-control-lead's call (Rick 2026-12-14); resume = remove this line + restart.
-GROUNDCONTROL_PAUSE=true
+# No GROUNDCONTROL_PAUSE: v2 starts unpaused; a deploy restart re-pauses only if it was paused (deploy-release.sh 4fd3024).
+# The startup pause was removed after ground-control-lead's resume 2026-12-14 15:50Z (it read on every restart).
 GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
 
 GROUNDCONTROL_POLICY_MAX_RUNS=5
