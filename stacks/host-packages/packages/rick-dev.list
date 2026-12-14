@@ -1,2 +1,3 @@
 # Extra apt packages for rick-dev, applied by stacks/host-packages through homelab-packages.
 # One name per line (optionally name=version); "-name" removes it. Base OS and other stacks' packages are not listed here.
+acl
