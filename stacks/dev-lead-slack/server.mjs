@@ -125,8 +125,9 @@ async function call(name, a = {}) {
       : `no new messages for you${skipped > 0 ? ` (${skipped} others; all=true shows them)` : ''}`
   }
   if (name === 'slack_react') {
-    await api('reactions.add', { channel: CHANNEL, timestamp: String(a.post_id), name: String(a.emoji) }).catch(e => { if (!/already_reacted/.test(e.message)) throw e })
-    return `reacted :${a.emoji}: on ${a.post_id}`
+    const e = String(a.emoji || '').trim(), name = { '👀': 'eyes', '📥': 'inbox_tray', '✅': 'white_check_mark' }[e] || e.replace(/^:+|:+$/g, '')   // agy sent a form Slack rejects (invalid_name, 03:04Z)
+    await api('reactions.add', { channel: CHANNEL, timestamp: String(a.post_id), name }).catch(e => { if (!/already_reacted/.test(e.message)) throw e })
+    return `reacted :${name}: on ${a.post_id}`
   }
   if (name === 'slack_fetch_file') {
     const f = (await api('files.info', { file: String(a.file_id) }, true)).file
