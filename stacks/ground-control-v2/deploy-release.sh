@@ -488,10 +488,9 @@ if [[ "$HEALTHY" != "true" ]]; then
   exit 1
 fi
 
+# Do not resume after restart: the restarted daemon honours its own GROUNDCONTROL_PAUSE startup config.
 if [[ "$WAS_PAUSED" == "true" ]]; then
   api_post_control "/api/control/pause" || true
-else
-  api_post_control "/api/control/resume" || true
 fi
 
 if [[ -f "$REPO_DIR/deploy/deploy-release.sh" ]]; then
