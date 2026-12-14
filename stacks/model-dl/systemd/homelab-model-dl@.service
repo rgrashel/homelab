@@ -1,0 +1,17 @@
+# Managed by homelab stacks/model-dl: one model download to /srv/backup/model-dl/%i (job file jobs/%i.env).
+# Started by hand: sudo systemctl start --no-block homelab-model-dl@<job>.service. Models then move to the GPU hosts by thumb drive.
+[Unit]
+Description=homelab model download %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=lab-lead
+Group=lab-lead
+ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 /srv/backup/model-dl
+ExecStart=/bin/bash /home/lab-lead/homelab/stacks/model-dl/dl.sh %i
+MemoryHigh=4G
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
