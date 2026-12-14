@@ -1,0 +1,12 @@
+# Managed by homelab stacks/model-import: sha256 check of imported model %i (started by homelab-model-import@%i on success).
+[Unit]
+Description=homelab model verify %i
+
+[Service]
+Type=exec
+User=lab-lead
+Group=lab-lead
+ExecStart=/bin/bash /home/lab-lead/.homelab/stacks/model-import/verify.sh %i
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

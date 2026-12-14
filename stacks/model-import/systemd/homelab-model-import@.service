@@ -1,0 +1,19 @@
+# Managed by homelab stacks/model-import: copy model job %i from the transfer drive (label modelxfer) to local disk.
+# Started by hand once the drive is plugged in: sudo systemctl start --no-block homelab-model-import@<job>.service.
+# Mounts the drive read-only and unmounts it when the copy ends (unplug once this unit is inactive); on success
+# homelab-model-verify@%i checks the local copy.
+[Unit]
+Description=homelab model import %i from the transfer drive
+OnSuccess=homelab-model-verify@%i.service
+
+[Service]
+Type=exec
+User=lab-lead
+Group=lab-lead
+EnvironmentFile=/home/lab-lead/.homelab/stacks/model-import/jobs/%i.env
+ExecStartPre=+/bin/sh -c 'mountpoint -q /mnt/modelxfer || mount -o ro,noatime /dev/disk/by-label/modelxfer /mnt/modelxfer'
+ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 ${MODEL_ROOT}/${DEST}
+ExecStart=/bin/bash /home/lab-lead/.homelab/stacks/model-import/import.sh %i
+ExecStopPost=+/bin/sh -c 'sync; if mountpoint -q /mnt/modelxfer; then umount /mnt/modelxfer; fi'
+MemoryHigh=4G
+Nice=10
