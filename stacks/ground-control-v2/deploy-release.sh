@@ -78,6 +78,21 @@ restart_service() {
   fi
 }
 
+CONTROL_TOKEN_FILE=""
+api_post_control() {
+  local endpoint="$1"
+  if [[ -n "$CONTROL_TOKEN_FILE" && -r "$CONTROL_TOKEN_FILE" ]]; then
+    local tok
+    tok="$(tr -d '\r\n' < "$CONTROL_TOKEN_FILE")"
+    if [[ -n "$tok" ]]; then
+      printf 'header = "Authorization: Bearer %s"\n' "$tok" \
+        | curl -fsS -X POST --max-time 5 -K - "${GC_API_BASE}${endpoint}" >/dev/null
+      return $?
+    fi
+  fi
+  curl -fsS -X POST --max-time 5 "${GC_API_BASE}${endpoint}" >/dev/null
+}
+
 read_env_setting() {
   local key="$1"
   if [[ -n "${!key:-}" ]]; then
@@ -226,6 +241,10 @@ APP_ID="$(read_env_setting GROUNDCONTROL_GITHUB_APP_ID)"
 PEM_PATH="$(read_env_setting GROUNDCONTROL_GITHUB_PEM_PATH)"
 GITHUB_API_URL="$(read_env_setting GROUNDCONTROL_GITHUB_API_URL)"
 GITHUB_API_URL="${GITHUB_API_URL:-https://api.github.com}"
+CONTROL_TOKEN_FILE="$(read_env_setting GROUNDCONTROL_ADMIN_TOKEN_FILE)"
+if [[ -z "$CONTROL_TOKEN_FILE" ]]; then
+  CONTROL_TOKEN_FILE="$(read_env_setting GROUNDCONTROL_LEAD_TOOLS_TOKEN_FILE)"
+fi
 
 GH_TOKEN=""
 if [[ -n "$APP_ID" && -n "$PEM_PATH" ]]; then
@@ -342,7 +361,7 @@ fi
 
 if [[ "$DAEMON_UP" == "true" && "$WAS_PAUSED" == "false" ]]; then
   log "Pausing new pickups and draining active agent runs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
-  curl -fsS -X POST --max-time 5 "${GC_API_BASE}/api/control/pause" >/dev/null || true
+  api_post_control "/api/control/pause" || true
   DEADLINE=$(( $(date +%s) + GC_DRAIN_TIMEOUT_SECONDS ))
   while (( $(date +%s) < DEADLINE )); do
     RUNNING="$(curl -fsS --max-time 3 "${GC_API_BASE}/api/control/status" 2>/dev/null | sed -n 's/.*"runningAgents":\([0-9]*\).*/\1/p')"
@@ -394,9 +413,9 @@ if [[ "$HEALTHY" != "true" ]]; then
 fi
 
 if [[ "$WAS_PAUSED" == "true" ]]; then
-  curl -fsS -X POST --max-time 5 "${GC_API_BASE}/api/control/pause" >/dev/null || true
+  api_post_control "/api/control/pause" || true
 else
-  curl -fsS -X POST --max-time 5 "${GC_API_BASE}/api/control/resume" >/dev/null || true
+  api_post_control "/api/control/resume" || true
 fi
 
 if [[ -f "$REPO_DIR/deploy/deploy-release.sh" ]]; then
