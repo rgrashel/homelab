@@ -11,6 +11,7 @@ Type=exec
 User=lab-lead
 Group=lab-lead
 EnvironmentFile=/home/lab-lead/.homelab/stacks/model-import/jobs/%i.env
+EnvironmentFile=-/home/lab-lead/.homelab/stacks/model-import/.env
 ExecStartPre=+/bin/sh -c 'mountpoint -q /mnt/modelxfer || mount -o ro,noatime /dev/disk/by-label/modelxfer /mnt/modelxfer'
 ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 ${MODEL_ROOT}/${DEST}
 ExecStart=/bin/bash /home/lab-lead/.homelab/stacks/model-import/import.sh %i
