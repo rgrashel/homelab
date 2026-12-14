@@ -8,13 +8,15 @@ docker exec -i litellm python3 - <<'PY'
 import os, json, urllib.request as u
 mk = os.environ['LITELLM_MASTER_KEY']; base = 'http://127.0.0.1:4000'
 def call(path, body=None):
-    r = u.Request(base + path, data=None if body is None else json.dumps(body).encode(),
-                  headers={'Authorization': 'Bearer ' + mk, 'content-type': 'application/json'})
-    return json.load(u.urlopen(r, timeout=20))
+    h = {'Authorization': 'Bearer ' + mk}
+    if body is not None: h['content-type'] = 'application/json'
+    r = u.Request(base + path, data=None if body is None else json.dumps(body).encode(), headers=h)
+    try: return json.load(u.urlopen(r, timeout=20))
+    except u.HTTPError as e: raise SystemExit(f"{path.split('?')[0]} -> {e.code} {e.read()[:300]!r}")
 servers = call('/v1/mcp/server'); servers = servers if isinstance(servers, list) else servers.get('data', [])
 github = [s['server_id'] for s in servers if (s.get('server_name') or s.get('alias')) == 'github']
 leads = {'lab-lead-mcp', 'ground-control-lead-mcp', 'shirelto-lead-mcp', 'ui-design-lead-mcp'}
-for k in call('/key/list?return_full_object=true&size=200').get('keys', []):
+for k in call('/key/list?return_full_object=true&size=100').get('keys', []):
     if k.get('key_alias') not in leads: continue
     want = github + ['lead_tools']
     call('/key/update', {'key': k['token'], 'object_permission': {'mcp_servers': want}})
