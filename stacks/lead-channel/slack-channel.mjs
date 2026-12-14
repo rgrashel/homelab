@@ -419,7 +419,7 @@ process.stdin.on('end', () => { log('stdio closed; exiting'); process.exit(0) })
 // ---------------------------------------------------------------- Slack inbound (Socket Mode) --------
 const seen = new Set()
 const peerTimes = []          // timestamps of peer events in the last hour
-const PEER_LIMIT = 20
+const PEER_LIMIT = Number(process.env.SLACK_PEER_LIMIT) || 60   // peer events per hour; 20 dropped real cutover posts (2026-12-14 15:36Z)
 const chanName = new Map()
 const myThreads = new Set()   // thread roots (ts) this bot posted in or was addressed in
 const notMine = new Set()
