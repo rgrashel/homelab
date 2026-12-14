@@ -1,0 +1,33 @@
+# homelab stack gc-check-tools: ground-control's own rootless dockerd on tasmania, for the checks ground-control-v2 runs
+# (shirelto's `./mvnw verify` Testcontainers / Quarkus Dev Services, terraform's docker provider). A SYSTEM unit with
+# User= instead of a user unit: lab-lead's sudo has no loginctl, so no linger / user@2001 here. It creates
+# /run/user/2001 itself (RuntimeDirectory), so the socket is at the usual path: unix:///run/user/2001/docker.sock.
+# Exception (STANDARDS "rules have exceptions"): if ground-control ever gets a logind session or linger, logind mounts a
+# tmpfs over /run/user/2001 and hides this socket; then move this to a user unit like stacks/lead-users/docker.service.
+# Containers get at most ground-control's rights; never the host's root Docker (whose group is root-equivalent).
+[Unit]
+Description=Rootless Docker for ground-control (homelab gc-check-tools)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ground-control
+Group=ground-control
+RuntimeDirectory=user/2001
+RuntimeDirectoryMode=0700
+Environment=HOME=/home/ground-control
+Environment=XDG_RUNTIME_DIR=/run/user/2001
+Environment=PATH=/usr/bin:/sbin:/usr/sbin:/bin
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=slirp4netns
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=builtin
+LoadCredential=daemon.json:/home/lab-lead/homelab/stacks/gc-check-tools/daemon.json
+ExecStartPre=/usr/bin/install -D -m 0644 %d/daemon.json /home/ground-control/.config/docker/daemon.json
+ExecStart=/usr/bin/dockerd-rootless.sh
+Restart=always
+RestartSec=5
+Delegate=yes
+KillMode=mixed
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

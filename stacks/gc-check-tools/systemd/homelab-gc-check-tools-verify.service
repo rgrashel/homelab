@@ -1,0 +1,16 @@
+# homelab stack gc-check-tools: end-to-end check as ground-control (verify.sh): rootless docker, a container that uses
+# the socket (Testcontainers' Ryuk), a published port, terraform, Chromium. Run by install.sh; rerun with
+# `sudo -n systemctl start homelab-gc-check-tools-verify.service`, then read journalctl -u for its result.
+[Unit]
+Description=ground-control check tools: verify (homelab gc-check-tools)
+After=homelab-gc-dockerd.service homelab-gc-check-tools.service
+
+[Service]
+Type=oneshot
+User=ground-control
+Group=ground-control
+WorkingDirectory=/home/ground-control
+Environment=HOME=/home/ground-control
+LoadCredential=verify.sh:/home/lab-lead/homelab/stacks/gc-check-tools/verify.sh
+ExecStart=/bin/bash %d/verify.sh
+TimeoutStartSec=10min

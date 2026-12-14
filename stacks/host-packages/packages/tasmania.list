@@ -5,3 +5,6 @@ openjdk-25-jdk-headless
 bubblewrap
 # mvnw: without it the wrapper fetches the .tar.gz and fails the .zip checksum (2026-12-14)
 unzip
+# gc-check-tools (2026-12-14): rootless dockerd for ground-control (newuidmap/newgidmap, slirp4netns network)
+uidmap
+slirp4netns

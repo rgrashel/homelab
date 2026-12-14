@@ -1,0 +1,15 @@
+# homelab stack gc-check-tools: terraform, Playwright Chromium and the Terraform plugin cache for ground-control
+# (setup.sh, run as ground-control). Run by install.sh on each apply; idempotent.
+[Unit]
+Description=ground-control check tools: terraform, Playwright Chromium (homelab gc-check-tools)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ground-control
+Group=ground-control
+WorkingDirectory=/home/ground-control
+LoadCredential=setup.sh:/home/lab-lead/homelab/stacks/gc-check-tools/setup.sh
+ExecStart=/bin/bash %d/setup.sh
+TimeoutStartSec=20min
