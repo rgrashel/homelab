@@ -1,2 +1,5 @@
 # Extra apt packages for tasmania, applied by stacks/host-packages through homelab-packages.
 # One name per line (optionally name=version); "-name" removes it. Base OS and other stacks' packages are not listed here.
+# ground-control-v2 (Rick 2026-12-14): Java 25 runtime + build (mvnw), bwrap agent sandbox
+openjdk-25-jdk-headless
+bubblewrap
