@@ -14,7 +14,7 @@ cd "$(dirname "$0")"
 # OpenLinkHub 0.9.2 (the package's wide udev rule), whose curve takes sensor 1 (0.9.2 rejects 11); upgrading it to the
 # pinned release, udev rule and config.json needs a root apply of this stack.
 if ! sudo -n true 2>/dev/null; then
-  [ "$(hostname -s)" = australia ] && export FANS_SENSOR=1 FANS_GPU_UUID=GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc
+  [ "$(hostname -s)" = australia ] && export FANS_SENSOR=1 FANS_SHIFT=12  # 0.9.2 reads card 0 = bus 01 (since 2026-12-14), ~12-15 C below bus 21 under load; real fix = root: config.json defaultNvidiaGPU 1
   FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
   if systemctl is-enabled -q power-lights.service 2>/dev/null; then
     sudo -n systemctl disable --now power-lights.service; echo "power-lights: system unit turned off (lab-lead user unit instead)"

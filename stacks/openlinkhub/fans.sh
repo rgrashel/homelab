@@ -12,9 +12,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 # FANS_SENSOR: australia's OpenLinkHub 0.9.2 rejects sensor 11; it uses 1 (one GPU, the profile's gpuIndex).
-# FANS_GPU_UUID: the card that sensor 1 follows (australia: card GPU-ad90b6e3, bus 21, its hotter card). Its index (OpenLinkHub's
-# gpuIndex = the nvidia-smi index, numbered by PCI address) is looked up on every apply: moving a card to another slot
-# renumbers the cards (2026-12-14: the riser card moved to bus 01 and became 0, so the curve had followed the cooler card).
+# FANS_GPU_UUID: the card the profile's gpuIndex names (index looked up from the UUID: nvidia-smi numbers cards by PCI
+# address, so moving a card renumbers them). 0.9.2 stores gpuIndex but its sensor 1 still reads config.json's
+# defaultNvidiaGPU (measured 2026-12-14: profile gpuIndex 1, fans at the duty of card 0's temperature).
+# FANS_SHIFT: degrees subtracted from the curve's temperatures, for a host whose sensor reads a cooler card than the hot one.
 A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub; SENSOR=${FANS_SENSOR:-11}; GI=0
 if [ -n "${FANS_GPU_UUID:-}" ]; then
   GI=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | awk -F', ' -v u="$FANS_GPU_UUID" '$2==u{print $1}')
@@ -26,7 +27,9 @@ COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
  "startColor":{"red":0,"green":80,"blue":255,"brightness":1,"temperature":50},
  "middleColor":{"red":160,"green":0,"blue":255,"brightness":1,"temperature":70},
  "endColor":{"red":255,"green":0,"blue":0,"brightness":1,"temperature":85}'
-want=$(sha256sum "$0" | cut -c1-16)
+SHIFT=${FANS_SHIFT:-0}
+POINTS=$(python3 -c "import json,sys; print(json.dumps([dict(p, x=max(0, p['x']-$SHIFT) if 0 < p['x'] < 100 else p['x']) for p in json.loads(sys.argv[1])], separators=(',',':')))" "$POINTS")
+want=$( { cat "$0"; echo "$POINTS ${FANS_GPU_UUID:-}"; } | sha256sum | cut -c1-16)
 MARK=${FANS_MARK:-$O/.homelab-fans}; S=sudo; [ -n "${FANS_MARK:-}" ] && S=
 have=$(prof 2>/dev/null || echo unknown)
 [ "$($S cat "$MARK" 2>/dev/null)" = "$want" ] && { [ "$SENSOR" = 11 ] || [ "$have" = "$SENSOR $GI" ]; } && { echo "fans: settings already applied"; exit 0; }
