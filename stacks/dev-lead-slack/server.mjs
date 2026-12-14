@@ -120,7 +120,7 @@ async function call(name, a = {}) {
     }
     if (msgs.length && !a.peek) fs.writeFileSync(CURSOR, JSON.stringify({ ts: msgs[msgs.length - 1].ts }))
     log(`read ${rows.length}/${msgs.length}${a.all ? ' all' : ''}${a.peek ? ' peek' : ''}`)
-    const skipped = msgs.length - rows.length
+    const skipped = msgs.filter(m => m.user !== SELF).length - rows.length   // not counting your own posts
     return rows.length ? rows.join('\n\n') + (skipped > 0 ? `\n\n(${skipped} other new messages not for you; all=true shows them)` : '')
       : `no new messages for you${skipped > 0 ? ` (${skipped} others; all=true shows them)` : ''}`
   }
