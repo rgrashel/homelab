@@ -367,7 +367,7 @@ else
 
   (
     cd "$REPO_DIR"
-    ./mvnw -B -DskipTests package
+    ./mvnw -B -DskipTests clean package
   )
   cp -a "$REPO_DIR/target/quarkus-app" "$STAGING_DIR/quarkus-app"
   printf '%s\n' "$TARGET_SHA" > "$STAGING_DIR/SHA"
