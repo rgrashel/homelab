@@ -12,7 +12,7 @@ sudo -n /usr/local/sbin/homelab-install-units "$(realpath systemd)"
 sudo -n systemctl enable homelab-gc-dockerd.service
 sudo -n systemctl restart homelab-gc-dockerd.service
 sudo -n systemctl start homelab-gc-check-tools.service
+since=$(date -u '+%Y-%m-%d %H:%M:%S')
 rc=0; sudo -n systemctl start homelab-gc-check-tools-verify.service || rc=$?
-since=$(systemctl show -p ExecMainStartTimestamp --value homelab-gc-check-tools-verify.service)
 sudo -n journalctl -u homelab-gc-check-tools-verify.service --since "$since" -o cat --no-pager | grep -E '^(PASS|FAIL|verify:)'
 exit $rc
