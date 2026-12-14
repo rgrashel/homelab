@@ -3,11 +3,15 @@
 # GPUs' power draw, i.e. how hard the box is working, instead of a temperature. Every second: the cards' total draw as a share
 # of their total power limit (nvidia-smi), averaged over ~20 s (power swings by 100+ W from second to second under load),
 # mapped blue (<= 15 %, idle) -> purple (50 %) -> red (>= 85 %, full load). The lighting fades to that colour (Rick
-# 2026-12-14: "can our code fade it to the new color?"): 5 times a second the shown colour moves a few steps toward it and
-# is set as the colour of OpenLinkHub's "static" lighting on every fan channel of the iCUE LINK hub (API on
-# 127.0.0.1:27003; a write takes ~0.09 s, measured on greenland); OpenLinkHub itself has no fade for a static colour. A
-# colour is written only when it changes; the hub and its channels are looked up again after any API error (OpenLinkHub
-# restarts), and the lighting is re-applied every 5 min in case the web UI changed it.
+# 2026-12-14: "can our code fade it to the new color?").
+# How the colour reaches the fans: the fan channels of the iCUE LINK hub get OpenLinkHub's per-LED "led" profile once, and
+# then 20 times a second the shown colour moves one small step toward the target and is written to every LED of every fan
+# channel through the hub API (127.0.0.1:27003, POST /color/setLedData with save false: memory only, OpenLinkHub's own
+# render loop shows it). Not the "static" profile: setting a static colour makes OpenLinkHub write black to every LED,
+# wait 40 ms, then the colour (setDeviceColor in src/devices/lsh/lsh.go, 0.9.2 and 0.9.4), so a fade through it flashed at
+# every step (Rick 2026-12-14: "quick flashing to the next gradient color"; the "led" path tested smooth: "THAT WORKS").
+# A colour is written when it changes and again every 5 s; after any error the hub is looked up again (OpenLinkHub
+# restarts) and the "led" profile set again.
 import json, subprocess, sys, time, urllib.request
 
 API = "http://127.0.0.1:27003/api"
@@ -48,52 +52,62 @@ def colour(share):
     return RED
 
 
-def apply(hub, chans, rgb):
+def setup(hub, chans):  # the "led" profile on the fan channels; returns each channel's LED count
+    leds = {ch: len(call("POST", "/color/getLedData", {"deviceId": hub, "channelId": ch, "subDeviceId": 0})["data"]) for ch in chans}
+    call("POST", "/color", {"deviceId": hub, "channelIds": chans, "profile": "led"})
+    return leds
+
+
+def apply(hub, leds, rgb):
     c = {"red": rgb[0], "green": rgb[1], "blue": rgb[2], "brightness": 1}
-    call("PUT", "/color/change", {"deviceId": hub, "profile": "static", "speed": 4, "startColor": c, "endColor": c})
-    call("POST", "/color", {"deviceId": hub, "channelIds": chans, "profile": "static"})
+    for ch, n in leds.items():
+        call("POST", "/color/setLedData", {"deviceId": hub, "channelId": ch, "subDeviceId": 0,
+                                           "colorZones": {str(i): c for i in range(n)}, "save": False})
 
 
-TICK = 0.2        # s between fade steps
 SAMPLE = 1.0      # s between power readings
 AVERAGE = 20.0    # s, time constant of the power average
 LEVELS = 40       # target colour in 2.5 % steps of the averaged share
-FADE_STEP = 6     # max change per colour channel per tick: a full blue->red change takes ~8 s
+FADE_TIME = 8.0   # s for a full blue -> red change
+REFRESH = 5.0     # s: the colour is written again this often even when unchanged
+
+
+TICK = 0.05       # s between fade steps
 
 
 def main():
-    hub = chans = None
+    hub = leds = None
     shown = None          # colour the fans show now (floats), None = unknown
     sent = None           # last colour written (ints)
     share = None
-    last_sample = last_full = 0.0
+    last_sample = last_write = 0.0
     while True:
         try:
             if hub is None:
                 hub, chans = hub_and_channels()
                 sent = None
-                print("power-lights: hub %s, channels %s" % (hub, chans), flush=True)
+                leds = setup(hub, chans)
+                print("power-lights: hub %s, LEDs per channel %s" % (hub, leds), flush=True)
             now = time.time()
             if share is None or now - last_sample >= SAMPLE:
                 s = load_share()
                 share = s if share is None else share + (s - share) * min(1.0, (now - last_sample) / AVERAGE)
                 last_sample = now
-            target = colour(round(share * LEVELS) / LEVELS)  # whole levels, so a steady load means no writes
+            target = colour(round(share * LEVELS) / LEVELS)  # whole levels, so a steady load means few writes
             if shown is None:
                 shown = list(target)
-            d = max(abs(t - c) for c, t in zip(shown, target))  # straight line toward the target, at most FADE_STEP a tick
-            shown = list(target) if d <= FADE_STEP else [c + (t - c) * FADE_STEP / d for c, t in zip(shown, target)]
+            step = 255 * TICK / FADE_TIME
+            d = max(abs(t - c) for c, t in zip(shown, target))  # straight line toward the target, at most step a tick
+            shown = list(target) if d <= step else [c + (t - c) * step / d for c, t in zip(shown, target)]
             rgb = tuple(round(c) for c in shown)
-            if rgb != sent or now - last_full > 300:
-                apply(hub, chans, rgb)
-                sent = rgb
-                if now - last_full > 300:
-                    last_full = now
-        except Exception as e:  # OpenLinkHub restarting, nvidia-smi busy: look the hub up again next round
+            if rgb != sent or now - last_write > REFRESH:
+                apply(hub, leds, rgb)
+                sent, last_write = rgb, now
+            time.sleep(TICK)
+        except Exception as e:  # OpenLinkHub restarting, nvidia-smi busy: look the hub up again in 10 s
             print("power-lights: %s: %s" % (type(e).__name__, e), file=sys.stderr, flush=True)
             hub = None
             time.sleep(10)
-        time.sleep(TICK)
 
 
 if __name__ == "__main__":
