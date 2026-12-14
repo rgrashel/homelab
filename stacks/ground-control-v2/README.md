@@ -20,4 +20,4 @@ by lab-lead), lead-tools token. Claude (architect) and ChatGPT (reviewer) run on
 its repo when CI is green (dev-lead's release path, with drain and rollback). The stack pins the updater script, the
 settings and the secrets; code releases are the repo's. `GC_TARGET_SHA` in `config/env` pins a SHA (first deploy).
 
-`GROUNDCONTROL_WORKER_ENABLED=false` until the cutover from v1 on australia-dev (with ground-control-lead).
+Worker on since 2026-12-14 for the dogfood test, on `shirelto/ground-control-v2` only; `shirelto/shirelto` stays on v1 (australia-dev) until the cutover with ground-control-lead.

@@ -12,12 +12,13 @@ QUARKUS_DATASOURCE_JDBC_URL=jdbc:sqlite:/home/ground-control/.local/share/ground
 GROUNDCONTROL_MODE=live
 GROUNDCONTROL_SANDBOX=bwrap
 GROUNDCONTROL_RUN_ROOT=/home/ground-control/.local/share/ground-control-v2/runs
-# false until the cutover from v1 (australia-dev), so the two loops never pick up the same issues.
-GROUNDCONTROL_WORKER_ENABLED=false
+# On for the v2 repo only (dogfood); the repo list below keeps v1 and v2 off the same issues.
+GROUNDCONTROL_WORKER_ENABLED=true
 
 GROUNDCONTROL_GITHUB_OWNER=rgrashel
 GROUNDCONTROL_GITHUB_APP_ID=5088658
-GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2,shirelto/shirelto
+# Dogfood (Rick via dev-lead, 2026-12-14 03:54Z): v2 runs its own repo only; shirelto/shirelto stays on v1 until cutover.
+GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2
 GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
 
 GROUNDCONTROL_POLICY_MAX_RUNS=5
