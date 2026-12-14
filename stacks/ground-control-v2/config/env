@@ -58,3 +58,7 @@ GC_SERVICE_NAME=homelab-ground-control-v2.service
 GC_RESTART_CMD=sudo -n /usr/bin/systemctl restart homelab-ground-control-v2.service
 GC_API_BASE=http://100.111.97.35:8392
 GC_KEEP_RELEASES=2
+# Temporary 2026-12-14 (ground-control-lead's call): hold cap 30 -> 5 min. The hold clock restarts with every new main
+# release, so while v2 merges every few minutes the 30-min cap never fires and main never deploys. Remove when the
+# deploy-release.sh fix (clock from the oldest undeployed release) is vendored.
+GC_MAX_DEFER_SECONDS=300
