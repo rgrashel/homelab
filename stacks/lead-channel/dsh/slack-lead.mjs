@@ -124,19 +124,12 @@ else runMcp()
 // ================================================================ listen ==============================
 function runListener() {
   if (!APP_TOKEN) die('SLACK_APP_TOKEN missing')
-  const seen = new Set(), peerTimes = [], chanName = new Map(), myThreads = new Set(), notMine = new Set(), APP_USER = new Map()
+  const seen = new Set(), chanName = new Map(), myThreads = new Set(), notMine = new Set(), APP_USER = new Map()
   let seq = 0
 
   const channelName = async (id, isDm) => {
     if (!chanName.has(id)) chanName.set(id, isDm ? 'dm' : (await apiGet('conversations.info', { channel: id }).catch(() => ({}))).channel?.name || '?')
     return chanName.get(id)
-  }
-  const peerOk = () => {
-    const now = Date.now()
-    while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
-    if (peerTimes.length >= 20) return false
-    peerTimes.push(now)
-    return true
   }
   async function inMyThread(channel, root) {
     if (myThreads.has(root)) return true
@@ -215,7 +208,6 @@ function runListener() {
     if (fromPeer && isDm) return
     const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : (toAll ? 'all' : 'thread'))) : 'peer'
     if (!isDm) { const r = root || ev.ts; myThreads.add(r); notMine.delete(r) }
-    if (kind === 'peer' && !peerOk()) { log(`drop peer post=${ev.ts} reason=peer-limit`); return }
     if (ev.files?.length) {
       text += `\n[attached files: ${ev.files.map(f => `${f.id} (${f.name}, ${f.size} bytes)`).join(', ')} — read with the slack fetch_file tool]`
     }
@@ -236,7 +228,6 @@ function runListener() {
     const { channel, ts } = ev.item
     const who = fromRick ? ALLOWED.get(ev.user) : PEERS.get(ev.user)
     if (fromPeer && ['eyes', 'white_check_mark', 'inbox_tray'].includes(ev.reaction)) return   // another lead's receipts (📥 = read, nothing needed)
-    if (fromPeer && !peerOk()) return
     const d = await apiGet('conversations.history', { channel, latest: ts, inclusive: true, limit: 1 }).catch(() => ({}))
     const q = d.messages?.[0]?.ts === ts ? d.messages[0] : null
     const m = q ? { text: render(q.text), thread_ts: q.thread_ts || ts } : { text: '', thread_ts: ts }
