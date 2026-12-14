@@ -29,7 +29,7 @@ check terraform "$HOME/.local/bin/terraform" version
 check tf-plugin-cache test -d "$HOME/.terraform.d/plugin-cache" -a -w "$HOME/.terraform.d/plugin-cache"
 chrome() {
   local c; c=$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium_headless_shell-*/chrome-*/chrome-headless-shell | sort | tail -1)
-  local missing; missing=$(ldd "$c" | grep "not found"); [ -z "$missing" ] || { echo "missing libs: $missing"; return 1; }
+  local missing; missing=$(ldd "$c" | awk '/not found/{printf "%s ", $1}'); [ -z "$missing" ] || { echo "missing libs: $missing"; return 1; }
   timeout 30 "$c" --headless --no-sandbox --dump-dom 'data:text/html,<p>gc-check-tools</p>' 2>/dev/null | grep -q '<p>gc-check-tools</p>' \
     && echo "$c renders a page"
 }

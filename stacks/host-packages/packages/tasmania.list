@@ -8,3 +8,14 @@ unzip
 # gc-check-tools (2026-12-14): rootless dockerd for ground-control (newuidmap/newgidmap, slirp4netns network)
 uidmap
 slirp4netns
+# gc-check-tools (2026-12-14): Playwright 1.64.1 Chromium's libraries (playwright's ubuntu24.04 chromium deps not already on tasmania)
+libatk-bridge2.0-0t64
+libatk1.0-0t64
+libatspi2.0-0t64
+libcairo2
+libgbm1
+libpango-1.0-0
+libxcomposite1
+libxdamage1
+libxfixes3
+libxrandr2

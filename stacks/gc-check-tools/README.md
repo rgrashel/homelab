@@ -14,6 +14,8 @@ for the v1 -> v2 cutover (dev-lead's pre-cutover list in #leads). Apply: `./appl
 - Why a system unit: lab-lead's sudo has no `loginctl`, so ground-control has no linger and no user@2001. The unit
   creates `/run/user/2001` itself (RuntimeDirectory). If ground-control ever gets linger or a logind session, logind
   mounts a tmpfs over `/run/user/2001` and hides the socket: then move to a user unit like `stacks/lead-users`.
+- cgroupfs driver (daemon.json): without user@2001 there is no systemd user manager, and the systemd driver failed
+  every container start (no user-2001.slice, measured 2026-12-14). So `docker run --memory/--cpus` limits do not apply.
 - Images and volumes live in `~ground-control/.local/share/docker`; containers get at most ground-control's rights.
 - Not provided: the runners' provider mirror (`stacks/ci-runner/terraformrc`); providers come from the registry into
   the plugin cache.
