@@ -1,0 +1,5 @@
+# ~/.codex/config.toml for the ground-control user (copied by homelab-ground-control-v2.service at start).
+# The harness adds the LiteLLM provider per run (-c model_provider=gclitellm ...); this is only the default.
+model = "deepseek-v4.1-flash"
+web_search = "disabled"
+model_context_window = 262144

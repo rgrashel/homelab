@@ -1,0 +1,22 @@
+# ground-control-v2
+
+The Java rewrite of the ground-control loop (repo `shirelto/ground-control-v2`, dev-lead), on tasmania as the
+`ground-control` user (stack `ground-control-user`, uid 2001: no docker group, locked password, one sudo rule to restart
+this service). Web/API: http://100.111.97.35:8392 and https://gc2.lab.shirelto.com (lab Caddy).
+
+| Unit | What |
+|---|---|
+| `homelab-ground-control-v2.service` | the daemon (`~ground-control/.local/share/ground-control-v2/current`) |
+| `homelab-ground-control-v2-updater.timer/.service` | every 60 s: `deploy-release.sh` (pinned copy of the repo's `deploy/deploy-release.sh` at 416cd5a, blob 96f2765) |
+| `homelab-ground-control-v2-tools.service` | Node 22.23.4, Codex, Claude Code into `~ground-control/.npm-global` and `~/.local`; run on each apply |
+
+Secrets (render-secrets.sh → `secrets/`, given to the units as systemd credentials, never readable by the user's files):
+GitHub App 5088658 key (from `stacks/litellm` sops), LiteLLM virtual key alias `ground-control-v2` (minted 2026-12-14
+by lab-lead), lead-tools token. Claude (architect) and ChatGPT (reviewer) run on Rick's own logins in
+`~ground-control/.claude` and `~/.codex` (LiteLLM passes subscription OAuth through); Rick logs in once.
+
+**Exception to "changes only through apply" (marked per STANDARDS):** the daemon's code updates itself from `main` of
+its repo when CI is green (dev-lead's release path, with drain and rollback). The stack pins the updater script, the
+settings and the secrets; code releases are the repo's. `GC_TARGET_SHA` in `config/env` pins a SHA (first deploy).
+
+`GROUNDCONTROL_WORKER_ENABLED=false` until the cutover from v1 on australia-dev (with ground-control-lead).

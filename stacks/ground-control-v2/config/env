@@ -1,0 +1,54 @@
+# ground-control-v2 settings (no secrets): EnvironmentFile of the daemon and updater units. Secret paths are set in the
+# units (systemd credentials, %d), not here. Keys from the repo's deploy/ground-control-v2.env.example at 416cd5a.
+
+# HTTP: tailnet IP only; gc2.lab.shirelto.com through the lab Caddy node (100.103.252.13, the only trusted proxy).
+GROUNDCONTROL_HTTP_HOST=100.111.97.35
+GROUNDCONTROL_HTTP_PORT=8392
+GROUNDCONTROL_ALLOWED_HOSTS=gc2.lab.shirelto.com,100.111.97.35
+GROUNDCONTROL_TRUSTED_PROXIES=100.103.252.13
+
+QUARKUS_DATASOURCE_JDBC_URL=jdbc:sqlite:/home/ground-control/.local/share/ground-control-v2/state.db?journal_mode=WAL&synchronous=NORMAL&foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE
+
+GROUNDCONTROL_MODE=live
+GROUNDCONTROL_SANDBOX=bwrap
+GROUNDCONTROL_RUN_ROOT=/home/ground-control/.local/share/ground-control-v2/runs
+# false until the cutover from v1 (australia-dev), so the two loops never pick up the same issues.
+GROUNDCONTROL_WORKER_ENABLED=false
+
+GROUNDCONTROL_GITHUB_OWNER=rgrashel
+GROUNDCONTROL_GITHUB_APP_ID=5088658
+GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2,shirelto/shirelto
+GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
+
+GROUNDCONTROL_POLICY_MAX_RUNS=5
+GROUNDCONTROL_POLICY_BUILDER_SLOTS=3
+GROUNDCONTROL_POLICY_BUILD_SLOTS=1
+GROUNDCONTROL_POLICY_NO_CI=false
+GROUNDCONTROL_POLICY_CI_POLL_INTERVAL_SECONDS=20
+GROUNDCONTROL_POLICY_WATCH_POLL_INTERVAL_SECONDS=15
+GROUNDCONTROL_POLICY_REQUIRE_BRIEF_FORMAT=false
+
+# LiteLLM node (stacks/litellm). Key alias ground-control-v2. anthropic/* and gpt-* pass the user's own Claude /
+# ChatGPT login through (Rick logs the ground-control user in); deepseek uses the key only.
+GROUNDCONTROL_LITELLM_BASE_URL=http://100.101.97.33:4000
+
+GROUNDCONTROL_ROLE_ARCHITECT_HARNESS=claude
+GROUNDCONTROL_ROLE_ARCHITECT_MODEL=opus
+GROUNDCONTROL_ROLE_ARCHITECT_EFFORT=medium
+GROUNDCONTROL_ROLE_BUILDER_HARNESS=codex
+GROUNDCONTROL_ROLE_BUILDER_MODEL=deepseek-v4.1-flash
+GROUNDCONTROL_ROLE_BUILDER_EFFORT=max
+GROUNDCONTROL_ROLE_REVIEWER_HARNESS=codex
+GROUNDCONTROL_ROLE_REVIEWER_MODEL=gpt-6.2-sol
+GROUNDCONTROL_ROLE_REVIEWER_EFFORT=high
+
+GROUNDCONTROL_PROMETHEUS_URL=http://100.83.66.56:9090
+GROUNDCONTROL_LEAD_TOOLS_DRAFTS_DIR=/home/ground-control/.local/share/ground-control-v2/drafts
+
+# Updater (deploy-release.sh, this stack's pinned copy). GC_TARGET_SHA pins the first deploy; remove it to follow
+# main (self-update: the documented exception to "changes only through apply", see README).
+GC_SERVICE_NAME=homelab-ground-control-v2.service
+GC_RESTART_CMD=sudo -n /usr/bin/systemctl restart homelab-ground-control-v2.service
+GC_API_BASE=http://100.111.97.35:8392
+GC_KEEP_RELEASES=2
+GC_TARGET_SHA=416cd5a1e2dc0bcaeaad4069cddd47a09e8b0546

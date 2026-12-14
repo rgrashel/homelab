@@ -1,0 +1,9 @@
+[Unit]
+Description=ground-control-v2 updater every minute (homelab stack ground-control-v2)
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=60s
+
+[Install]
+WantedBy=timers.target

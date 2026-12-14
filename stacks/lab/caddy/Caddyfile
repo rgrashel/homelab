@@ -35,6 +35,10 @@
 	handle @hermes {
 		reverse_proxy 100.86.198.79:9119   # hermes node: Hermes Agent dashboard and chat (its own username/password login)
 	}
+	@gc2 host gc2.lab.shirelto.com
+	handle @gc2 {
+		reverse_proxy 100.111.97.35:8392   # tasmania: ground-control-v2 (stacks/ground-control-v2; trusts this node as proxy)
+	}
 	@unsloth host unsloth.lab.shirelto.com
 	handle @unsloth {
 		reverse_proxy 100.105.211.44:8000   # greenland node: Unsloth Studio (stacks/unsloth-studio; its own login, user unsloth)
