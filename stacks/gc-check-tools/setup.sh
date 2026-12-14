@@ -11,7 +11,9 @@ export PATH=/usr/bin:/bin
 # agent sandbox masks the docker socket). Docker's image store holds files owned by ground-control's sub-UIDs, so it is
 # removed inside a user namespace that maps them. Idempotent.
 rm -rf "$HOME/.cache/ms-playwright" "$HOME/.config/docker"
-[ ! -e "$HOME/.local/share/docker" ] || unshare --map-root-user --map-auto rm -rf "$HOME/.local/share/docker"
+# overlayfs leaves mode-000 work/work dirs, so open the modes first (chmod as the namespace's root), then delete.
+[ ! -e "$HOME/.local/share/docker" ] || unshare --map-root-user --map-auto \
+  sh -c 'chmod -R u+rwX "$1" 2>/dev/null; rm -rf "$1"' sh "$HOME/.local/share/docker"
 
 # terraform is kept OFF v2's PATH (2026-12-14, shirelto-lead + ground-control-lead, option a): v2's terraform checks
 # skip when it is absent and CI runs them against the runners' mirror. It stays installed in ~/.local/opt for a later (b).
