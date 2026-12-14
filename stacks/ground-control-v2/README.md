@@ -13,7 +13,8 @@ this service). Web/API: http://100.111.97.35:8392 and https://gc2.lab.shirelto.c
 
 Secrets (render-secrets.sh → `secrets/`, given to the units as systemd credentials, never readable by the user's files):
 GitHub App 5088658 key (from `stacks/litellm` sops), LiteLLM virtual key alias `ground-control-v2` (minted 2026-12-14
-by lab-lead), lead-tools token. Claude (architect) and ChatGPT (reviewer) run on Rick's own logins in
+by lab-lead), lead-tools token (/mcp and /api/leads/* only), admin token (/api/control/*, resume, the updater; split from
+lead-tools 2026-12-14 so lead-tools can be handed to a lead and revoked alone). Claude (architect) and ChatGPT (reviewer) run on Rick's own logins in
 `~ground-control/.claude` and `~/.codex` (LiteLLM passes subscription OAuth through); Rick logs in once.
 
 **Exception to "changes only through apply" (marked per STANDARDS):** the daemon's code updates itself from `main` of
