@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Downloads one Hugging Face model at a pinned revision into /srv/backup/model-dl/<job>/model, resumable, 4 in parallel,
+# a connection slower than 5 MB/s for 60 s is dropped and resumed on a new one (up to 20 tries per file);
 # then checks every LFS file against the sha256 the Hub lists. Run by homelab-model-dl@<job>.service as lab-lead;
 # <job> names jobs/<job>.env (REPO, REV). Status lines go to the journal; the last line says OK or FAILED.
 set -euo pipefail
@@ -27,7 +28,7 @@ print(f'model-dl: {len(m["siblings"])} files, {sum(1 for x in m["siblings"] if x
       f'{sum(x.get("size") or 0 for x in m["siblings"]) / 1e9:.1f} GB')
 PY
 fail=$(while IFS=$'\t' read -r u o; do printf '%s\0%s\0' "$u" "$o"; done < files.tsv |
-  xargs -0 -n2 -P4 bash -c 'mkdir -p "$(dirname "$1")"; for t in 1 2 3 4 5; do curl -sfL --retry 5 -C - -o "$1" "$0" && exit 0; sleep 10; done; echo "FAILED $1"' || true)
+  xargs -0 -n2 -P4 bash -c 'mkdir -p "$(dirname "$1")"; for t in $(seq 20); do curl -sfL --retry 5 -C - --speed-limit 5000000 --speed-time 60 -o "$1" "$0" && exit 0; sleep 10; done; echo "FAILED $1"' || true)
 [ -z "$fail" ] || { echo "$fail"; echo "model-dl: FAILED downloads $(date -u +%FT%TZ)"; exit 1; }
 echo "model-dl: downloaded $(du -sh model | cut -f1) $(date -u +%FT%TZ), verifying"
 bad=$(sha256sum -c sha256.txt 2>&1 | grep -v ': OK$' || true)
