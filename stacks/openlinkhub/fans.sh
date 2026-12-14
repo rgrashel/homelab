@@ -7,7 +7,8 @@
 # - Lighting (until 2026-11-21; now power-lights.py, by power draw) "gpu-temperature": blue <= 50 C, purple 70 C, red >= 85 C. It reads
 #   config.json's defaultNvidiaGPU: 0 since 2026-11-21 = bus 01, slot 3, the hottest of the 4 cards (was 1, which with 4
 #   cards is the bottom, coolest card, so the lights stayed purple under load).
-# Applied only when these settings change in the repo (hash in $O/.homelab-fans), so edits made in the web UI are kept until then.
+# Applied only when these settings change in the repo (hash in $O/.homelab-fans, or in $FANS_MARK when set: australia, where
+# lab-lead has no root and drives the hub only through the local API), so edits made in the web UI are kept until then.
 set -euo pipefail
 cd "$(dirname "$0")"
 A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub
@@ -17,7 +18,8 @@ COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
  "middleColor":{"red":160,"green":0,"blue":255,"brightness":1,"temperature":70},
  "endColor":{"red":255,"green":0,"blue":0,"brightness":1,"temperature":85}'
 want=$(sha256sum "$0" | cut -c1-16)
-[ "$(sudo cat $O/.homelab-fans 2>/dev/null)" = "$want" ] && { echo "fans: settings already applied"; exit 0; }
+MARK=${FANS_MARK:-$O/.homelab-fans}; S=sudo; [ -n "${FANS_MARK:-}" ] && S=
+[ "$($S cat "$MARK" 2>/dev/null)" = "$want" ] && { echo "fans: settings already applied"; exit 0; }
 ok() { echo "$1" | grep -q '"status":1' || { echo "fans: $2 FAILED: $1"; exit 1; }; }
 # After a restart OpenLinkHub answers before it has found the hub again (2026-11-21: StopIteration): wait up to 30 s.
 for i in $(seq 1 30); do
@@ -34,7 +36,7 @@ ok "$(curl -fs -X PUT $A/color/change -d "{\"deviceId\":\"$hub\",\"profile\":\"g
 # Since 2026-11-21 the channels show "static", whose colour power-lights.py sets from the GPUs' power draw (the
 # gpu-temperature profile above stays defined, so switching back is this one word).
 ok "$(curl -fs -X POST $A/color -d "{\"deviceId\":\"$hub\",\"channelIds\":[$chans],\"profile\":\"static\"}")" "lighting on channels $chans"
-echo "$want" | sudo tee $O/.homelab-fans >/dev/null
+echo "$want" | $S tee "$MARK" >/dev/null
 curl -fs $A/devices/ | python3 -c "
 import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']
 print('fans:', ', '.join(f\"ch{c} {f['profile']}/{f['rgb']} {f['rpm']}rpm\" for c,f in sorted(d.items()) if f.get('HasSpeed')))"

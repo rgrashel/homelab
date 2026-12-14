@@ -7,6 +7,16 @@
 # (the app's own data, kept across upgrades).
 set -euo pipefail
 cd "$(dirname "$0")"
+# australia (Rick 2026-12-14: "set the way greenland is, exactly the same way"): OpenLinkHub there is the older hand
+# install (0.9.2, the package's wide udev rule) and lab-lead has no root, so only the parts that go through the hub's
+# local API are applied: the same fan curve and lighting (fans.sh) and power-lights.py as a lab-lead user unit.
+# Upgrading australia to the pinned release, udev rule and config.json needs a root apply of this stack.
+if [ "$(hostname -s)" = australia ] && ! sudo -n true 2>/dev/null; then
+  FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
+  install -d ~/.config/systemd/user; install -m 644 power-lights.user.service ~/.config/systemd/user/power-lights.service
+  systemctl --user daemon-reload; systemctl --user enable -q power-lights.service; systemctl --user restart power-lights.service
+  echo "power-lights (user unit): $(systemctl --user is-active power-lights.service)"; exit 0
+fi
 VERSION=0.9.4
 SHA256=3a832dc9cf460d2cb7d638ee2c8ff3dccdc7a3f52b1f4e2ad0ede0218a2b9392   # = the release asset's GitHub digest
 O=/opt/OpenLinkHub; changed=0
