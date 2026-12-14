@@ -46,9 +46,8 @@ GROUNDCONTROL_PROMETHEUS_URL=http://100.83.66.56:9090
 GROUNDCONTROL_LEAD_TOOLS_DRAFTS_DIR=/home/ground-control/.local/share/ground-control-v2/drafts
 
 # Updater (deploy-release.sh, this stack's pinned copy). GC_TARGET_SHA pins the first deploy; remove it to follow
-# main (self-update: the documented exception to "changes only through apply", see README).
+# main (self-update: the documented exception to "changes only through apply", see README). First deploy 416cd5a 2026-12-14 03:26Z.
 GC_SERVICE_NAME=homelab-ground-control-v2.service
 GC_RESTART_CMD=sudo -n /usr/bin/systemctl restart homelab-ground-control-v2.service
 GC_API_BASE=http://100.111.97.35:8392
 GC_KEEP_RELEASES=2
-GC_TARGET_SHA=416cd5a1e2dc0bcaeaad4069cddd47a09e8b0546
