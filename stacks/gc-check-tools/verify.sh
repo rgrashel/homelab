@@ -25,7 +25,8 @@ ryuk() {
   [ "$ack" = ACK ] && echo "Ryuk with the mounted socket answered ACK on 127.0.0.1:$port"
 }
 check testcontainers-ryuk ryuk
-check terraform "$HOME/.local/bin/terraform" version
+check terraform "$HOME/.local/opt/terraform/terraform" version
+check terraform-off-path test ! -e "$HOME/.local/bin/terraform"
 check tf-plugin-cache test -d "$HOME/.terraform.d/plugin-cache" -a -w "$HOME/.terraform.d/plugin-cache"
 chrome() {
   local c; c=$(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/chromium_headless_shell-*/chrome-*/chrome-headless-shell | sort | tail -1)

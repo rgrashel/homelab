@@ -7,7 +7,7 @@ for the v1 -> v2 cutover (dev-lead's pre-cutover list in #leads). Apply: `./appl
 | What | Where (what v2 sets in its sandbox) |
 |---|---|
 | rootless dockerd (`homelab-gc-dockerd.service`, system unit, User=ground-control) | `DOCKER_HOST=unix:///run/user/2001/docker.sock` |
-| terraform 1.16.4 (= ci-runner pin, SHA-256 checked) | `/home/ground-control/.local/bin/terraform` |
+| terraform 1.16.4 (= ci-runner pin, SHA-256 checked) | `/home/ground-control/.local/opt/terraform/terraform`, deliberately OFF v2's PATH since 2026-12-14 (option a: v2 skips its terraform checks, CI runs them) |
 | Terraform provider cache (empty dir, filled by runs) | `TF_PLUGIN_CACHE_DIR=/home/ground-control/.terraform.d/plugin-cache` |
 | Playwright 1.64.1 Chromium (= shirelto src/smoke pin) | `PLAYWRIGHT_BROWSERS_PATH=/home/ground-control/.cache/ms-playwright` |
 
