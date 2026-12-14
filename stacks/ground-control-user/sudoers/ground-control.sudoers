@@ -1,0 +1,5 @@
+# Managed by homelab stacks/ground-control-user (tasmania only).
+# ground-control-v2's updater (deploy-release.sh, GC_RESTART_CMD) restarts its own daemon after a release swap or a
+# rollback. That is the only thing this user may do as root. Agent runs cannot use it: bwrap sets no_new_privs, and
+# the daemon unit sets NoNewPrivileges=yes; only the updater unit can.
+ground-control ALL=(root) NOPASSWD: /usr/bin/systemctl restart homelab-ground-control-v2.service
