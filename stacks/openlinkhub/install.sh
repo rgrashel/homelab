@@ -7,12 +7,18 @@
 # (the app's own data, kept across upgrades).
 set -euo pipefail
 cd "$(dirname "$0")"
-# australia (Rick 2026-12-14: "set the way greenland is, exactly the same way"): OpenLinkHub there is the older hand
-# install (0.9.2, the package's wide udev rule) and lab-lead has no root, so only the parts that go through the hub's
-# local API are applied: the same fan curve and lighting (fans.sh) and power-lights.py as a lab-lead user unit.
-# Upgrading australia to the pinned release, udev rule and config.json needs a root apply of this stack.
-if [ "$(hostname -s)" = australia ] && ! sudo -n true 2>/dev/null; then
-  FANS_SENSOR=1 FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
+# Without root (lab-lead, the usual applier since 2026-12-13) only the parts that go through the hub's local API are
+# applied: the fan curve and lighting (fans.sh) and power-lights.py as a lab-lead user unit (greenland and australia
+# alike; Rick 2026-12-14 for australia: "set the way greenland is, exactly the same way"). The system power-lights unit of
+# earlier root applies is turned off so two copies never fight over the colour. australia runs the older hand-installed
+# OpenLinkHub 0.9.2 (the package's wide udev rule), whose curve takes sensor 1 (0.9.2 rejects 11); upgrading it to the
+# pinned release, udev rule and config.json needs a root apply of this stack.
+if ! sudo -n true 2>/dev/null; then
+  [ "$(hostname -s)" = australia ] && export FANS_SENSOR=1
+  FANS_MARK=$HOME/.local/state/openlinkhub-fans ./fans.sh
+  if systemctl is-enabled -q power-lights.service 2>/dev/null; then
+    sudo -n systemctl disable --now power-lights.service; echo "power-lights: system unit turned off (lab-lead user unit instead)"
+  fi
   install -d ~/.config/systemd/user; install -m 644 power-lights.user.service ~/.config/systemd/user/power-lights.service
   systemctl --user daemon-reload; systemctl --user enable -q power-lights.service; systemctl --user restart power-lights.service
   echo "power-lights (user unit): $(systemctl --user is-active power-lights.service)"; exit 0
@@ -45,7 +51,11 @@ sudo tailscale serve --bg --https=27003 http://127.0.0.1:27003 >/dev/null
 for i in $(seq 1 30); do curl -fs -o /dev/null 127.0.0.1:27003/ && break; sleep 1; done
 echo "openlinkhub: $(systemctl is-active OpenLinkHub), web UI $(curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:27003/)"
 ./fans.sh
-# The fans' lighting by GPU power draw (Rick 2026-11-21): power-lights.py as a system service.
+# The fans' lighting by GPU power draw (Rick 2026-11-21): power-lights.py as a system service, unless lab-lead's user unit
+# (the no-root apply above) already runs it.
+if [ -e /home/lab-lead/.config/systemd/user/default.target.wants/power-lights.service ]; then
+  echo "power-lights: runs as lab-lead's user unit"; exit 0
+fi
 sudo install -d /usr/local/lib/homelab
 lc=0; sudo cmp -s power-lights.py /usr/local/lib/homelab/power-lights.py || { sudo install -m 644 power-lights.py /usr/local/lib/homelab/power-lights.py; lc=1; }
 sudo cmp -s power-lights.service /etc/systemd/system/power-lights.service || { sudo install -m 644 power-lights.service /etc/systemd/system/power-lights.service; sudo systemctl daemon-reload; lc=1; }

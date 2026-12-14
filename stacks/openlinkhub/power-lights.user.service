@@ -1,5 +1,5 @@
 [Unit]
-# australia: power-lights.py as a lab-lead user unit (no root there); greenland runs power-lights.service as a system unit.
+# power-lights.py as a lab-lead user unit (the no-root apply of this stack, greenland and australia).
 Description=Fan lighting by GPU power draw (homelab openlinkhub)
 
 [Service]
