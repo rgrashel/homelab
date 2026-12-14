@@ -1,4 +1,4 @@
-# Pull-and-promote updater: this stack's pinned copy of deploy/deploy-release.sh (af56fad; pause/resume need the token). Builds main when CI is green,
+# Pull-and-promote updater: this stack's pinned copy of deploy/deploy-release.sh (67e610b, #31: drains running agents and claimed jobs, defers when busy; pause/resume need the token). Builds main when CI is green,
 # drains, swaps releases, restarts through ground-control's one sudo rule, rolls back on a failed healthcheck.
 # No NoNewPrivileges here: the restart needs sudo.
 [Unit]

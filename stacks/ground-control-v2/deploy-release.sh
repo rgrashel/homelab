@@ -22,7 +22,7 @@
 #   GC_RESTART_CMD            Optional custom restart command (default: systemctl --user restart "$GC_SERVICE_NAME")
 #   GC_API_BASE               Local daemon URL (default: http://127.0.0.1:8392)
 #   GC_REQUIRE_GREEN_CI       Verify GitHub check-runs green on target SHA before deploy (default: true)
-#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 before restart (default: 300)
+#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 before restart; deploy is deferred to the next tick if still busy (default: 300)
 #   GC_HEALTH_TIMEOUT_SECONDS Max wait for healthy boot before rollback (default: 20)
 #   GC_KEEP_RELEASES          Number of old releases to retain (default: 5)
 
@@ -91,6 +91,13 @@ api_post_control() {
     fi
   fi
   curl -fsS -X POST --max-time 5 "${GC_API_BASE}${endpoint}" >/dev/null
+}
+
+# Prints the integer value of top-level JSON field "$2" from status JSON "$1", or "0" if absent.
+read_status_count() {
+  local json="$1" field="$2" value
+  value="$(printf '%s' "$json" | sed -n "s/.*\"${field}\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -n 1)"
+  printf '%s' "${value:-0}"
 }
 
 read_env_setting() {
@@ -359,18 +366,42 @@ if STATUS_JSON="$(curl -fsS --max-time 3 "${GC_API_BASE}/api/control/status" 2>/
   fi
 fi
 
-if [[ "$DAEMON_UP" == "true" && "$WAS_PAUSED" == "false" ]]; then
-  log "Pausing new pickups and draining active agent runs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
-  api_post_control "/api/control/pause" || true
+if [[ "$DAEMON_UP" == "true" ]]; then
+  if [[ "$WAS_PAUSED" == "false" ]]; then
+    log "Pausing new pickups and draining active agents and claimed jobs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    api_post_control "/api/control/pause" || true
+  else
+    log "Daemon already paused; draining active agents and claimed jobs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+  fi
+  DRAINED="false"
+  RUNNING="unknown"
+  CLAIMED="unknown"
   DEADLINE=$(( $(date +%s) + GC_DRAIN_TIMEOUT_SECONDS ))
-  while (( $(date +%s) < DEADLINE )); do
-    RUNNING="$(curl -fsS --max-time 3 "${GC_API_BASE}/api/control/status" 2>/dev/null | sed -n 's/.*"runningAgents":\([0-9]*\).*/\1/p')"
-    if [[ "${RUNNING:-0}" == "0" ]]; then
+  while true; do
+    if DRAIN_JSON="$(curl -fsS --max-time 3 "${GC_API_BASE}/api/control/status" 2>/dev/null)"; then
+      RUNNING="$(read_status_count "$DRAIN_JSON" runningAgents)"
+      CLAIMED="$(read_status_count "$DRAIN_JSON" claimedJobs)"
+      if [[ "$RUNNING" == "0" && "$CLAIMED" == "0" ]]; then
+        DRAINED="true"
+        break
+      fi
+    else
+      RUNNING="unknown"
+      CLAIMED="unknown"
+    fi
+    if (( $(date +%s) >= DEADLINE )); then
       break
     fi
-    log "Waiting for ${RUNNING} running agent(s) to finish..."
+    log "Waiting for daemon to drain (runningAgents=${RUNNING}, claimedJobs=${CLAIMED})..."
     sleep 5
   done
+  if [[ "$DRAINED" != "true" ]]; then
+    log "Deferring deploy of ${TARGET_SHA:0:7}: daemon still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); will retry on next updater tick"
+    if [[ "$WAS_PAUSED" == "false" ]]; then
+      api_post_control "/api/control/resume" || true
+    fi
+    exit 0
+  fi
 fi
 
 OLD_TARGET=""
