@@ -16,7 +16,7 @@ codex_role() {  # $1 role $2 model
     -m "$2" -c model_provider=gclitellm \
     -c "model_providers.gclitellm={name=\"Ground Control via LiteLLM\",base_url=\"$GW/v1\",wire_api=\"responses\",requires_openai_auth=true,supports_websockets=false,env_http_headers={\"x-litellm-api-key\"=\"GC_LITELLM_KEY\",\"x-litellm-session-id\"=\"GC_LITELLM_SESSION_ID\"}}" \
     -o "$t/$1.txt" - <<<"$P" >"$t/$1.log" 2>&1
-  rc=$?; echo "$1 codex/$2 rc=$rc: $(head -c 200 "$t/$1.txt" 2>/dev/null) $( [ $rc = 0 ] || grep -iE 'error|unauthor|denied|login' "$t/$1.log" | grep -viE 'sk-|bearer' | tail -3)"
+  rc=$?; echo "$1 codex/$2 rc=$rc: $(head -c 200 "$t/$1.txt" 2>/dev/null) $( [ $rc = 0 ] || tail -8 "$t/$1.log" | grep -viE "sk-|bearer" | tr "\n" " ")"
 }
 codex_role builder "$GROUNDCONTROL_ROLE_BUILDER_MODEL"
 codex_role reviewer "$GROUNDCONTROL_ROLE_REVIEWER_MODEL"
