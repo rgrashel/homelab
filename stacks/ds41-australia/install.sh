@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Runs ON australia (apply.sh), as lab-lead: makes lab-lead's recipe copy if missing and installs + enables the boot unit.
+# Enable only: never starts or restarts the engine (start.sh refuses while an engine runs). Start/stop: start.sh / stop.sh.
+set -euo pipefail
+cd "$(dirname "$0")"
+[ "${HOMELAB_HOST:?}" = australia ] || { echo "ds41-australia: australia only"; exit 1; }
+[ "$(id -un)" = lab-lead ] || { echo "ds41-australia: apply as lab-lead"; exit 1; }
+# Recipe: Rick's /home/rick/llm/dsv41-recipe-2205 handed over 2026-12-14 as /srv/vm-images/models/ds41-handoff (147 MB; its
+# root-owned kernel caches did not copy and are rebuilt on the first start). Copied once; the engine writes caches into it.
+R=$HOME/llm/dsv41-recipe-2205
+if [ ! -d "$R/recipe/kernels/build" ]; then
+  mkdir -p "$HOME/llm"; cp -a /srv/vm-images/models/ds41-handoff/dsv41-recipe-2205 "$HOME/llm/"
+  echo "ds41-australia: recipe copied to $R"
+fi
+mkdir -p ~/.config/systemd/user ~/.local/state/ds41-australia/logs
+install -m 644 ds41-australia-boot.service ~/.config/systemd/user/ds41-australia-boot.service
+systemctl --user daemon-reload
+systemctl --user enable ds41-australia-boot.service
+[ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || echo "ds41-australia: WARNING linger is off, user units will not start at boot"
+echo "ds41-australia: boot unit $(systemctl --user is-enabled ds41-australia-boot.service); engine $(docker inspect -f '{{.State.Status}}' dsv41-flash-exl3 2>/dev/null || echo absent)"
