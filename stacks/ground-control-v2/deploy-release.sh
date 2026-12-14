@@ -8,6 +8,7 @@
 # Layout under $GC_DEPLOY_ROOT (default ~/.local/share/ground-control-v2):
 #   repo/                git checkout tracking origin/main
 #   releases/<sha>/      immutable quarkus-app build + SHA marker (reused on later ticks for the same SHA)
+#   releases/<sha>/.first-deferred-epoch  epoch of the first busy deferral for that release
 #   current -> releases/<sha>
 #   previous -> releases/<old-sha>
 #   failed-shas.txt      commits that failed startup healthcheck (never retried)
@@ -22,7 +23,8 @@
 #   GC_RESTART_CMD            Optional custom restart command (default: systemctl --user restart "$GC_SERVICE_NAME")
 #   GC_API_BASE               Local daemon URL (default: http://127.0.0.1:8392)
 #   GC_REQUIRE_GREEN_CI       Verify GitHub check-runs green on target SHA before deploy (default: true)
-#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after pausing an idle daemon before restart; deploy is deferred without pausing when the daemon is busy at the first status check (default: 300)
+#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after pausing an idle daemon or reaching the busy-deferral cap before restart (default: 300)
+#   GC_MAX_DEFER_SECONDS      Max seconds a ready release may be deferred without pausing while the daemon is busy; once reached, pause new pickups and drain (default: 1800; 0 = pause and drain immediately)
 #   GC_HEALTH_TIMEOUT_SECONDS Max wait for healthy boot before rollback (default: 20)
 #   GC_KEEP_RELEASES          Number of old releases to retain (default: 5)
 
@@ -38,6 +40,7 @@ GC_RESTART_CMD="${GC_RESTART_CMD:-}"
 GC_API_BASE="${GC_API_BASE:-http://127.0.0.1:8392}"
 GC_REQUIRE_GREEN_CI="${GC_REQUIRE_GREEN_CI:-true}"
 GC_DRAIN_TIMEOUT_SECONDS="${GC_DRAIN_TIMEOUT_SECONDS:-300}"
+GC_MAX_DEFER_SECONDS="${GC_MAX_DEFER_SECONDS:-1800}"
 GC_HEALTH_TIMEOUT_SECONDS="${GC_HEALTH_TIMEOUT_SECONDS:-20}"
 GC_KEEP_RELEASES="${GC_KEEP_RELEASES:-5}"
 
@@ -69,6 +72,11 @@ trap cleanup EXIT
 log() {
   printf '%s [deploy] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
 }
+
+if [[ ! "$GC_MAX_DEFER_SECONDS" =~ ^[0-9]+$ ]]; then
+  log "WARNING: GC_MAX_DEFER_SECONDS is not a non-negative integer; using 1800"
+  GC_MAX_DEFER_SECONDS=1800
+fi
 
 restart_service() {
   if [[ -n "$GC_RESTART_CMD" ]]; then
@@ -348,6 +356,7 @@ fi
 
 git -C "$REPO_DIR" checkout --quiet --force "$TARGET_SHA"
 RELEASE_DIR="$GC_DEPLOY_ROOT/releases/$TARGET_SHA"
+DEFER_MARKER="$RELEASE_DIR/.first-deferred-epoch"
 if release_is_staged "$RELEASE_DIR" "$TARGET_SHA"; then
   log "Reusing prepared release ${TARGET_SHA:0:7} from $RELEASE_DIR (current: ${DEPLOYED_SHA:-none}); skipping Maven build"
 else
@@ -381,10 +390,27 @@ if [[ "$DAEMON_UP" == "true" ]]; then
   INITIAL_RUNNING="$(read_status_count "$STATUS_JSON" runningAgents)"
   INITIAL_CLAIMED="$(read_status_count "$STATUS_JSON" claimedJobs)"
   if [[ "$INITIAL_RUNNING" != "0" || "$INITIAL_CLAIMED" != "0" ]]; then
-    log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not pausing so worker slots stay open; will retry on next updater tick"
-    exit 0
-  fi
-  if [[ "$WAS_PAUSED" == "false" ]]; then
+    if [[ "$WAS_PAUSED" == "true" ]]; then
+      log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}) and already paused; will retry on next updater tick"
+      exit 0
+    fi
+    NOW_EPOCH="$(date +%s)"
+    FIRST_DEFERRED=""
+    if [[ -f "$DEFER_MARKER" ]]; then
+      FIRST_DEFERRED="$(tr -d '[:space:]' < "$DEFER_MARKER")"
+    fi
+    if [[ ! "$FIRST_DEFERRED" =~ ^[0-9]+$ ]]; then
+      FIRST_DEFERRED="$NOW_EPOCH"
+      printf '%s\n' "$FIRST_DEFERRED" > "$DEFER_MARKER"
+    fi
+    DEFERRED_FOR=$(( NOW_EPOCH - FIRST_DEFERRED ))
+    if (( GC_MAX_DEFER_SECONDS > 0 && DEFERRED_FOR < GC_MAX_DEFER_SECONDS )); then
+      log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not pausing so worker slots stay open (deferred ${DEFERRED_FOR}s of ${GC_MAX_DEFER_SECONDS}s cap); will retry on next updater tick"
+      exit 0
+    fi
+    log "Deferral cap reached for ${TARGET_SHA:0:7} after ${DEFERRED_FOR}s (cap ${GC_MAX_DEFER_SECONDS}s); daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); pausing new pickups and draining (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    api_post_control "/api/control/pause" || true
+  elif [[ "$WAS_PAUSED" == "false" ]]; then
     log "Daemon idle; pausing new pickups and re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
     api_post_control "/api/control/pause" || true
   else
@@ -413,13 +439,15 @@ if [[ "$DAEMON_UP" == "true" ]]; then
     sleep 5
   done
   if [[ "$DRAINED" != "true" ]]; then
-    log "Deferring deploy of ${TARGET_SHA:0:7}: a job started during the pause window and the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); resuming and will retry on next updater tick"
+    log "Deferring deploy of ${TARGET_SHA:0:7}: the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s after pausing (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); resuming and will retry on next updater tick"
     if [[ "$WAS_PAUSED" == "false" ]]; then
       api_post_control "/api/control/resume" || true
     fi
     exit 0
   fi
 fi
+
+rm -f "$DEFER_MARKER"
 
 OLD_TARGET=""
 if [[ -L "$CURRENT_LINK" ]]; then
