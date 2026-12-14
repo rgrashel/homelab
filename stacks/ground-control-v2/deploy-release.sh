@@ -7,7 +7,7 @@
 #
 # Layout under $GC_DEPLOY_ROOT (default ~/.local/share/ground-control-v2):
 #   repo/                git checkout tracking origin/main
-#   releases/<sha>/      immutable quarkus-app build + SHA marker
+#   releases/<sha>/      immutable quarkus-app build + SHA marker (reused on later ticks for the same SHA)
 #   current -> releases/<sha>
 #   previous -> releases/<old-sha>
 #   failed-shas.txt      commits that failed startup healthcheck (never retried)
@@ -22,7 +22,7 @@
 #   GC_RESTART_CMD            Optional custom restart command (default: systemctl --user restart "$GC_SERVICE_NAME")
 #   GC_API_BASE               Local daemon URL (default: http://127.0.0.1:8392)
 #   GC_REQUIRE_GREEN_CI       Verify GitHub check-runs green on target SHA before deploy (default: true)
-#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 before restart; deploy is deferred to the next tick if still busy (default: 300)
+#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after pausing an idle daemon before restart; deploy is deferred without pausing when the daemon is busy at the first status check (default: 300)
 #   GC_HEALTH_TIMEOUT_SECONDS Max wait for healthy boot before rollback (default: 20)
 #   GC_KEEP_RELEASES          Number of old releases to retain (default: 5)
 
@@ -98,6 +98,14 @@ read_status_count() {
   local json="$1" field="$2" value
   value="$(printf '%s' "$json" | sed -n "s/.*\"${field}\"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p" | head -n 1)"
   printf '%s' "${value:-0}"
+}
+
+# Returns 0 when "$1" already holds a complete release for commit "$2".
+release_is_staged() {
+  local dir="$1" sha="$2" staged
+  [[ -d "$dir/quarkus-app" && -f "$dir/SHA" ]] || return 1
+  staged="$(tr -d '[:space:]' < "$dir/SHA")"
+  [[ "$staged" == "$sha" ]]
 }
 
 read_env_setting() {
@@ -338,23 +346,26 @@ if [[ -n "$ASKPASS_SCRIPT" && -f "$ASKPASS_SCRIPT" ]]; then
   ASKPASS_SCRIPT=""
 fi
 
-log "Preparing release ${TARGET_SHA:0:7} (current: ${DEPLOYED_SHA:-none})"
 git -C "$REPO_DIR" checkout --quiet --force "$TARGET_SHA"
-
 RELEASE_DIR="$GC_DEPLOY_ROOT/releases/$TARGET_SHA"
-STAGING_DIR="${RELEASE_DIR}.staging.$$"
-rm -rf "$STAGING_DIR"
-mkdir -p "$STAGING_DIR"
+if release_is_staged "$RELEASE_DIR" "$TARGET_SHA"; then
+  log "Reusing prepared release ${TARGET_SHA:0:7} from $RELEASE_DIR (current: ${DEPLOYED_SHA:-none}); skipping Maven build"
+else
+  log "Preparing release ${TARGET_SHA:0:7} (current: ${DEPLOYED_SHA:-none})"
+  STAGING_DIR="${RELEASE_DIR}.staging.$$"
+  rm -rf "$STAGING_DIR"
+  mkdir -p "$STAGING_DIR"
 
-(
-  cd "$REPO_DIR"
-  ./mvnw -B -DskipTests package
-)
-cp -a "$REPO_DIR/target/quarkus-app" "$STAGING_DIR/quarkus-app"
-printf '%s\n' "$TARGET_SHA" > "$STAGING_DIR/SHA"
-rm -rf "$RELEASE_DIR"
-mv "$STAGING_DIR" "$RELEASE_DIR"
-STAGING_DIR=""
+  (
+    cd "$REPO_DIR"
+    ./mvnw -B -DskipTests package
+  )
+  cp -a "$REPO_DIR/target/quarkus-app" "$STAGING_DIR/quarkus-app"
+  printf '%s\n' "$TARGET_SHA" > "$STAGING_DIR/SHA"
+  rm -rf "$RELEASE_DIR"
+  mv "$STAGING_DIR" "$RELEASE_DIR"
+  STAGING_DIR=""
+fi
 
 # Check whether daemon was already paused before we touch it.
 WAS_PAUSED="false"
@@ -367,11 +378,17 @@ if STATUS_JSON="$(curl -fsS --max-time 3 "${GC_API_BASE}/api/control/status" 2>/
 fi
 
 if [[ "$DAEMON_UP" == "true" ]]; then
+  INITIAL_RUNNING="$(read_status_count "$STATUS_JSON" runningAgents)"
+  INITIAL_CLAIMED="$(read_status_count "$STATUS_JSON" claimedJobs)"
+  if [[ "$INITIAL_RUNNING" != "0" || "$INITIAL_CLAIMED" != "0" ]]; then
+    log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not pausing so worker slots stay open; will retry on next updater tick"
+    exit 0
+  fi
   if [[ "$WAS_PAUSED" == "false" ]]; then
-    log "Pausing new pickups and draining active agents and claimed jobs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    log "Daemon idle; pausing new pickups and re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
     api_post_control "/api/control/pause" || true
   else
-    log "Daemon already paused; draining active agents and claimed jobs (timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    log "Daemon already paused and idle; re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
   fi
   DRAINED="false"
   RUNNING="unknown"
@@ -396,7 +413,7 @@ if [[ "$DAEMON_UP" == "true" ]]; then
     sleep 5
   done
   if [[ "$DRAINED" != "true" ]]; then
-    log "Deferring deploy of ${TARGET_SHA:0:7}: daemon still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); will retry on next updater tick"
+    log "Deferring deploy of ${TARGET_SHA:0:7}: a job started during the pause window and the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); resuming and will retry on next updater tick"
     if [[ "$WAS_PAUSED" == "false" ]]; then
       api_post_control "/api/control/resume" || true
     fi
