@@ -58,6 +58,3 @@ GC_SERVICE_NAME=homelab-ground-control-v2.service
 GC_RESTART_CMD=sudo -n /usr/bin/systemctl restart homelab-ground-control-v2.service
 GC_API_BASE=http://100.111.97.35:8392
 GC_KEEP_RELEASES=2
-# Held at 745d3dc 2026-12-14 (ground-control-lead's call): 49c3880's #69 makes v2 unable to commit in its own repo
-# (git add exits 1 on the gitignored .ground-control pathspec). Remove once the v2 fix merges, to follow main again.
-GC_TARGET_SHA=745d3dc790b29bff303934b55c8b4a40d8a7be25
