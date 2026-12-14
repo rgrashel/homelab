@@ -15,9 +15,11 @@ Environment=PATH=/home/ground-control/.local/bin:/home/ground-control/.npm-globa
 Environment=GROUNDCONTROL_GITHUB_PEM_PATH=%d/github-app.pem
 Environment=GROUNDCONTROL_LITELLM_API_KEY_FILE=%d/litellm.key
 Environment=GROUNDCONTROL_LEAD_TOOLS_TOKEN_FILE=%d/lead-tools.token
+Environment=GROUNDCONTROL_SLACK_WEBHOOK_FILE=%d/slack-webhook
 LoadCredential=github-app.pem:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/github-app.pem
 LoadCredential=litellm.key:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/litellm.key
 LoadCredential=lead-tools.token:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/lead-tools.token
+LoadCredential=slack-webhook:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/slack-webhook
 LoadCredential=codex-config.toml:/home/lab-lead/homelab/stacks/ground-control-v2/config/codex-config.toml
 ExecStartPre=/usr/bin/install -D -m 0600 %d/codex-config.toml /home/ground-control/.codex/config.toml
 ExecStartPre=/usr/bin/mkdir -p /home/ground-control/.local/share/ground-control-v2/runs /home/ground-control/.local/share/ground-control-v2/drafts

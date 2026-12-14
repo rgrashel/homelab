@@ -27,6 +27,10 @@ GROUNDCONTROL_POLICY_NO_CI=false
 GROUNDCONTROL_POLICY_CI_POLL_INTERVAL_SECONDS=20
 GROUNDCONTROL_POLICY_WATCH_POLL_INTERVAL_SECONDS=15
 GROUNDCONTROL_POLICY_REQUIRE_BRIEF_FORMAT=false
+# Stops go to state/lead first (Slack reminder at 30 min), then state/owner after 2 h: v1's rule (856a396).
+GROUNDCONTROL_POLICY_ROUTE_STOPS_TO_LEAD_FIRST=true
+GROUNDCONTROL_POLICY_LEAD_ESCALATION_MINUTES=120
+GROUNDCONTROL_GITHUB_FLAG_ONLY_WORKFLOWS=Deploy to dev
 
 # LiteLLM node (stacks/litellm). Key alias ground-control-v2. anthropic/* and gpt-* pass the user's own Claude /
 # ChatGPT login through (Rick logs the ground-control user in); deepseek uses the key only.

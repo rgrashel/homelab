@@ -8,3 +8,5 @@ umask 077
 sops decrypt --extract '["github_app_private_key"]' ../litellm/secrets.sops.yaml > secrets/github-app.pem
 sops decrypt --extract '["litellm_key"]' secrets.sops.yaml > secrets/litellm.key
 sops decrypt --extract '["lead_tools_token"]' secrets.sops.yaml > secrets/lead-tools.token
+# #loop-alerts incoming webhook (the watcher app's, as v1, runner-watch and backup-agent use)
+sops decrypt --extract '["watcher_leads_webhook"]' ../lead-channel/secrets.sops.yaml > secrets/slack-webhook
