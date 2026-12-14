@@ -13,7 +13,7 @@ printf 'POSTGRES_PASSWORD=%s\n' "$pg" > secrets/postgres.env
   printf 'DATABASE_URL=postgresql://litellm:%s@postgres:5432/litellm\n' "$pg"
   printf 'UI_USERNAME=rick\nUI_PASSWORD=%s\n' "$(get ui_password)"
   printf 'DEEPSEEK_ENGINE_KEY=%s\n' "$(get deepseek_engine_key)"
-  printf 'LEAD_TOOLS_TOKEN=%s\n' "$(sops decrypt --extract '["lead_tools_token"]' ../lead-tools/secrets.sops.yaml)"   # stack lead-tools
+  printf 'LEAD_TOOLS_TOKEN=%s\n' "$(sops decrypt --extract '["lead_tools_token"]' ../ground-control-v2/secrets.sops.yaml)"   # stack ground-control-v2 (v2 cutover 2026-12-14; was stack lead-tools = v1)
   # OpenAI's public API with shirelto's own API key (Rick 2026-12-03), for the openai-api/* route; optional until Rick adds it.
   if k=$(get openai_api_key 2>/dev/null); then printf 'OPENAI_API_KEY=%s\n' "$k"; fi
 } > secrets/litellm.env
