@@ -1,0 +1,15 @@
+# One tiny call per role (architect/builder/reviewer) as ground-control through LiteLLM, like a real run.
+# Start by hand: sudo systemctl start homelab-ground-control-v2-check; read: journalctl -u homelab-ground-control-v2-check
+[Unit]
+Description=ground-control-v2 role login check (homelab stack ground-control-v2)
+
+[Service]
+Type=oneshot
+User=ground-control
+Group=ground-control
+WorkingDirectory=/home/ground-control
+EnvironmentFile=/home/lab-lead/homelab/stacks/ground-control-v2/config/env
+LoadCredential=litellm.key:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/litellm.key
+LoadCredential=check.sh:/home/lab-lead/homelab/stacks/ground-control-v2/check.sh
+ExecStart=/bin/bash %d/check.sh
+TimeoutStartSec=15min
