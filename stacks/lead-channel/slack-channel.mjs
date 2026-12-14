@@ -418,19 +418,12 @@ process.stdin.on('end', () => { log('stdio closed; exiting'); process.exit(0) })
 
 // ---------------------------------------------------------------- Slack inbound (Socket Mode) --------
 const seen = new Set()
-const peerTimes = []          // timestamps of peer events in the last hour
-const PEER_LIMIT = Number(process.env.SLACK_PEER_LIMIT) || 60   // peer events per hour; 20 dropped real cutover posts (2026-12-14 15:36Z)
 const chanName = new Map()
 const myThreads = new Set()   // thread roots (ts) this bot posted in or was addressed in
 const notMine = new Set()
 async function channelName(id, isDm) {
   if (!chanName.has(id)) chanName.set(id, isDm ? 'dm' : (await apiGet('conversations.info', { channel: id }).catch(() => ({}))).channel?.name || '?')
   return chanName.get(id)
-}
-const peerOk = () => {
-  const now = Date.now(); while (peerTimes.length && now - peerTimes[0] > 3600e3) peerTimes.shift()
-  if (peerTimes.length >= PEER_LIMIT) return false
-  peerTimes.push(now); return true
 }
 // Is root a thread this lead is part of? Memory first; after a restart, ask Slack once per thread.
 async function inMyThread(channel, root) {
@@ -500,7 +493,6 @@ async function inbound(ev) {
   if (fromPeer && isDm) return                                           // leads talk in channels
   const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : (toAll ? 'all' : 'thread'))) : 'peer'
   if (!isDm) { const r = root || ev.ts; myThreads.add(r); notMine.delete(r) }
-  if (kind === 'peer' && !peerOk()) { log(`drop peer post=${ev.ts} root=${root || '-'} lead=${LEAD} reason=peer-limit from=${PEERS.get(uid)}`); return }
   if (fromRick) {
     const m = PERMISSION_REPLY_RE.exec(text.replace(new RegExp(`@${esc(LEAD)}\\b\\s*`, 'g'), ''))
     if (m) {
@@ -537,9 +529,8 @@ async function reaction(ev, added) {
   const { channel, ts } = ev.item
   const who = fromRick ? ALLOWED.get(ev.user) : PEERS.get(ev.user)
   // Another lead's 👀/✅ are its bridge's automatic receipts (2026-11-24), not something it said: never delivered, and
-  // never counted toward the peer cap (they used it up on 2026-11-25 and real peer messages were dropped).
+  // not delivered (the peer cap they once used up was removed 2026-12-14).
   if (fromPeer && RECEIPTS.has(ev.reaction)) return
-  if (fromPeer && !peerOk()) { log(`drop peer reaction post=${ts} lead=${LEAD} reason=peer-limit from=${who}`); return }
   let m = mine.get(ts)
   if (!m) {                                                              // after a restart: look the message up
     const d = await apiGet('conversations.history', { channel, latest: ts, inclusive: true, limit: 1 }).catch(() => ({}))
