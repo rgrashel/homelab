@@ -11,8 +11,16 @@
 # lab-lead has no root and drives the hub only through the local API), so edits made in the web UI are kept until then.
 set -euo pipefail
 cd "$(dirname "$0")"
-# FANS_SENSOR: australia's OpenLinkHub 0.9.2 rejects sensor 11; it uses 1 (GPU = defaultNvidiaGPU 0 = bus 21, its hotter card).
-A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub
+# FANS_SENSOR: australia's OpenLinkHub 0.9.2 rejects sensor 11; it uses 1 (one GPU, the profile's gpuIndex).
+# FANS_GPU_UUID: the card that sensor 1 follows (australia: card GPU-ad90b6e3, bus 21, its hotter card). Its index (OpenLinkHub's
+# gpuIndex = the nvidia-smi index, numbered by PCI address) is looked up on every apply: moving a card to another slot
+# renumbers the cards (2026-12-14: the riser card moved to bus 01 and became 0, so the curve had followed the cooler card).
+A=http://127.0.0.1:27003/api; P=GPU; O=/opt/OpenLinkHub; SENSOR=${FANS_SENSOR:-11}; GI=0
+if [ -n "${FANS_GPU_UUID:-}" ]; then
+  GI=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | awk -F', ' -v u="$FANS_GPU_UUID" '$2==u{print $1}')
+  [ -n "$GI" ] || { echo "fans: no GPU with UUID $FANS_GPU_UUID"; exit 1; }
+fi
+prof() { curl -fs $A/temperatures/ | python3 -c "import json,sys; d=json.load(sys.stdin)['data'].get('$P'); print('%s %s' % (d['sensor'], d.get('gpuIndex', 0)) if d else 'none')"; }
 POINTS='[{"x":0,"y":30},{"x":50,"y":30},{"x":65,"y":45},{"x":75,"y":65},{"x":82,"y":85},{"x":85,"y":100},{"x":100,"y":100}]'
 COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
  "startColor":{"red":0,"green":80,"blue":255,"brightness":1,"temperature":50},
@@ -20,7 +28,8 @@ COLOR='"speed":4,"rgbMinTemp":50,"rgbMaxTemp":85,
  "endColor":{"red":255,"green":0,"blue":0,"brightness":1,"temperature":85}'
 want=$(sha256sum "$0" | cut -c1-16)
 MARK=${FANS_MARK:-$O/.homelab-fans}; S=sudo; [ -n "${FANS_MARK:-}" ] && S=
-[ "$($S cat "$MARK" 2>/dev/null)" = "$want" ] && { echo "fans: settings already applied"; exit 0; }
+have=$(prof 2>/dev/null || echo unknown)
+[ "$($S cat "$MARK" 2>/dev/null)" = "$want" ] && { [ "$SENSOR" = 11 ] || [ "$have" = "$SENSOR $GI" ]; } && { echo "fans: settings already applied"; exit 0; }
 ok() { echo "$1" | grep -q '"status":1' || { echo "fans: $2 FAILED: $1"; exit 1; }; }
 # After a restart OpenLinkHub answers before it has found the hub again (2026-11-21: StopIteration): wait up to 30 s.
 for i in $(seq 1 30); do
@@ -28,8 +37,15 @@ for i in $(seq 1 30); do
 done
 [ -n "${hub:-}" ] || { echo "fans: the iCUE LINK hub did not appear within 30 s"; exit 1; }
 chans=$(curl -fs $A/devices/ | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']['$hub']['GetDevice']['devices']; print(','.join(c for c,f in d.items() if f.get('HasSpeed')))")
-if ! curl -fs $A/temperatures/ | python3 -c "import json,sys; sys.exit(0 if '$P' in json.load(sys.stdin)['data'] else 1)"; then
-  ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":${FANS_SENSOR:-11},\"static\":false,\"zeroRpm\":false,\"linear\":false}")" "create profile $P"
+have=$(prof)
+if [ "$have" != none ] && [ "$SENSOR" != 11 ] && [ "$have" != "$SENSOR $GI" ]; then
+  # Wrong sensor or card: the profile is re-created (sensor and gpuIndex are set only at creation); the fans run the
+  # built-in "Normal" curve for the moment in between.
+  ok "$(curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"Normal\"}")" "fans on Normal"
+  ok "$(curl -fs -X DELETE $A/temperatures/delete -d "{\"profile\":\"$P\"}")" "delete profile $P ($have)"; have=none
+fi
+if [ "$have" = none ]; then
+  ok "$(curl -fs -X POST $A/temperatures/new -d "{\"profile\":\"$P\",\"sensor\":$SENSOR,\"static\":false,\"zeroRpm\":false,\"linear\":false,\"gpuIndex\":$GI}")" "create profile $P (sensor $SENSOR, GPU $GI)"
 fi
 ok "$(curl -fs -X PUT $A/temperatures/updateGraph -d "{\"profile\":\"$P\",\"updateType\":1,\"points\":$POINTS}")" "fan curve"
 ok "$(curl -fs -X POST $A/speed -d "{\"deviceId\":\"$hub\",\"channelId\":-1,\"profile\":\"$P\"}")" "fans on $P"
