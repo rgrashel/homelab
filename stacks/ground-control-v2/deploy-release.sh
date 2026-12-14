@@ -8,10 +8,10 @@
 # Layout under $GC_DEPLOY_ROOT (default ~/.local/share/ground-control-v2):
 #   repo/                git checkout tracking origin/main
 #   releases/<sha>/      immutable quarkus-app build + SHA marker (reused on later ticks for the same SHA)
-#   releases/<sha>/.first-deferred-epoch  epoch of the first busy deferral for that release
 #   current -> releases/<sha>
 #   previous -> releases/<old-sha>
 #   failed-shas.txt      commits that failed startup healthcheck (never retried)
+#   .first-deferred-epoch  epoch of the first busy deferral of any pending release; kept across target SHA changes, removed on deploy or when the target is already deployed
 #
 # Environment overrides:
 #   GC_DEPLOY_ROOT            Install root (default: $HOME/.local/share/ground-control-v2)
@@ -23,8 +23,8 @@
 #   GC_RESTART_CMD            Optional custom restart command (default: systemctl --user restart "$GC_SERVICE_NAME")
 #   GC_API_BASE               Local daemon URL (default: http://127.0.0.1:8392)
 #   GC_REQUIRE_GREEN_CI       Verify GitHub check-runs green on target SHA before deploy (default: true)
-#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after pausing an idle daemon or reaching the busy-deferral cap before restart (default: 300)
-#   GC_MAX_DEFER_SECONDS      Max seconds a ready release may be deferred without pausing while the daemon is busy; once reached, pause new pickups and drain (default: 1800; 0 = pause and drain immediately)
+#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after draining new pickups (idle daemon or busy-deferral cap reached) before restart (default: 300)
+#   GC_MAX_DEFER_SECONDS      Max seconds a ready release may be deferred without draining while the daemon is busy; once reached, drain new pickups and wait (default: 1800; 0 = drain immediately)
 #   GC_HEALTH_TIMEOUT_SECONDS Max wait for healthy boot before rollback (default: 20)
 #   GC_KEEP_RELEASES          Number of old releases to retain (default: 5)
 
@@ -55,6 +55,7 @@ REPO_DIR="$GC_DEPLOY_ROOT/repo"
 CURRENT_LINK="$GC_DEPLOY_ROOT/current"
 PREVIOUS_LINK="$GC_DEPLOY_ROOT/previous"
 FAILED_SHAS="$GC_DEPLOY_ROOT/failed-shas.txt"
+DEFER_MARKER="$GC_DEPLOY_ROOT/.first-deferred-epoch"
 touch "$FAILED_SHAS"
 
 ASKPASS_SCRIPT=""
@@ -317,6 +318,7 @@ if [[ -f "$CURRENT_LINK/SHA" ]]; then
 fi
 
 if [[ "$TARGET_SHA" == "$DEPLOYED_SHA" ]]; then
+  rm -f "$DEFER_MARKER"
   exit 0
 fi
 
@@ -356,7 +358,6 @@ fi
 
 git -C "$REPO_DIR" checkout --quiet --force "$TARGET_SHA"
 RELEASE_DIR="$GC_DEPLOY_ROOT/releases/$TARGET_SHA"
-DEFER_MARKER="$RELEASE_DIR/.first-deferred-epoch"
 if release_is_staged "$RELEASE_DIR" "$TARGET_SHA"; then
   log "Reusing prepared release ${TARGET_SHA:0:7} from $RELEASE_DIR (current: ${DEPLOYED_SHA:-none}); skipping Maven build"
 else
@@ -405,16 +406,17 @@ if [[ "$DAEMON_UP" == "true" ]]; then
     fi
     DEFERRED_FOR=$(( NOW_EPOCH - FIRST_DEFERRED ))
     if (( GC_MAX_DEFER_SECONDS > 0 && DEFERRED_FOR < GC_MAX_DEFER_SECONDS )); then
-      log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not pausing so worker slots stay open (deferred ${DEFERRED_FOR}s of ${GC_MAX_DEFER_SECONDS}s cap); will retry on next updater tick"
+      log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not draining so worker slots stay open (deferred ${DEFERRED_FOR}s of ${GC_MAX_DEFER_SECONDS}s cap); will retry on next updater tick"
       exit 0
     fi
-    log "Deferral cap reached for ${TARGET_SHA:0:7} after ${DEFERRED_FOR}s (cap ${GC_MAX_DEFER_SECONDS}s); daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); pausing new pickups and draining (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
-    api_post_control "/api/control/pause" || true
+    log "Deferral cap reached for ${TARGET_SHA:0:7} after ${DEFERRED_FOR}s (cap ${GC_MAX_DEFER_SECONDS}s); daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); draining new pickups and waiting for idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    api_post_control "/api/control/drain" || true
   elif [[ "$WAS_PAUSED" == "false" ]]; then
-    log "Daemon idle; pausing new pickups and re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
-    api_post_control "/api/control/pause" || true
+    log "Daemon idle; draining new pickups and re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    api_post_control "/api/control/drain" || true
   else
-    log "Daemon already paused and idle; re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    log "Daemon already paused and idle; draining new pickups and re-verifying idle without changing pause state (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    api_post_control "/api/control/drain" || true
   fi
   DRAINED="false"
   RUNNING="unknown"
@@ -439,10 +441,8 @@ if [[ "$DAEMON_UP" == "true" ]]; then
     sleep 5
   done
   if [[ "$DRAINED" != "true" ]]; then
-    log "Deferring deploy of ${TARGET_SHA:0:7}: the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s after pausing (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); resuming and will retry on next updater tick"
-    if [[ "$WAS_PAUSED" == "false" ]]; then
-      api_post_control "/api/control/resume" || true
-    fi
+    log "Deferring deploy of ${TARGET_SHA:0:7}: the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s after draining (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); undraining and will retry on next updater tick"
+    api_post_control "/api/control/undrain" || true
     exit 0
   fi
 fi
@@ -488,10 +488,7 @@ if [[ "$HEALTHY" != "true" ]]; then
   exit 1
 fi
 
-# Do not resume after restart: the restarted daemon honours its own GROUNDCONTROL_PAUSE startup config.
-if [[ "$WAS_PAUSED" == "true" ]]; then
-  api_post_control "/api/control/pause" || true
-fi
+# No control calls after restart: the daemon restores its own persisted pause state, and the in-memory drain clears on restart.
 
 if [[ -f "$REPO_DIR/deploy/deploy-release.sh" ]]; then
   install -m 0755 "$REPO_DIR/deploy/deploy-release.sh" "$GC_DEPLOY_ROOT/current-deploy-release.sh"
