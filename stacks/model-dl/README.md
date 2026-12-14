@@ -9,3 +9,10 @@ between hosts). One job file per model in `jobs/`.
     sudo journalctl -u homelab-model-dl@ds41-flash-1214.service -o cat   # last line: OK or FAILED
 
 Restarting the unit resumes partial files (curl -C -).
+
+Then copy it to the transfer drive (label `modelxfer`; the unit mounts it at /mnt/modelxfer and unmounts it when done, so
+the drive can be unplugged once the unit is inactive). It checks every LFS file again, read back from the drive, and never
+deletes anything there: without room it lists the drive and fails.
+
+    sudo systemctl start --no-block homelab-model-xfer@ds41-flash-1214.service
+    sudo journalctl -u homelab-model-xfer@ds41-flash-1214.service -o cat  # last line: OK or FAILED

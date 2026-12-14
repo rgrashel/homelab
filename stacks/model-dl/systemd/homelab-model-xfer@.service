@@ -1,0 +1,18 @@
+# Managed by homelab stacks/model-dl: copy download %i to the transfer drive (label modelxfer) and verify it there.
+# Started by hand after the download's journal says OK: sudo systemctl start --no-block homelab-model-xfer@<job>.service.
+# Mounts the drive for the copy and unmounts it after, so Rick can unplug it once the unit is inactive.
+[Unit]
+Description=homelab model copy %i to the transfer drive
+
+[Service]
+Type=exec
+User=lab-lead
+Group=lab-lead
+ExecStartPre=+/bin/sh -c 'mountpoint -q /mnt/modelxfer || mount -o noatime /dev/disk/by-label/modelxfer /mnt/modelxfer'
+ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 /mnt/modelxfer/%i
+ExecStart=/bin/bash /home/lab-lead/homelab/stacks/model-dl/xfer.sh %i
+ExecStopPost=+/bin/sh -c 'sync; if mountpoint -q /mnt/modelxfer; then umount /mnt/modelxfer; fi'
+MemoryHigh=4G
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
