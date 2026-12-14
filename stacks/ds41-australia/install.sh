@@ -9,7 +9,9 @@ cd "$(dirname "$0")"
 # root-owned kernel caches did not copy and are rebuilt on the first start). Copied once; the engine writes caches into it.
 R=$HOME/llm/dsv41-recipe-2205
 if [ ! -d "$R/recipe/kernels/build" ]; then
-  mkdir -p "$HOME/llm"; cp -a /srv/vm-images/models/ds41-handoff/dsv41-recipe-2205 "$HOME/llm/"
+  # (cp reports the few root-owned cache files it cannot read; they are rebuilt, so only the kernel builds are checked)
+  mkdir -p "$HOME/llm"; cp -a /srv/vm-images/models/ds41-handoff/dsv41-recipe-2205 "$HOME/llm/" 2>/dev/null || true
+  [ -d "$R/recipe/kernels/build" ] || { echo "ds41-australia: recipe copy failed"; exit 1; }
   echo "ds41-australia: recipe copied to $R"
 fi
 mkdir -p ~/.config/systemd/user ~/.local/state/ds41-australia/logs
