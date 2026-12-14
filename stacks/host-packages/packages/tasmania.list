@@ -3,3 +3,5 @@
 # ground-control-v2 (Rick 2026-12-14): Java 25 runtime + build (mvnw), bwrap agent sandbox
 openjdk-25-jdk-headless
 bubblewrap
+# mvnw: without it the wrapper fetches the .tar.gz and fails the .zip checksum (2026-12-14)
+unzip
