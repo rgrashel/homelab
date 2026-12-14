@@ -13,9 +13,9 @@ Wants=nvidia-persistenced.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# australia, RTX PRO 6000 Workstation: 550 W each (Rick 2026-12-14: "Cap the cards at 550W", DeepSeek TP2 on both)
-ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 550
-ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 550
+# australia, RTX PRO 6000 Workstation: 400 W each (Rick 2026-12-14: "I think 400W is good probably"; at 550 W the box drew ~111% of its 1,500 W UPS and the UPS alarmed, with no speed gain over 350 W on 2026-10-22)
+ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 400
+ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 400
 # greenland, RTX PRO 6000 Max-Q (bus 01 and C1; 21 and F1 stay at their 300 W default)
 ExecStart=-/usr/bin/nvidia-smi -i GPU-730ce26f-1035-1c99-c215-1fcf3b9c4f8e -pl 275
 ExecStart=-/usr/bin/nvidia-smi -i GPU-23d1114a-1900-dd62-3c17-bec6ee5ffd16 -pl 275
