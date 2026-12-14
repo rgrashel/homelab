@@ -21,7 +21,7 @@
 //   LEAD_NAME        this lead (= the bot's real name in Slack), e.g. ground-control-lead                 required
 //   LEAD_ENV_FILE    file with SLACK_BOT_TOKEN=xoxb-… and SLACK_APP_TOKEN=xapp-… (mode 600)                required
 //   SLACK_ALLOWED_USERS  Slack usernames whose messages reach the session                         default rgrashel
-//   SLACK_PEERS      the other lead bots (real names)           default lab-lead,ground-control-lead,shirelto-lead,ui-design-lead
+//   SLACK_PEERS      the other lead bots (real names)           default lab-lead,ground-control-lead,shirelto-lead,ui-design-lead,dev-lead
 //   SLACK_ALERT_USERS  automated bots whose top-level posts reach EVERY lead as kind="alert"       default watcher
 //   LEAD_LOG / LEAD_FILES_DIR   the log file and the file exchange directory
 import fs from 'node:fs'
@@ -38,7 +38,7 @@ const APP_TOKEN = (envText.match(/^SLACK_APP_TOKEN=(.+)$/m) || [])[1]?.trim() ||
 const list = (v, d) => (v || d).split(',').map(s => s.trim()).filter(Boolean)
 const ALLOWED_NAMES = list(process.env.SLACK_ALLOWED_USERS, 'rgrashel')
 const ALERT_NAMES = list(process.env.SLACK_ALERT_USERS, 'watcher')
-const PEER_NAMES = list(process.env.SLACK_PEERS, 'lab-lead,ground-control-lead,shirelto-lead,ui-design-lead').filter(s => s !== LEAD)
+const PEER_NAMES = list(process.env.SLACK_PEERS, 'lab-lead,ground-control-lead,shirelto-lead,ui-design-lead,dev-lead').filter(s => s !== LEAD)
 const LOG = process.env.LEAD_LOG || path.join(os.homedir(), '.local/state/lead-channel', `${LEAD}.log`)
 fs.mkdirSync(path.dirname(LOG), { recursive: true })
 const FILES = process.env.LEAD_FILES_DIR || path.join(os.homedir(), '.local/share/lead-channel/files', LEAD)

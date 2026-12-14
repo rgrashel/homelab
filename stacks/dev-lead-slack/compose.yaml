@@ -1,0 +1,27 @@
+# dev-lead: Slack for the Orca/Antigravity agent on rick-dev (Rick 2026-12-14: "Called dev-lead"), pull only.
+# A small MCP server (server.mjs, Streamable HTTP, JSON answers) on tasmania's tailnet address; it holds the dev-lead
+# bot token (secrets.sops.yaml -> secrets/env) so no Slack token sits on rick-dev. Callers are allowed by tailnet
+# address only (ALLOW: rick-dev, and tasmania for tests). No wakes into Orca (what made orca-slack-bridge fragile,
+# 2026-12-13): the agent reads new messages when it checks.
+name: dev-lead-slack
+
+services:
+  mcp:
+    container_name: dev-lead-slack
+    image: node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (as lead-channel)
+    restart: unless-stopped
+    network_mode: host          # sees the caller's real tailnet address
+    user: "2000:2000"           # lab-lead
+    command: ["node", "/app/server.mjs"]
+    environment:
+      LISTEN: 100.111.97.35:8791          # tasmania, tailnet only
+      ALLOW: 100.74.234.72,100.111.97.35  # rick-dev, tasmania
+      LEAD_NAME: dev-lead
+      CHANNEL: C0CGU2X9LAW                # #leads
+      ENV_FILE: /run/dev-lead/env
+      STATE_DIR: /state
+    volumes:
+      - ./server.mjs:/app/server.mjs:ro
+      - ./secrets:/run/dev-lead:ro
+      - ${HOME}/.local/state/dev-lead-slack:/state
+    mem_limit: 128m

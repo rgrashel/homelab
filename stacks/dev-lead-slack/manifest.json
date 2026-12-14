@@ -1,0 +1,21 @@
+{
+  "display_information": {
+    "name": "dev-lead",
+    "description": "Orca / Antigravity agent on rick-dev (homelab stack dev-lead-slack, pull only)",
+    "background_color": "#2d1f3d"
+  },
+  "features": {
+    "bot_user": { "display_name": "dev-lead", "always_online": true }
+  },
+  "oauth_config": {
+    "scopes": {
+      "bot": ["channels:history", "channels:read", "chat:write", "reactions:write", "files:read", "users:read"]
+    }
+  },
+  "settings": {
+    "interactivity": { "is_enabled": false },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}
