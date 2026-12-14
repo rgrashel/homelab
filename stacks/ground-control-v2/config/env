@@ -17,8 +17,11 @@ GROUNDCONTROL_WORKER_ENABLED=true
 
 GROUNDCONTROL_GITHUB_OWNER=rgrashel
 GROUNDCONTROL_GITHUB_APP_ID=5088658
-# Dogfood (Rick via dev-lead, 2026-12-14 03:54Z): v2 runs its own repo only; shirelto/shirelto stays on v1 until cutover.
-GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2
+# Cutover 2026-12-14 (Rick: stop v1, v2 handles the shirelto issues): v2 watches shirelto/shirelto too.
+GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2,shirelto/shirelto
+# Start paused (read once at startup, held in memory; IssueWatcher groundcontrol.pause) so shirelto-lead can hold #1878
+# before v2 takes it. Pause/resume is ground-control-lead's call (Rick 2026-12-14); resume = remove this line + restart.
+GROUNDCONTROL_PAUSE=true
 GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
 
 GROUNDCONTROL_POLICY_MAX_RUNS=5
