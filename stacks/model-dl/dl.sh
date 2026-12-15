@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Downloads one Hugging Face model at a pinned revision into /srv/backup/model-dl/<job>/model, resumable, PAR (default 8) in parallel,
+# Downloads one Hugging Face model at a pinned revision into ${DL_ROOT:-/srv/backup/model-dl}/<job>/model, resumable, PAR (default 8) in parallel,
 # a connection slower than 5 MB/s for 60 s is dropped and resumed on a new one (up to 20 tries per file);
 # then checks every LFS file against the sha256 the Hub lists. Run by homelab-model-dl@<job>.service as lab-lead;
 # <job> names jobs/<job>.env (REPO, REV). Status lines go to the journal; the last line says OK or FAILED.
@@ -9,7 +9,7 @@ job=$1; here=$(dirname "$(realpath "$0")")
 # shellcheck source=/dev/null
 . "$here/jobs/$job.env"
 [[ $REPO =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ && $REV =~ ^[0-9a-f]{40}$ ]] || { echo "model-dl: bad REPO/REV"; exit 2; }
-out=/srv/backup/model-dl/$job; mkdir -p "$out/model"; cd "$out"
+out=${DL_ROOT:-/srv/backup/model-dl}/$job; mkdir -p "$out/model"; cd "$out"
 echo "model-dl: $REPO @$REV -> $out start $(date -u +%FT%TZ)"
 curl -sfL --retry 5 --max-time 120 "https://huggingface.co/api/models/$REPO/revision/$REV?blobs=true" -o meta.json
 python3 -I - "$REPO" "$REV" <<'PY'

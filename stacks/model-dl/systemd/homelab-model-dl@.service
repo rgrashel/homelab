@@ -1,5 +1,7 @@
-# Managed by homelab stacks/model-dl: one model download to /srv/backup/model-dl/%i (job file jobs/%i.env).
-# Started by hand: sudo systemctl start --no-block homelab-model-dl@<job>.service. Models then move to the GPU hosts by thumb drive.
+# Managed by homelab stacks/model-dl: one model download to ${DL_ROOT}/%i (job file jobs/%i.env); DL_ROOT is /srv/backup/model-dl on
+# tasmania, env/<host>.env elsewhere (greenland: /data/model-dl, Rick 2026-12-15 "Just download it directly to greenland").
+# Started by hand: sudo systemctl start --no-block homelab-model-dl@<job>.service. Models then move to the GPU hosts by thumb drive
+# unless downloaded on the GPU host itself.
 [Unit]
 Description=homelab model download %i
 Wants=network-online.target
@@ -9,8 +11,10 @@ After=network-online.target
 Type=exec
 User=lab-lead
 Group=lab-lead
-ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 /srv/backup/model-dl
-ExecStart=/bin/bash /home/lab-lead/homelab/stacks/model-dl/dl.sh %i
+Environment=DL_ROOT=/srv/backup/model-dl STACK_DIR=/home/lab-lead/homelab/stacks/model-dl
+EnvironmentFile=-/home/lab-lead/.homelab/stacks/model-dl/.env
+ExecStartPre=+/usr/bin/install -d -o lab-lead -g lab-lead -m 0755 ${DL_ROOT}
+ExecStart=/bin/bash ${STACK_DIR}/dl.sh %i
 MemoryHigh=4G
 Nice=10
 IOSchedulingClass=best-effort

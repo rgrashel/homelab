@@ -1,8 +1,11 @@
-# model-dl (tasmania)
+# model-dl (tasmania, greenland)
 
 Downloads Hugging Face models at a pinned revision to `/srv/backup/model-dl/<job>/model` (3 TB free on the backup
 volume), checks every LFS file against the Hub's sha256, and leaves them for the thumb drive (no network model copies
 between hosts). One job file per model in `jobs/`.
+
+greenland can also download straight from the Hub onto `/data/model-dl/<job>/model` (`env/greenland.env` sets DL_ROOT;
+Rick 2026-12-15, the diffbot 1214 pack); start the same unit there, and no drive step follows.
 
     ./apply.sh model-dl tasmania
     sudo systemctl start --no-block homelab-model-dl@ds41-flash-1214.service
