@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies a verified download (/srv/backup/model-dl/<job>) to the transfer drive (label modelxfer, mounted at /mnt/modelxfer
-# by the unit) and checks every LFS file there against the Hub's sha256, read back from the drive (page cache dropped).
+# by the unit). No read-back check on the drive (Rick 2026-12-15): homelab-model-verify@<job> checks the copy on the GPU host.
 # Never deletes anything on the drive: if it lacks room it lists what is there and stops. Last line: OK or FAILED.
 set -euo pipefail
 job=$1
@@ -18,9 +18,4 @@ echo "model-xfer: copy $((need/1000000000)) GB start $(date -u +%FT%TZ)"
 mkdir -p "$dst"
 rsync -a --info=stats1 "$src/model" "$src/sha256.txt" "$src/meta.json" "$dst/"
 sync
-echo "model-xfer: copied $(date -u +%FT%TZ), verifying from the drive"
-sudo -n /usr/sbin/sysctl -q vm.drop_caches=1
-cd "$dst"
-bad=$(sha256sum -c sha256.txt 2>&1 | grep -v ': OK$' || true)
-[ -z "$bad" ] || { echo "$bad"; echo "model-xfer: FAILED checksum on drive $(date -u +%FT%TZ)"; exit 1; }
-echo "model-xfer: OK $(grep -c . sha256.txt) LFS files verified on drive $(date -u +%FT%TZ)"
+echo "model-xfer: OK copied $(grep -c . "$dst/sha256.txt") LFS files to the drive $(date -u +%FT%TZ); verify runs on the GPU host after import"
