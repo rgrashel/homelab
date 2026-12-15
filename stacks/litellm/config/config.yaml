@@ -99,24 +99,16 @@ model_list:
   # 2026-11-26). hosted_vllm/ uses only this key; LiteLLM's /v1/messages adapter turns the call into chat completions
   # (tool calls and thinking blocks come back, prototyped in a throwaway LiteLLM). The pool name deepseek-v4.1-flash
   # can't be used: its deepseek/ provider maps /v1/messages to a path the engines don't serve (404).
-  # australia out of the pool 2026-12-04 (see above); uncomment to put it back.
-  # - model_name: deepseek-v4.1-flash-messages
-  #   litellm_params:
-  #     model: hosted_vllm/deepseek-v4.1-flash
-  #     api_base: http://100.86.175.2:30000/v1
-  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
-  #     timeout: 1800
-  #   model_info:
-  #     id: deepseek-australia-messages
-  #     max_input_tokens: 1048576
+  # 2026-12-15: australia (full-size 1214, the pool's engine), not greenland's smaller EXL3 pack (Rick: the full model for
+  # accuracy). Was greenland (deepseek-greenland-messages) from 2026-12-04.
   - model_name: deepseek-v4.1-flash-messages
     litellm_params:
       model: hosted_vllm/deepseek-v4.1-flash
-      api_base: http://100.105.211.44:30000/v1
+      api_base: http://100.86.175.2:30000/v1   # australia
       api_key: os.environ/DEEPSEEK_ENGINE_KEY
       timeout: 1800
     model_info:
-      id: deepseek-greenland-messages
+      id: deepseek-australia-messages
       max_input_tokens: 1048576
       # 2026-12-10, Rick's go: the levels the engine accepts. Without this, LiteLLM's /v1/messages adapter does not know
       # this self-hosted model and steps Claude Code's effort "max" (and "xhigh") down to "high" (measured in a throwaway
