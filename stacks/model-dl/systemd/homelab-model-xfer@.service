@@ -1,4 +1,5 @@
 # Managed by homelab stacks/model-dl: copy download %i to the transfer drive (label modelxfer) and verify it there.
+# (homelab-model-xfer-list.service lists the drive read-only.)
 # Started by hand after the download's journal says OK: sudo systemctl start --no-block homelab-model-xfer@<job>.service.
 # Mounts the drive for the copy and unmounts it after, so Rick can unplug it once the unit is inactive.
 [Unit]

@@ -1,0 +1,8 @@
+# Managed by homelab stacks/model-dl: list the transfer drive (label modelxfer) read-only, then unmount it.
+# sudo systemctl start homelab-model-xfer-list.service; sudo journalctl -u homelab-model-xfer-list.service -o cat
+[Unit]
+Description=homelab list the model transfer drive (read-only)
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'if mountpoint -q /mnt/modelxfer; then m=0; else mount -o ro,noatime /dev/disk/by-label/modelxfer /mnt/modelxfer; m=1; fi; df -h /mnt/modelxfer | tail -1; du -sh /mnt/modelxfer/* /mnt/modelxfer/*/* 2>/dev/null; for d in /mnt/modelxfer/*/; do [ -f "$d/sha256.txt" ] && echo "$d: $(wc -l < "$d/sha256.txt") LFS listed, $(ls "$d/model" 2>/dev/null | wc -l) files present"; done; [ $m = 1 ] && umount /mnt/modelxfer; true'

@@ -10,6 +10,8 @@ between hosts). One job file per model in `jobs/`.
 
 Restarting the unit resumes partial files (curl -C -).
 
+To see what the drive holds (read-only): `sudo systemctl start homelab-model-xfer-list.service` then its journal.
+
 Then copy it to the transfer drive (label `modelxfer`; the unit mounts it at /mnt/modelxfer and unmounts it when done, so
 the drive can be unplugged once the unit is inactive). It checks every LFS file again, read back from the drive, and never
 deletes anything there: without room it lists the drive and fails.
