@@ -16,7 +16,7 @@ model_list:
       timeout: 1800
     model_info:
       id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
-      max_input_tokens: 1048576
+      max_input_tokens: 524288     # australia engine --max-model-len 524288 (measured 2026-12-15); was 1048576
       supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # australia: DeepSeek V4.1 Flash 1017 (vLLM, 2x RTX PRO 6000), through australia's socket forwarder (allowlisted)
   # Provider "deepseek/" so the harness's `thinking: {type: enabled|disabled}` reaches the engine (openai/ rejects it,
@@ -109,7 +109,7 @@ model_list:
       timeout: 1800
     model_info:
       id: deepseek-australia-messages
-      max_input_tokens: 1048576
+      max_input_tokens: 524288     # australia engine --max-model-len 524288 (measured 2026-12-15); was 1048576
       # 2026-12-10, Rick's go: the levels the engine accepts. Without this, LiteLLM's /v1/messages adapter does not know
       # this self-hosted model and steps Claude Code's effort "max" (and "xhigh") down to "high" (measured in a throwaway
       # LiteLLM of the same image; same fix LiteLLM made for Kimi on Together, BerriAI/litellm#52294). With it, max -> max,
