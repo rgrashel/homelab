@@ -16,13 +16,14 @@ RemainAfterExit=yes
 # australia, RTX PRO 6000 Workstation: 400 W each (Rick 2026-12-14: "I think 400W is good probably"; at 550 W the box drew ~111% of its 1,500 W UPS and the UPS alarmed, with no speed gain over 350 W on 2026-10-22)
 ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 400
 ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 400
-# RTX PRO 6000 Max-Q (ex-greenland, in australia since 2026-12-14): all four at 275 W. On greenland two ran at the 300 W
+# RTX PRO 6000 Max-Q (ex-greenland, in australia since 2026-12-14): all four at 250 W, the card minimum (2026-12-15: at 275 W
+# the first speed test drew 4 x ~275 W and the UPS hit 99-101 % "OVER" within 15 s; Rick heard the alarm). On greenland two ran at the 300 W
 # default; on australia the 1,500 W UPS (CyberPower PR1500LCD) is the limit: 4 x 275 + ~350 W CPU + rest ~ 1,550 W worst
 # case. The supply is greenland's be quiet! Dark Power Pro 13 1600W since 2026-12-14 (the Corsair HX1500i is out).
-ExecStart=-/usr/bin/nvidia-smi -i GPU-730ce26f-1035-1c99-c215-1fcf3b9c4f8e -pl 275
-ExecStart=-/usr/bin/nvidia-smi -i GPU-23d1114a-1900-dd62-3c17-bec6ee5ffd16 -pl 275
-ExecStart=-/usr/bin/nvidia-smi -i GPU-65ef6f6f-cbf3-756a-0035-8988c9ddf244 -pl 275
-ExecStart=-/usr/bin/nvidia-smi -i GPU-724c461d-f3e2-cef4-5884-748fe03da0a3 -pl 275
+ExecStart=-/usr/bin/nvidia-smi -i GPU-730ce26f-1035-1c99-c215-1fcf3b9c4f8e -pl 250
+ExecStart=-/usr/bin/nvidia-smi -i GPU-23d1114a-1900-dd62-3c17-bec6ee5ffd16 -pl 250
+ExecStart=-/usr/bin/nvidia-smi -i GPU-65ef6f6f-cbf3-756a-0035-8988c9ddf244 -pl 250
+ExecStart=-/usr/bin/nvidia-smi -i GPU-724c461d-f3e2-cef4-5884-748fe03da0a3 -pl 250
 
 [Install]
 WantedBy=multi-user.target
