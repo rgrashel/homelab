@@ -17,7 +17,7 @@ RemainAfterExit=yes
 ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 400
 ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 400
 # RTX PRO 6000 Max-Q (ex-greenland, in australia since 2026-12-14): all four at 300 W, the card's default and maximum (Rick
-# 2026-12-15 ~02:20Z: "raise the cap to 300W on the cards"; 275 W from ~02:00Z: "bring the cards up to 275W", after australia
+# 2026-12-15, applied 02:13Z: "raise the cap to 300W on the cards"; 275 W from ~02:00Z: "bring the cards up to 275W", after australia
 # moved off the UPS to a 20 A wall outlet ~01:45Z). The whole box drew ~1,050 W at 275 W, so ~1,150 W expected at 300 W on the
 # 1600 W supply. History: 275 W tripped the
 # UPS (CyberPower PR1500LCD: 1,500 VA but only 1,050 W; NUT wrongly reports 1500 W) at 99-101 % on 2026-12-15, so 250 W (the card
