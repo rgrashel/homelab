@@ -1,0 +1,11 @@
+# Kiosk screen layout only (2026-12-15): writes the kiosk account's monitors.xml (1920x1080, scale 1, DP-1..DP-16) from
+# files/make-monitors.py in lab-lead's applied copy. Used on australia, whose kiosk is otherwise hand-made and where
+# lab-lead has no general sudo: install.sh (KIOSK_LAYOUT_ONLY=1) installs this through homelab-install-units and starts it.
+[Unit]
+Description=Kiosk screen layout (homelab stack kiosk)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /home/lab-lead/.homelab/stacks/kiosk/files/make-monitors.py /home/kiosk/.config/monitors.xml
+ExecStartPost=/usr/bin/chown kiosk:kiosk /home/kiosk/.config/monitors.xml
+ExecStartPost=/usr/bin/chmod 664 /home/kiosk/.config/monitors.xml

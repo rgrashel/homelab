@@ -13,6 +13,14 @@ set -euo pipefail
 cd "$(dirname "$0")"
 H=${HOMELAB_HOST:-$(hostname -s)}
 . "env/$H.env"
+# Layout-only hosts (australia: kiosk hand-made 2026-10, lab-lead has no general sudo): only monitors.xml is managed from
+# here, through a homelab-* unit, then GDM restarts so the kiosk session reads it (the engine is not touched).
+if [ "${KIOSK_LAYOUT_ONLY:-}" = 1 ]; then
+  sudo -n /usr/local/sbin/homelab-install-units "$PWD/systemd"
+  sudo -n systemctl start homelab-kiosk-monitors.service
+  sudo -n systemctl restart gdm3
+  echo "kiosk ($H): screen layout written, GDM restarted"; exit 0
+fi
 dpkg -s gdm3 >/dev/null 2>&1 || { echo "kiosk: Ubuntu Desktop (gdm3) is not installed on $H; run: sudo apt install ubuntu-desktop"; exit 1; }
 
 put() {   # put <owner> <mode> <dest>: install standard input as a file (via a temp file; install from /dev/stdin fails under sudo)
