@@ -1,0 +1,10 @@
+# Managed by homelab stacks/model-dl: delete ONE top-level folder %I from the transfer drive (label modelxfer), then unmount.
+# Only on Rick's explicit yes for that folder. sudo systemctl start homelab-model-xfer-rm@<folder>.service
+# Refuses empty names, paths, dot names and lost+found; lists the drive before and after in its journal.
+[Unit]
+Description=homelab delete folder %I from the model transfer drive
+
+[Service]
+Type=oneshot
+Environment=F=%I
+ExecStart=/bin/sh -c 'case "$F" in ""|*/*|.*|lost+found) echo "refusing name [$F]"; exit 1;; esac; if mountpoint -q /mnt/modelxfer; then m=0; else mount -o noatime /dev/disk/by-label/modelxfer /mnt/modelxfer || exit 1; m=1; fi; rc=0; if [ -d "/mnt/modelxfer/$F" ]; then echo "before:"; du -sh /mnt/modelxfer/*; rm -rf --one-file-system -- "/mnt/modelxfer/$F" || rc=1; sync; echo "after:"; ls /mnt/modelxfer; df -h /mnt/modelxfer | tail -1; else echo "no folder [$F] on the drive"; rc=1; fi; [ $m = 1 ] && umount /mnt/modelxfer; exit $rc'
