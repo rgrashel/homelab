@@ -2,7 +2,9 @@
 """Kiosk screen setup (2026-10-18): write /home/kiosk/.config/monitors.xml so the local monitor runs at 1920x1080,
 scale 1, with the motherboard VGA off, whatever DisplayPort name the monitor gets. GNOME only applies a saved setup
 when the connector name matches, and the name moves between boots (DP-1 on 2026-10-16, DP-5 after the BIOS update),
-so one configuration is written per name DP-1..DP-8, each with and without VGA-1 present."""
+so one configuration is written per name DP-1..DP-16, each with and without VGA-1 present (DP-1..DP-8 until 2026-12-15:
+after australia's card swap the monitor came up on DP-9, GNOME found no match and (inferred) scaled the screen, so the kiosk page
+scrolled; four cards with four DisplayPorts each give names up to DP-16)."""
 import sys
 
 MON = ("<monitorspec><connector>{c}</connector><vendor>JMI</vendor><product>FlipAction14</product>"
@@ -19,7 +21,7 @@ def config(conn, with_vga):
 
 
 out = ['<monitors version="2">']
-for n in range(1, 9):
+for n in range(1, 17):
     for with_vga in (True, False):
         out.append("  " + config("DP-%d" % n, with_vga))
 out.append("</monitors>")
