@@ -1,0 +1,19 @@
+# engine-proxy (homelab stack), australia: the local engine (127.0.0.1:30000) on australia's tailnet address, for
+# LiteLLM (100.101.97.33), monitoring (100.83.66.56), tasmania (100.111.97.35) and greenland (100.105.211.44) only.
+# A plain service (socat) rather than a .socket because homelab-install-units installs only homelab-*.service/.timer.
+# Replaces the hand-made sglang-greenland.socket (2026-11-09, greenland only), which install.sh disables.
+[Unit]
+Description=Engine on the tailnet: 100.86.175.2:30000 -> 127.0.0.1:30000 (LiteLLM, monitoring, tasmania, greenland only)
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/socat TCP-LISTEN:30000,bind=100.86.175.2,reuseaddr,fork TCP:127.0.0.1:30000
+IPAddressDeny=any
+IPAddressAllow=127.0.0.1 100.101.97.33 100.83.66.56 100.111.97.35 100.105.211.44
+DynamicUser=yes
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
