@@ -17,6 +17,8 @@ fi
 mkdir -p ~/.config/systemd/user ~/.local/state/ds41-australia/logs
 install -m 644 ds41-australia-boot.service ~/.config/systemd/user/ds41-australia-boot.service
 systemctl --user daemon-reload
-systemctl --user enable ds41-australia-boot.service
+# Not while stack ds41-engine (stock on the 4 Max-Q, 2026-12-15) owns australia's GPUs at boot.
+if systemctl --user is-enabled -q ds41-engine-boot.service 2>/dev/null; then echo "ds41-australia: ds41-engine-boot is enabled, boot unit left off"
+else systemctl --user enable ds41-australia-boot.service; fi
 [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || echo "ds41-australia: WARNING linger is off, user units will not start at boot"
 echo "ds41-australia: boot unit $(systemctl --user is-enabled ds41-australia-boot.service); engine $(docker inspect -f '{{.State.Status}}' dsv41-flash-exl3 2>/dev/null || echo absent)"

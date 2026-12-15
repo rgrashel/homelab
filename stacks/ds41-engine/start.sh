@@ -16,15 +16,21 @@ set -u
 H=$(cd "$(dirname "$(readlink -f "$0")")" && pwd); NAME=ds41-r39
 LOGS=${XDG_STATE_HOME:-$HOME/.local/state}/ds41-engine/logs; mkdir -p "$LOGS"
 SP=/usr/local/lib/python3.12/dist-packages/vllm/tokenizers
-export MODEL_DIR=/data/models/DeepSeek-V4.1-Flash-1017-abliterated-3243710   # 2026-12-08 Rick: abliterated (mrfakename @3243710); stock rollback: the MODEL_DIR in /home/rick/llm/moet-r39/start.sh.bak-20261208-stock
+# Per-host model and cache (apply.sh copies env/<host>.env to .env): greenland = mrfakename abliterated 1017 @3243710
+# (2026-12-08 Rick), australia = stock 1214 @1589eba (2026-12-15 Rick: "Can you put the stock deepseek on it?", after
+# greenland's 4 Max-Q moved to australia). 1214's encoding renders byte-identical prompts to the 1017 overlay (32 cases,
+# 2026-12-14), so the same overlays serve it.
+[ -f "$H/.env" ] && . "$H/.env"
+export MODEL_DIR=${MODEL_DIR:-/data/models/DeepSeek-V4.1-Flash-1017-abliterated-3243710}
+CACHE_DIR=${CACHE_DIR:-/data/cache/r39}; mkdir -p "$CACHE_DIR"
 export IMAGE=ghcr.io/kacper-daftcode/vllm-moet:dsv41-r39 NAME PORT=30000 BIND=127.0.0.1: SERVED_NAME=deepseek-v4.1-flash
-export CACHE_DIR=/data/cache/r39 SERVED=1 INDEXER_TP_SHARD_MIN_ROWS=2048 P2P_AR_TWOSHOT_W2=0
+export CACHE_DIR SERVED=1 INDEXER_TP_SHARD_MIN_ROWS=2048 P2P_AR_TWOSHOT_W2=0
 export KV_OFFLOAD_GIB=${KV_OFFLOAD_GIB:-0}
 if [ "${FIRST:-0}" = 1 ]; then export GPU_MEM_UTIL=0.92; else export GPU_MEM_UTIL=0.94; fi
 export EXTRA_DOCKER_ARGS="-e VLLM_API_KEY=local -e HF_HUB_OFFLINE=1 -e OMP_NUM_THREADS=1 -v $H/overlays/deepseek_v41-r21.py:$SP/deepseek_v41.py:ro -v $H/overlays/encoding-1017-vllm.py:$SP/deepseek_v41_encoding.py:ro"
 export EXTRA_ARGS="--override-generation-config {\"temperature\":1.0,\"top_p\":1.0} --default-chat-template-kwargs {\"thinking\":true,\"reasoning_effort\":\"max\"} --enable-prefix-caching --enable-force-include-usage --enable-request-id-headers"
 docker image inspect $IMAGE >/dev/null 2>&1 || { echo "image missing"; exit 1; }
-docker ps --format "{{.Names}}" | grep -qx ds41-r21 && { echo "ds41-r21 still running: docker stop -t 60 ds41-r21 first"; exit 1; }
+for c in ds41-r21 dsv41-flash-exl3; do docker ps --format "{{.Names}}" | grep -qx $c && { echo "$c still running: stop it first"; exit 1; }; done
 used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | sort -n | tail -1)
 [ "$used" -gt 4000 ] && { echo "a GPU still has ${used} MiB in use"; exit 1; }
 sync; sudo -n /usr/sbin/sysctl -q vm.drop_caches=1

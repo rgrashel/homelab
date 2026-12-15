@@ -7,11 +7,15 @@
 # (stacks/engine-boot); apply this stack as lab-lead; start.sh as lab-lead; check a real prompt through LiteLLM.
 set -euo pipefail
 cd "$(dirname "$0")"
-[ "${HOMELAB_HOST:?}" = greenland ] || { echo "ds41-engine: greenland only"; exit 1; }
+case "${HOMELAB_HOST:?}" in greenland|australia) ;; *) echo "ds41-engine: greenland or australia only"; exit 1;; esac
 [ "$(id -un)" = lab-lead ] || { echo "ds41-engine: apply as lab-lead (sudo -u lab-lead ... ./apply.sh ds41-engine greenland)"; exit 1; }
 mkdir -p ~/.config/systemd/user ~/.local/state/ds41-engine/logs
 install -m 644 ds41-engine-boot.service ~/.config/systemd/user/ds41-engine-boot.service
 systemctl --user daemon-reload
 systemctl --user enable ds41-engine-boot.service
+# australia (2026-12-15): this engine replaces stack ds41-australia's 2-card EXL3 engine at boot; only one may start.
+if [ "$HOMELAB_HOST" = australia ] && systemctl --user is-enabled -q ds41-australia-boot.service 2>/dev/null; then
+  systemctl --user disable ds41-australia-boot.service; echo "ds41-engine: disabled ds41-australia-boot (EXL3 engine)"
+fi
 [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || echo "ds41-engine: WARNING linger is off, user units will not start at boot"
 echo "ds41-engine: boot unit $(systemctl --user is-enabled ds41-engine-boot.service); engine $(docker inspect -f '{{.State.Status}}' ds41-r39 2>/dev/null || echo absent)"
