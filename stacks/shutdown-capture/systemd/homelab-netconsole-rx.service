@@ -1,0 +1,15 @@
+# Managed by homelab stacks/shutdown-capture (tasmania). Receives the GPU hosts' netconsole on UDP 6666 and writes
+# ~lab-lead/.local/state/netconsole/<sender ip>.log (2026-12-15: greenland and australia hang at the end of power-off).
+[Unit]
+Description=netconsole receiver for the GPU hosts (homelab shutdown-capture)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=lab-lead
+ExecStart=/usr/bin/python3 -I /home/lab-lead/homelab/stacks/shutdown-capture/rx.py /home/lab-lead/.local/state/netconsole 6666
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

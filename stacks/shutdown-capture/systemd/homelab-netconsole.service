@@ -1,0 +1,19 @@
+# Managed by homelab stacks/shutdown-capture (GPU hosts). Sends the kernel log to tasmania (192.168.4.28, UDP 6666) with
+# netconsole, so the last messages of a power-off are kept after journald stops (2026-12-15: greenland and australia stop
+# going all the way off). At stop (during shutdown) the console log level goes to 8 so systemd-shutdown's info messages
+# (which processes it waits for) are sent too. NETCONSOLE comes from env/<host>.env (apply.sh copies it to .env).
+[Unit]
+Description=Kernel log to tasmania over netconsole (homelab shutdown-capture)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/home/lab-lead/.homelab/stacks/shutdown-capture/.env
+ExecStart=/usr/sbin/sysctl -q -w "kernel.printk=4 4 1 7"
+ExecStart=/usr/sbin/modprobe netconsole netconsole=${NETCONSOLE}
+ExecStop=/usr/sbin/sysctl -q -w kernel.printk=8
+
+[Install]
+WantedBy=multi-user.target
