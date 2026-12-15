@@ -17,7 +17,8 @@ RemainAfterExit=yes
 ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 400
 ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 400
 # RTX PRO 6000 Max-Q (ex-greenland, in australia since 2026-12-14): all four at 275 W. On greenland two ran at the 300 W
-# default; australia's Corsair HX1500i and 1,500 W UPS need 275 W on every card (4 x 275 + ~350 W CPU + rest ~ 1,550 W).
+# default; on australia the 1,500 W UPS (CyberPower PR1500LCD) is the limit: 4 x 275 + ~350 W CPU + rest ~ 1,550 W worst
+# case. The supply is greenland's be quiet! Dark Power Pro 13 1600W since 2026-12-14 (the Corsair HX1500i is out).
 ExecStart=-/usr/bin/nvidia-smi -i GPU-730ce26f-1035-1c99-c215-1fcf3b9c4f8e -pl 275
 ExecStart=-/usr/bin/nvidia-smi -i GPU-23d1114a-1900-dd62-3c17-bec6ee5ffd16 -pl 275
 ExecStart=-/usr/bin/nvidia-smi -i GPU-65ef6f6f-cbf3-756a-0035-8988c9ddf244 -pl 275
