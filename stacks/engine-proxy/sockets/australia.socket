@@ -1,0 +1,13 @@
+# engine-proxy (homelab stack): greenland's DeepSeek engine (127.0.0.1:30000, bound to loopback by the recipe's serve
+# script) on greenland's tailnet address, for LiteLLM, Prometheus (monitoring node) and tasmania only. Same pattern as australia's sglang-greenland.socket.
+[Unit]
+Description=Engine on the tailnet: 100.86.175.2:30000 (only the litellm 100.101.97.33 and monitoring 100.83.66.56 nodes tasmania 100.111.97.35 and greenland 100.105.211.44 may connect) -> 127.0.0.1:30000
+
+[Socket]
+ListenStream=100.86.175.2:30000
+FreeBind=true
+IPAddressDeny=any
+IPAddressAllow=100.101.97.33 100.83.66.56 100.111.97.35 100.105.211.44
+
+[Install]
+WantedBy=sockets.target
