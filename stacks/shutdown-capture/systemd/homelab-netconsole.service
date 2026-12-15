@@ -20,6 +20,9 @@ ExecStart=/usr/sbin/sysctl -q -w kernel.printk_devkmsg=on
 ExecStart=/usr/bin/systemd-analyze set-log-target kmsg
 ExecStart=/usr/bin/kill -s RTMIN+20 1
 ExecStop=/usr/sbin/sysctl -q -w kernel.printk=8
+# Only at shutdown: systemd debug level names the unit or client that queues the start jobs which revive
+# basic.target after docker stops in every hung power-off since 2026-12-13 18:46 CST (boot -7 on australia).
+ExecStop=/usr/bin/systemd-analyze set-log-level debug
 
 [Install]
 WantedBy=multi-user.target
