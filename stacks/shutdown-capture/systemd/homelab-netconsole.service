@@ -13,6 +13,12 @@ RemainAfterExit=yes
 EnvironmentFile=/home/lab-lead/.homelab/stacks/shutdown-capture/.env
 ExecStart=/usr/sbin/sysctl -q -w "kernel.printk=4 4 1 7"
 ExecStart=/usr/sbin/modprobe netconsole netconsole=${NETCONSOLE}
+# 2026-12-15: australia's hang leaves no kernel message after Docker's bridges go down (screen = netconsole), so a
+# systemd stop job is waiting. Send systemd's own messages ("Stopping X...", "A stop job is running for X") to the
+# kernel log too, unthrottled, and turn on status output on the console, so the last line names the stuck unit.
+ExecStart=/usr/sbin/sysctl -q -w kernel.printk_devkmsg=on
+ExecStart=/usr/bin/systemd-analyze set-log-target kmsg
+ExecStart=/usr/bin/kill -s RTMIN+20 1
 ExecStop=/usr/sbin/sysctl -q -w kernel.printk=8
 
 [Install]
