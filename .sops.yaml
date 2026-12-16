@@ -4,7 +4,7 @@
 #   2. Routine lab-ops stacks:
 #      Encrypted to BOTH Rick's age key (break-glass recovery) AND lab-lead's age key (/home/lab-lead/.config/sops/age/keys.txt).
 creation_rules:
-  - path_regex: ^(stacks/(backup|offsite)/secrets\.sops\.yaml|tools/tailscale/secrets\.sops\.yaml|hosts/tasmania/deploy-key\.sops)$
+  - path_regex: ^(stacks/backup/clients/[a-z-]+\.sops\.yaml|stacks/(backup|offsite)/secrets\.sops\.yaml|tools/tailscale/secrets\.sops\.yaml|hosts/tasmania/deploy-key\.sops)$
     age: age1r8de85uer0pwk7p6mfewhh2qmmmvll7z7vt5de4shxynzy5gmsxqwfx5ql
   - path_regex: \.sops(\.yaml)?$
     age: >-
