@@ -11,5 +11,15 @@ claude=$(command -v claude || echo "$HOME/.local/bin/claude")
 srv=$(python3 -c 'import json,sys; print(next(iter(json.load(open(sys.argv[1]))["mcpServers"])))' "$cfg")   
 # Every Claude lead compacts at 200k tokens (Rick 2026-11-27: "I want all lead sessions to have autocompact at 200000").
 # Passed per session, not in ~/.claude/settings.json, so other Claude Code runs on the host keep their own setting.
+# Standard lead layout (Rick 2026-12-16): ARGS name the conversation with --session-id <id>; once it exists in this
+# folder's Claude project, resume it instead (claude refuses a --session-id that is already in use).
+args=("$@")
+for i in "${!args[@]}"; do
+  if [ "${args[$i]}" = --session-id ] && [ -n "${args[$((i+1))]:-}" ]; then
+    proj=$HOME/.claude/projects/$(pwd | sed 's#[^A-Za-z0-9]#-#g')
+    [ -f "$proj/${args[$((i+1))]}.jsonl" ] && args[$i]=--resume
+  fi
+done
+set -- "${args[@]}"
 settings='{"autoCompactEnabled":true,"autoCompactWindow":200000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":200000}}}'
 exec "$claude" --settings "$settings" --mcp-config "$cfg" --dangerously-load-development-channels "server:$srv" "$@"

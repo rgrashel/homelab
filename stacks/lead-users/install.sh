@@ -52,6 +52,8 @@ for spec in $SPECS; do
   # First line of .bashrc: Ubuntu's .bashrc returns early for non-interactive shells (ssh commands).
   sudo test -f "/home/$U/.bashrc" || put "$U" 644 "/home/$U/.bashrc" < /etc/skel/.bashrc
   sudo grep -qx '. ~/.docker-host' "/home/$U/.bashrc" || sudo sed -i '1i . ~/.docker-host' "/home/$U/.bashrc"
+  # Standard lead layout on rick-dev (Rick 2026-12-16): the lead starts in ~/work (lead-channel DIR_<lead>).
+  [ "$H" = rick-dev ] && { sudo test -d "/home/$U/work" || sudo install -d -m 700 -o "$U" -g "$U" "/home/$U/work"; }
   if [ -n "$CAP" ]; then
     sudo install -d -m 755 "/etc/systemd/system/user-$id_num.slice.d"
     printf '[Slice]\nCPUQuota=%s\nMemoryMax=%s\n' $CAP | put root 644 "/etc/systemd/system/user-$id_num.slice.d/50-lead-cap.conf"
