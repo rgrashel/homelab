@@ -18,7 +18,7 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 fi
 
 # 2. Supplementary groups per host
-# NOTE: `docker` group is root-equivalent on hosts where granted. Intentionally omitted on rick-dev.
+# NOTE: `docker` group is root-equivalent on hosts where granted. Omitted on rick-dev (lab-lead has full sudo there).
 case "$H" in
   tasmania|greenland|australia-dev)
     getent group docker >/dev/null && sudo usermod -aG docker "$USER_NAME"
@@ -28,7 +28,7 @@ case "$H" in
     getent group libvirt >/dev/null && sudo usermod -aG libvirt "$USER_NAME"
     ;;
   rick-dev)
-    # No docker group and no sudo on Rick's personal dev VM.
+    # No docker group (sudo covers it since 2026-12-16, see step 6).
     ;;
 esac
 
@@ -67,9 +67,12 @@ GIT
 sudo install -o "$USER_NAME" -g "$USER_NAME" -m 644 "$tmp_git" "/home/$USER_NAME/.gitconfig"
 rm -f "$tmp_git"
 
-# 6. Scoped sudoers (lab hosts only; never on rick-dev)
+# 6. Sudoers. Lab hosts: scoped (lab-hosts.sudoers). rick-dev: full admin, an exception to the scoped rule (Rick
+# 2026-12-16: "I do need you to have admin rights to my rick-dev environment. To install things, look at things,
+# monitoring things"; until then rick-dev had no sudo for lab-lead). Applied once by rick (lab-lead cannot sudo there yet).
 if [ "$H" = rick-dev ]; then
-  sudo rm -f /etc/sudoers.d/lab-lead
+  sudo visudo -cf sudoers/rick-dev.sudoers >/dev/null
+  sudo install -o root -g root -m 440 sudoers/rick-dev.sudoers /etc/sudoers.d/lab-lead
 else
   # The unit installer apply.sh uses (see homelab-install-units); installed before the sudoers rule that names it.
   sudo install -o root -g root -m 755 homelab-install-units /usr/local/sbin/homelab-install-units
