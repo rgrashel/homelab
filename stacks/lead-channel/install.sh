@@ -104,6 +104,8 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   # UI_<lead>=orca in .env: the session runs in an Orca terminal (bin/lead-session-orca) instead of tmux (Rick 2026-12-16).
   u=UI_$k; printf 'LEAD_UI=%s\n' "${!u:-tmux}" >> "$conf/session/$l.env"
+  # REPOS_<lead>="owner/repo ...": cloned to ~/repos/<repo> and added as Orca projects (Rick 2026-12-16).
+  r=REPOS_$k; [ -n "${!r:-}" ] && printf 'LEAD_REPOS=%s\n' "${!r}" >> "$conf/session/$l.env"
   # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
   # stops a session; switching a running lead is: stop the old unit, start the new one.

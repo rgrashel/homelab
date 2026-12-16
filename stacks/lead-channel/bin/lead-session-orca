@@ -32,6 +32,13 @@ case $cmd in
 start)
   # The lead's folder must be an Orca project (once per server).
   "$O" repo list --json 2>/dev/null | grep -qF "\"path\": \"$dir\"" || "$O" repo add --path "$dir" --kind folder --json >/dev/null
+  # LEAD_REPOS (lead-channel REPOS_<lead>): GitHub repos the lead works on, cloned once to ~/repos/<repo> and added as
+  # Orca git projects (Rick 2026-12-16: "Both leads get both repos"). A failed clone is reported and skipped.
+  for r in ${LEAD_REPOS:-}; do
+    rd=$HOME/repos/${r#*/}
+    [ -d "$rd/.git" ] || { mkdir -p "$HOME/repos"; git clone -q "https://github.com/$r.git" "$rd" || { echo "clone of $r failed"; continue; }; }
+    "$O" repo list --json 2>/dev/null | grep -qF "\"path\": \"$rd\"" || "$O" repo add --path "$rd" --kind git --json >/dev/null
+  done
   h=$(handle)
   [ -n "$h" ] && { echo "orca terminal $lead already running ($h)"; exit 0; }
   "$O" terminal create --worktree "path:$dir" --title "$lead" \
