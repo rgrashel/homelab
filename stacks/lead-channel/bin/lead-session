@@ -21,5 +21,19 @@ for i in "${!args[@]}"; do
   fi
 done
 set -- "${args[@]}"
+# A start folder that is a linked git worktree gets its Claude memory under the MAIN checkout's project key, while
+# the conversation stays under the folder's own key. Link the main key's memory to the folder's, so the lead's memory
+# keeps loading (shirelto-lead 2026-12-16: ~/work became a worktree of ~/repos/shirelto and came back with empty
+# memory). A non-empty real memory folder there is left alone and reported.
+if [ "$(git rev-parse --path-format=absolute --git-dir 2>/dev/null)" != "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" ]; then
+  mk() { printf '%s' "$1" | sed 's#[^A-Za-z0-9]#-#g'; }
+  main=$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)
+  own=$HOME/.claude/projects/$(mk "$(pwd)")/memory
+  mm=$HOME/.claude/projects/$(mk "$main")/memory
+  if [ ! -L "$mm" ]; then
+    { [ -d "$mm" ] && rmdir "$mm" 2>/dev/null; } || [ ! -e "$mm" ] || { echo "lead-session: $mm has files; not linked" >&2; mm=; }
+    [ -n "$mm" ] && mkdir -p "$own" "$(dirname "$mm")" && ln -s "../$(basename "$(dirname "$own")")/memory" "$mm"
+  fi
+fi
 settings='{"autoCompactEnabled":true,"autoCompactWindow":200000,"modelSettings":{"claude-opus-5-5":{"autoCompactWindow":200000}}}'
 exec "$claude" --settings "$settings" --mcp-config "$cfg" --dangerously-load-development-channels "server:$srv" "$@"
