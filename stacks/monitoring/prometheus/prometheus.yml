@@ -23,6 +23,8 @@ scrape_configs:
         labels: {instance: greenland}
       - targets: ["host.docker.internal:9100"]
         labels: {instance: tasmania}
+      - targets: ["100.74.234.72:9100"]   # Rick's dev VM (Rick 2026-12-16: monitoring for rick-dev)
+        labels: {instance: rick-dev}
   - job_name: gpu
     static_configs:
       - targets: ["100.86.175.2:9400"]

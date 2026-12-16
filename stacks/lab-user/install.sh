@@ -18,7 +18,7 @@ if ! id "$USER_NAME" >/dev/null 2>&1; then
 fi
 
 # 2. Supplementary groups per host
-# NOTE: `docker` group is root-equivalent on hosts where granted. Omitted on rick-dev (lab-lead has full sudo there).
+# NOTE: `docker` group is root-equivalent on hosts where granted. On rick-dev too since 2026-12-16 (full sudo there anyway).
 case "$H" in
   tasmania|greenland|australia-dev)
     getent group docker >/dev/null && sudo usermod -aG docker "$USER_NAME"
@@ -28,7 +28,8 @@ case "$H" in
     getent group libvirt >/dev/null && sudo usermod -aG libvirt "$USER_NAME"
     ;;
   rick-dev)
-    # No docker group (sudo covers it since 2026-12-16, see step 6).
+    # docker group since 2026-12-16 (apply.sh runs compose stacks such as exporters; lab-lead has full sudo there anyway).
+    getent group docker >/dev/null && sudo usermod -aG docker "$USER_NAME"
     ;;
 esac
 

@@ -1,4 +1,4 @@
-# Metric exporters on the GPU servers (australia, greenland), scraped by the monitoring stack over Tailscale.
+# Metric exporters on the lab machines, scraped by the monitoring stack over Tailscale.
 # Moved into the homelab repo 2026-11-10 from each machine's hand-made ~/monitoring. Apply with ../../apply.sh exporters.
 # TAILNET_IP comes from env/<host>.env (apply.sh copies it in as .env): both exporters listen only there.
 # node-exporter also reads text files in /var/lib/node_exporter/textfile (BMC and UPS readings, and the inventory
@@ -23,8 +23,9 @@ services:
     security_opt: ["no-new-privileges:true"]
     mem_limit: 256m
 
-  dcgm-exporter:
+  dcgm-exporter:   # GPU hosts only: COMPOSE_PROFILES=gpu in env/<host>.env (rick-dev has no GPU, node-exporter only)
     container_name: dcgm-exporter
+    profiles: [gpu]
     image: nvcr.io/nvidia/k8s/dcgm-exporter@sha256:17e9d49093f2d86d90260eec3c07b18b3f78fc5eadef3c8ab26a24fa5a9c1b2c   # 4.5.2-4.8.1-ubuntu22.04
     restart: unless-stopped
     gpus: all
