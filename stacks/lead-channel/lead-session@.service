@@ -5,9 +5,11 @@
 # `systemctl --user stop lead-session@%i` ends the session (daemon-reload or re-enable do not).
 # Per-lead settings (folder, claude flags incl. --resume, PATH) come from env/<host>.env via install.sh. Not the home
 # folder: Claude Code never saves folder trust there, so a start there always stops at the trust question.
+# LEAD_UI=orca (UI_<lead>=orca in env/<host>.env): the session runs in an Orca terminal titled %i instead of tmux
+# (bin/lead-session-orca; Rick 2026-12-16). Open it from the Orca app: the lead's project, workspace, tab %i.
 [Unit]
 Description=%i Claude Code session (tmux "%i", Remote Control "%i")
-After=network-online.target
+After=network-online.target orca-server.service
 Wants=network-online.target
 
 [Service]
@@ -17,9 +19,9 @@ EnvironmentFile=%h/.config/lead-channel/session/%i.env
 # Each lead has its OWN tmux server (socket -L %i): the server lives in the cgroup of the unit that started it, so a
 # shared server meant restarting one lead's unit killed every lead in it (2026-11-11: restarting shirelto-lead killed
 # ground-control-lead). Attach with: tmux -L %i attach
-ExecStart=/bin/sh -c 'tmux -L "%i" has-session -t "%i" 2>/dev/null || tmux -L "%i" new-session -d -s "%i" -c "$$LEAD_DIR" -e "PATH=$$PATH" "%h/.local/bin/lead-session %i $$LEAD_ARGS --remote-control %i"'
-ExecStartPost=-%h/.local/share/lead-channel/accept-dev-channels.sh %i 120
-ExecStop=-/usr/bin/tmux -L %i kill-server
+ExecStart=/bin/sh -c '[ "$${LEAD_UI:-tmux}" = orca ] && exec %h/.local/bin/lead-session-orca start %i; tmux -L "%i" has-session -t "%i" 2>/dev/null || tmux -L "%i" new-session -d -s "%i" -c "$$LEAD_DIR" -e "PATH=$$PATH" "%h/.local/bin/lead-session %i $$LEAD_ARGS --remote-control %i"'
+ExecStartPost=-/bin/sh -c '[ "$${LEAD_UI:-tmux}" = orca ] && exec %h/.local/bin/lead-session-orca accept %i 120; exec %h/.local/share/lead-channel/accept-dev-channels.sh %i 120'
+ExecStop=-/bin/sh -c '[ "$${LEAD_UI:-tmux}" = orca ] && exec %h/.local/bin/lead-session-orca stop %i; exec /usr/bin/tmux -L %i kill-server'
 
 [Install]
 WantedBy=default.target

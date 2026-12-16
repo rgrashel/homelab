@@ -34,6 +34,7 @@ install -d -m 755 "$share" "$HOME/.local/bin" "$state"; install -d -m 700 "$conf
 CHAT=slack
 install -m 644 slack-channel.mjs "$share/"; rm -f "$share/mattermost-channel.mjs"
 install -m 755 bin/lead-session "$HOME/.local/bin/lead-session"
+install -m 755 bin/lead-session-orca "$HOME/.local/bin/lead-session-orca"   # LEAD_UI=orca: the session in an Orca terminal
 docker image inspect "$IMG" >/dev/null 2>&1 || docker pull -q "$IMG" >/dev/null
 for l in $LEADS; do
   install -m 600 "secrets/$l.env" "$conf/$l.env"
@@ -101,6 +102,8 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
   [ -n "${DOCKER_HOST:-}" ] && printf 'DOCKER_HOST=%s\n' "$DOCKER_HOST" >> "$conf/session/$l.env"
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
+  # UI_<lead>=orca in .env: the session runs in an Orca terminal (bin/lead-session-orca) instead of tmux (Rick 2026-12-16).
+  u=UI_$k; printf 'LEAD_UI=%s\n' "${!u:-tmux}" >> "$conf/session/$l.env"
   # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
   # stops a session; switching a running lead is: stop the old unit, start the new one.
