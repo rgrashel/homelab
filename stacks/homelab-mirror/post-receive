@@ -1,0 +1,14 @@
+#!/bin/sh
+# Installed by stack homelab-mirror into /srv/homelab.git/hooks. After each push, copy every ref to the private GitHub
+# mirror git@github.com:rgrashel/homelab (Rick 2026-12-16: "for my own visibility and tracking"). Runs in the background
+# and never fails the push; result in /srv/homelab.git/mirror.log. Needs lab-lead's deploy key, so it works for pushes
+# made as lab-lead (others' pushes get mirrored by the next lab-lead push).
+key=/home/lab-lead/.ssh/homelab-github-deploy
+[ -r "$key" ] || exit 0
+(
+  GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o UserKnownHostsFile=/srv/homelab.git/github_known_hosts -o BatchMode=yes" \
+    git push -q --mirror git@github.com:rgrashel/homelab.git >/dev/null 2>/srv/homelab.git/mirror.err \
+    && echo "$(date -u +%FT%TZ) ok $(git rev-parse --short main)" >> /srv/homelab.git/mirror.log \
+    || echo "$(date -u +%FT%TZ) FAILED: $(tr '\n' ' ' < /srv/homelab.git/mirror.err)" >> /srv/homelab.git/mirror.log
+) </dev/null >/dev/null 2>&1 &
+exit 0
