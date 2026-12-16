@@ -550,9 +550,13 @@ async function connect() {
   try { url = (await api('apps.connections.open', {}, APP_TOKEN)).url }
   catch (e) { log(`socket open failed (${e.message}); retrying in ${backoff / 1000}s`); setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 60e3); return }
   const ws = new WebSocket(url)
-  let closed = false
-  const again = why => { if (closed) return; closed = true; try { ws.close() } catch {}; log(`socket closed (${why}); reconnecting in ${backoff / 1000}s`); setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 60e3) }
+  let closed = false, last = Date.now()
+  // Watchdog (shirelto-lead 2026-12-15/16: the socket stayed open but delivered nothing for 26 h, with no close or error):
+  // reconnect when no frame has arrived for 15 min. An idle reconnect on a quiet night is harmless.
+  const idle = setInterval(() => { if (Date.now() - last > 15 * 60e3) again('no frames for 15 min') }, 60e3)
+  const again = why => { if (closed) return; closed = true; clearInterval(idle); try { ws.close() } catch {}; log(`socket closed (${why}); reconnecting in ${backoff / 1000}s`); setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 60e3) }
   ws.onmessage = e => {
+    last = Date.now()
     let m; try { m = JSON.parse(e.data) } catch { return }
     if (m.envelope_id) ws.send(JSON.stringify({ envelope_id: m.envelope_id }))   // ack within 3 s, before work
     if (m.type === 'hello') { backoff = 1000; log('socket connected'); return }
