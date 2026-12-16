@@ -20,6 +20,11 @@ fi
 want=$(npm view @openai/codex version 2>/dev/null || true)
 have=$(codex --version 2>/dev/null | awk '{print $NF}' || true)
 [ -n "$have" ] && { [ -z "$want" ] || [ "$have" = "$want" ]; } || npm install -g --prefix "$G" --no-fund --no-audit "@openai/codex@${want:-latest}" >/dev/null
+# dsh pinned to rick-dev's version (stack dsh-cli); PTC executor ships inside it. GC2 calls $G/bin/dsh directly with
+# its own LITELLM_KEY and DSH_HOME, so no wrapper and no ~/.dsh here (dev-lead, #leads 2026-12-16, brief #90).
+DSH=0.2.2-rc.1
+[ "$(node -p 'require(process.argv[1]).version' "$G/lib/node_modules/@deepseek-ai/dsh/package.json" 2>/dev/null || true)" = "$DSH" ] \
+  || npm install -g --prefix "$G" --no-fund --no-audit "@deepseek-ai/dsh@$DSH" >/dev/null
 [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash >/dev/null
 
-echo "tools: node $(node --version) npm $(npm --version) codex $(codex --version 2>&1 | tail -1) claude $(claude --version 2>&1 | head -1)"
+echo "tools: node $(node --version) npm $(npm --version) codex $(codex --version 2>&1 | tail -1) claude $(claude --version 2>&1 | head -1) dsh $(node -p 'require(process.argv[1]).version' "$G/lib/node_modules/@deepseek-ai/dsh/package.json")"
