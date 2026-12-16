@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON australia-dev (apply.sh), applied by Rick (it needs full sudo, which lab-lead does not have): one Linux user
+# Runs ON australia-dev and rick-dev (apply.sh; rick-dev since 2026-12-16, by lab-lead, which has full sudo there), first applied by Rick (it needs full sudo, which lab-lead does not have): one Linux user
 # per lead, so the leads stop running as `rick` (security initiative step 8, Rick 2026-12-13: "I just want the homelab
 # to be secure and not use my creds everywhere"; agreed in #leads 2026-12-13 by all three leads).
 #   users      ui-design-lead 2001, shirelto-lead 2002, ground-control-lead 2003 (fixed ids); home 0750; no sudo;
@@ -18,9 +18,20 @@ sudo apparmor_parser -r /etc/apparmor.d/rootlesskit   # load it now (kernel.appa
 # put <owner> <mode> <dest>: standard input as a file, through a temp file (australia-dev's install is uutils 0.10.0:
 # installing /dev/stdin over an existing file fails with "install: No such file or directory", measured 2026-12-13).
 put() { local t; t=$(mktemp); cat > "$t"; sudo install -o "$1" -g "$1" -m "$2" "$t" "$3"; rm -f "$t"; }
-SUBID=296608   # sub-ids after rick (100000), ground-control (165536) and lab-lead (231072); 65536 each
+H="${HOMELAB_HOST:-$(hostname -s)}"
+case "$H" in
+  australia-dev)
+    SUBID=296608   # sub-ids after rick (100000), ground-control (165536) and lab-lead (231072); 65536 each
+    SPECS="ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003 ground-control:1001"; CAP="" ;;
+  rick-dev)
+    # The leads' new home (Rick 2026-12-16, plan "Move leads to rick-dev", step 1). Each lead user is capped so a dev
+    # stack cannot crowd out Rick's own work on his VM (16 vCPU / 31 GiB): CAP = CPUQuota MemoryMax per user slice.
+    SUBID=231072   # sub-ids after rick (100000) and lab-lead (165536); 65536 each (ui-design-lead retired 2026-12-16: not here)
+    SPECS="shirelto-lead:2002 ground-control-lead:2003"; CAP="600% 10G" ;;
+  *) echo "lead-users: no lead users for host $H"; exit 1 ;;
+esac
 i=0
-for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003 ground-control:1001; do
+for spec in $SPECS; do
   U=${spec%%:*} id_num=${spec##*:} sub=$((SUBID + i * 65536)); i=$((i + 1))
   [ "$U" = ground-control ] && ! id "$U" >/dev/null 2>&1 && { echo "user ground-control missing: not created here"; exit 1; }
   getent group "$U" >/dev/null || sudo groupadd --gid "$id_num" "$U"
@@ -41,6 +52,11 @@ for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003 grou
   # First line of .bashrc: Ubuntu's .bashrc returns early for non-interactive shells (ssh commands).
   sudo test -f "/home/$U/.bashrc" || put "$U" 644 "/home/$U/.bashrc" < /etc/skel/.bashrc
   sudo grep -qx '. ~/.docker-host' "/home/$U/.bashrc" || sudo sed -i '1i . ~/.docker-host' "/home/$U/.bashrc"
+  if [ -n "$CAP" ]; then
+    sudo install -d -m 755 "/etc/systemd/system/user-$id_num.slice.d"
+    printf '[Slice]\nCPUQuota=%s\nMemoryMax=%s\n' $CAP | put root 644 "/etc/systemd/system/user-$id_num.slice.d/50-lead-cap.conf"
+    sudo systemctl daemon-reload
+  fi
   sudo loginctl enable-linger "$U"
   sudo systemctl start "user@$id_num.service"
   for t in $(seq 1 30); do sudo systemctl --user -M "$U@" show-environment >/dev/null 2>&1 && break; sleep 1; done
@@ -48,5 +64,5 @@ for spec in ui-design-lead:2001 shirelto-lead:2002 ground-control-lead:2003 grou
   sudo systemctl --user -M "$U@" enable docker.service >/dev/null 2>&1
   sudo systemctl --user -M "$U@" is-active -q docker.service || sudo systemctl --user -M "$U@" restart docker.service
   ok=no; for t in $(seq 1 30); do sudo -u "$U" DOCKER_HOST="unix:///run/user/$id_num/docker.sock" docker info >/dev/null 2>&1 && { ok=yes; break; }; sleep 1; done
-  echo "lead-users: $(id "$U") docker=$ok $(sudo -u "$U" DOCKER_HOST="unix:///run/user/$id_num/docker.sock" docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -o rootless || true)"
+  echo "lead-users: $(id "$U") cap=$(systemctl show "user-$id_num.slice" -p CPUQuotaPerSecUSec -p MemoryMax --value 2>/dev/null | tr '\n' ' ')docker=$ok $(sudo -u "$U" DOCKER_HOST="unix:///run/user/$id_num/docker.sock" docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -o rootless || true)"
 done
