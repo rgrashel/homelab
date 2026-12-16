@@ -37,6 +37,10 @@ install -m 755 sync-agy-token.sh "$HOME/.local/bin/orca-agy-token-sync"
 "$HOME/.local/bin/orca-agy-token-sync"
 ln -sfn "$dir" "$HOME/.local/opt/orca-server"
 ln -sfn "$HOME/.local/opt/orca-server/bin/orca-ide" "$HOME/.local/bin/orca-ide"
+# Node from nvm (dev-tools installs Claude Code there): newest version's bin on the server's PATH, so a new Claude
+# terminal opened in Orca finds claude and node (shirelto-lead 2026-12-16: "claude: command not found"). Apply again
+# after a node upgrade.
+NVMBIN=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)
 cat > "$HOME/.config/systemd/user/orca-server.service" <<U
 # Managed by homelab stacks/orca-server.
 [Unit]
@@ -44,7 +48,7 @@ Description=Orca server (orca-ide serve) on $ADDR:$PORT, tailnet only
 
 [Service]
 WorkingDirectory=$HOME
-Environment=PATH=$HOME/.local/bin:$HOME/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PATH=$HOME/.local/bin:${NVMBIN:+$NVMBIN:}$HOME/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
 Environment=AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1
 ExecStartPre=$HOME/.local/bin/orca-agy-token-sync
 ExecStart=$HOME/.local/opt/orca-server/bin/orca-ide serve --supervise --bind $ADDR --port $PORT --pairing-address $ADDR --refuse-public
