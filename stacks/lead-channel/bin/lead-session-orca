@@ -33,13 +33,17 @@ start)
   # The lead's folder must be in an Orca project (added once as a folder project; after that its layout is Rick's to
   # arrange in Orca, so this never re-adds or moves projects). The terminal opens in the main workspace at LEAD_DIR,
   # by exact id: path:<dir> is ambiguous once another workspace shares the folder (shirelto-lead 2026-12-16).
+  # Preference: a workspace under a git project (LEAD_DIR as a worktree of a registered repo, so Orca branches and
+  # worktrees work; Rick 2026-12-16), then the folder project's main workspace.
   sel() { "$O" worktree ps --json 2>/dev/null | python3 -c '
-import json,sys
+import json,subprocess,sys
 try: ws=json.load(sys.stdin)["result"]["worktrees"]
 except Exception: sys.exit(0)
+try: kinds={r["id"]:r.get("kind") for r in json.loads(subprocess.run([sys.argv[2],"repo","list","--json"],capture_output=True,text=True).stdout)["result"]["repos"]}
+except Exception: kinds={}
 m=[w for w in ws if w.get("path")==sys.argv[1]]
-m=[w for w in m if w.get("isMainWorktree")] or m
-if m: print("id:"+m[0]["worktreeId"])' "$dir"; }
+m.sort(key=lambda w:(kinds.get(w.get("repoId"))!="git", not w.get("isMainWorktree")))
+if m: print("id:"+m[0]["worktreeId"])' "$dir" "$O"; }
   wt=$(sel)
   if [ -z "$wt" ]; then
     # First setup on this Orca server: the lead's folder, plus LEAD_REPOS (lead-channel REPOS_<lead>, Rick 2026-12-16)
