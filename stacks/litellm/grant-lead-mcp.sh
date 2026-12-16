@@ -18,7 +18,7 @@ def call(path, body=None):
     except u.HTTPError as e: raise SystemExit(f"{path.split('?')[0]} -> {e.code} {e.read()[:300]!r}")
 servers = call('/v1/mcp/server'); servers = servers if isinstance(servers, list) else servers.get('data', [])
 github = [s['server_id'] for s in servers if (s.get('server_name') or s.get('alias')) == 'github']
-leads = {'lab-lead-mcp', 'ground-control-lead-mcp', 'shirelto-lead-mcp', 'ui-design-lead-mcp'}
+leads = {'lab-lead-mcp', 'ground-control-lead-mcp', 'shirelto-lead-mcp'}   # ui-design-lead-mcp retired 2026-12-16
 LEAD_TOOLS = ['check_brief', 'close_issue', 'edit_brief', 'hold_issue', 'lead_answer', 'lead_promote', 'open_brief',
               'release_issue', 'rerun_main', 'stop_run']   # v2's tools minus pause_loop, resume_loop
 for k in call('/key/list?return_full_object=true&size=100').get('keys', []):

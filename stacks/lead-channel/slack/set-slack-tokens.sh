@@ -4,8 +4,8 @@
 # appear on the screen, in shell history or on a command line. Checks the bot token with Slack's auth.test first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-lead=${1:?usage: set-slack-tokens.sh LEAD   (lab-lead | ground-control-lead | shirelto-lead | ui-design-lead)}
-case $lead in lab-lead|ground-control-lead|shirelto-lead|ui-design-lead) ;; *) echo "unknown lead: $lead" >&2; exit 1;; esac
+lead=${1:?usage: set-slack-tokens.sh LEAD   (lab-lead | ground-control-lead | shirelto-lead)}
+case $lead in lab-lead|ground-control-lead|shirelto-lead) ;; *) echo "unknown lead: $lead" >&2; exit 1;; esac
 k=${lead//-/_}
 read -rsp "Bot User OAuth Token for $lead (xoxb-...): " B; echo
 read -rsp "App-Level Token for $lead (xapp-...): " A; echo

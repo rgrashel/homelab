@@ -31,7 +31,7 @@ const APP_TOKEN = (envText.match(/^SLACK_APP_TOKEN=(.+)$/m) || [])[1]?.trim()
 const list = (v, d) => (v || d).split(',').map(s => s.trim()).filter(Boolean)
 const ALLOWED_NAMES = list(process.env.SLACK_ALLOWED_USERS, 'rgrashel')
 const ALERT_NAMES = list(process.env.SLACK_ALERT_USERS, 'watcher')
-const PEER_NAMES = list(process.env.SLACK_PEERS, 'lab-lead,ground-control-lead,shirelto-lead,ui-design-lead,dev-lead').filter(s => s !== LEAD)
+const PEER_NAMES = list(process.env.SLACK_PEERS, 'lab-lead,ground-control-lead,shirelto-lead,dev-lead').filter(s => s !== LEAD)
 
 const STATE = process.env.LEAD_STATE || path.join(os.homedir(), '.local/state/lead-channel', `${LEAD}-inbox`)
 const INBOX = path.join(STATE, 'inbox')
