@@ -3,7 +3,7 @@
 # (Rick 2026-12-01: "install orca in serve mode on rick-dev"). It ran on tasmania too from 2026-12-02 until Rick 2026-12-13:
 # "I think remove Orca from tasmania. I'm keeping the one on rick-dev" (tasmania copy and its auto-updater removed).
 # Back on tasmania 2026-12-16 (Rick: "set up Orca server and we can try it"), as lab-lead on :6769 (env/tasmania.env),
-# terminal only, no Orca bots: Rick attaches the lab-lead Claude Code session (tmux -L lab-lead) in an Orca terminal.
+# terminal only, no Orca bots: the lab-lead Claude Code session runs directly in an Orca terminal (stack lead-channel, UI_lab_lead=orca; no tmux, Rick 2026-12-16).
 # Source: stablyai/orca docs/site/content/docs/remote-servers.mdx,
 # "Install only the server on Linux": the server-only build (orcad + Node + the orca-ide CLI; no GTK/X11, no apt packages),
 # pinned with its checksum kept here. It has no browser panes, dictation or paired web client (those need the desktop app).
