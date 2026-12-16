@@ -30,6 +30,8 @@ for t in (d.get("result") or {}).get("terminals") or []:
 
 case $cmd in
 start)
+  # The lead's folder must be an Orca project (once per server).
+  "$O" repo list --json 2>/dev/null | grep -qF "\"path\": \"$dir\"" || "$O" repo add --path "$dir" --kind folder --json >/dev/null
   h=$(handle)
   [ -n "$h" ] && { echo "orca terminal $lead already running ($h)"; exit 0; }
   "$O" terminal create --worktree "path:$dir" --title "$lead" \

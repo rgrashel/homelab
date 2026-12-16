@@ -9,7 +9,7 @@
 # pinned with its checksum kept here. It has no browser panes, dictation or paired web client (those need the desktop app).
 #   Listens on the host's tailnet address only, port 6768 (the docs' example port). Not behind Tailscale Serve: Orca
 #   clients connect to the runtime directly and each pairing is its own revocable token.
-#   Agents it starts run as rick on rick-dev, with ~/.local/bin first on PATH.
+#   Agents it starts run as the user that applied it (rick, or a lead on its own port), with ~/.local/bin first on PATH.
 #   Pair a client (prints a secret access link; run it on that host):  orca-ide pair --address <its tailnet IPv4>
 #   Update: change VER and SHA below and apply again.
 #   Rollback: previous ~/.local/opt/orca-server-<ver> directories are intentionally kept on disk.
@@ -21,7 +21,9 @@ VER=1.4.308
 SHA=c26a4e9a168b1d57b18cf6de91e39fe30b6225bca68c266c59e4e8e6e48e55ad   # orca-server-linux-x64.tar.gz, release v$VER
 ADDR=$(tailscale ip -4 | head -1)   # this host's tailnet IPv4 (rick-dev 100.74.234.72)
 [ -n "$ADDR" ] || { echo "orca-server: no tailnet IPv4"; exit 1; }
-PORT=${PORT:-6768}
+# Per-user port (PORT_<user> in env/<host>.env): on rick-dev each lead has its own Orca server as its own Linux user
+# (Rick 2026-12-16: "can we get those two leads into Orca?"); rick keeps 6768. Apply as the lead: APPLY_USER=<lead>.
+pv=PORT_$(id -un | tr - _); PORT=${!pv:-${PORT:-6768}}
 dir="$HOME/.local/opt/orca-server-$VER"
 if [ ! -x "$dir/bin/orca-ide" ]; then
   tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
