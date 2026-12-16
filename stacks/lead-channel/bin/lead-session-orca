@@ -30,18 +30,32 @@ for t in (d.get("result") or {}).get("terminals") or []:
 
 case $cmd in
 start)
-  # The lead's folder must be an Orca project (once per server).
-  "$O" repo list --json 2>/dev/null | grep -qF "\"path\": \"$dir\"" || "$O" repo add --path "$dir" --kind folder --json >/dev/null
-  # LEAD_REPOS (lead-channel REPOS_<lead>): GitHub repos the lead works on, cloned once to ~/repos/<repo> and added as
-  # Orca git projects (Rick 2026-12-16: "Both leads get both repos"). A failed clone is reported and skipped.
-  for r in ${LEAD_REPOS:-}; do
-    rd=$HOME/repos/${r#*/}
-    [ -d "$rd/.git" ] || { mkdir -p "$HOME/repos"; git clone -q "https://github.com/$r.git" "$rd" || { echo "clone of $r failed"; continue; }; }
-    "$O" repo list --json 2>/dev/null | grep -qF "\"path\": \"$rd\"" || "$O" repo add --path "$rd" --kind git --json >/dev/null
-  done
+  # The lead's folder must be in an Orca project (added once as a folder project; after that its layout is Rick's to
+  # arrange in Orca, so this never re-adds or moves projects). The terminal opens in the main workspace at LEAD_DIR,
+  # by exact id: path:<dir> is ambiguous once another workspace shares the folder (shirelto-lead 2026-12-16).
+  sel() { "$O" worktree ps --json 2>/dev/null | python3 -c '
+import json,sys
+try: ws=json.load(sys.stdin)["result"]["worktrees"]
+except Exception: sys.exit(0)
+m=[w for w in ws if w.get("path")==sys.argv[1]]
+m=[w for w in m if w.get("isMainWorktree")] or m
+if m: print("id:"+m[0]["worktreeId"])' "$dir"; }
+  wt=$(sel)
+  if [ -z "$wt" ]; then
+    # First setup on this Orca server: the lead's folder, plus LEAD_REPOS (lead-channel REPOS_<lead>, Rick 2026-12-16)
+    # cloned to ~/repos/<repo> and added as git projects. Only here, so later changes made in Orca are kept.
+    "$O" repo add --path "$dir" --kind folder --json >/dev/null
+    for r in ${LEAD_REPOS:-}; do
+      rd=$HOME/repos/${r#*/}
+      [ -d "$rd/.git" ] || { mkdir -p "$HOME/repos"; git clone -q "https://github.com/$r.git" "$rd" || { echo "clone of $r failed"; continue; }; }
+      "$O" repo add --path "$rd" --kind git --json >/dev/null
+    done
+    wt=$(sel)
+  fi
+  [ -n "$wt" ] || wt="path:$dir"
   h=$(handle)
   [ -n "$h" ] && { echo "orca terminal $lead already running ($h)"; exit 0; }
-  "$O" terminal create --worktree "path:$dir" --title "$lead" \
+  "$O" terminal create --worktree "$wt" --title "$lead" \
     --command "exec env PATH='$PATH' $HOME/.local/bin/lead-session $lead ${LEAD_ARGS:-} --remote-control $lead" --json \
     | grep -o 'term_[0-9a-f-]*' | head -1 > "$hf"
   [ -s "$hf" ] || { echo "orca terminal create for $lead returned no handle"; exit 1; }
