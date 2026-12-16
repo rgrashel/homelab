@@ -54,6 +54,14 @@ for spec in $SPECS; do
   sudo grep -qx '. ~/.docker-host' "/home/$U/.bashrc" || sudo sed -i '1i . ~/.docker-host' "/home/$U/.bashrc"
   # Standard lead layout on rick-dev (Rick 2026-12-16): the lead starts in ~/work (lead-channel DIR_<lead>).
   [ "$H" = rick-dev ] && { sudo test -d "/home/$U/work" || sudo install -d -m 700 -o "$U" -g "$U" "/home/$U/work"; }
+  # Login shells (Orca's terminals source ~/.profile) get the newest nvm node on PATH, so a new Claude terminal finds
+  # claude and node (shirelto-lead 2026-12-16: "claude: command not found"). One managed line, added once.
+  if [ "$H" = rick-dev ] && ! sudo grep -q "homelab lead-users: nvm node" "/home/$U/.profile" 2>/dev/null; then
+    printf '%s\n' '# homelab lead-users: nvm node on PATH (newest version)' \
+      'd=$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1); [ -n "$d" ] && PATH="$d:$PATH"; unset d' \
+      | sudo tee -a "/home/$U/.profile" >/dev/null
+    sudo chown "$U:$U" "/home/$U/.profile"
+  fi
   if [ -n "$CAP" ]; then
     sudo install -d -m 755 "/etc/systemd/system/user-$id_num.slice.d"
     printf '[Slice]\nCPUQuota=%s\nMemoryMax=%s\n' $CAP | put root 644 "/etc/systemd/system/user-$id_num.slice.d/50-lead-cap.conf"
