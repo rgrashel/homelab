@@ -42,12 +42,12 @@ GROUNDCONTROL_LITELLM_BASE_URL=http://100.101.97.33:4000
 GROUNDCONTROL_ROLE_ARCHITECT_HARNESS=claude
 GROUNDCONTROL_ROLE_ARCHITECT_MODEL=opus
 GROUNDCONTROL_ROLE_ARCHITECT_EFFORT=medium
-# Builder back on codex 2026-12-16 04:3xZ: dsh runs failed on GC2's generated --patch ("must be a top-level YAML array",
-# run 51 / shirelto#1891). Switch to dsh again (HARNESS=dsh, BINARY=/home/ground-control/.npm-global/bin/dsh, EFFORT=high)
-# once the overlay fix is deployed.
-GROUNDCONTROL_ROLE_BUILDER_HARNESS=codex
+# Builder on dsh+PTC (brief #90; overlay fix #92 live e09505d 2026-12-16 04:47Z, overlay validated with dsh 0.2.2-rc.1 on Node 22).
+# Rick's target via dev-lead in #leads. Fallback: HARNESS=codex, no BINARY, EFFORT=max (0a0ec38).
+GROUNDCONTROL_ROLE_BUILDER_HARNESS=dsh
+GROUNDCONTROL_ROLE_BUILDER_BINARY=/home/ground-control/.npm-global/bin/dsh
 GROUNDCONTROL_ROLE_BUILDER_MODEL=deepseek-v4.1-flash
-GROUNDCONTROL_ROLE_BUILDER_EFFORT=max
+GROUNDCONTROL_ROLE_BUILDER_EFFORT=high
 GROUNDCONTROL_ROLE_REVIEWER_HARNESS=codex
 GROUNDCONTROL_ROLE_REVIEWER_MODEL=gpt-6.2-sol
 GROUNDCONTROL_ROLE_REVIEWER_EFFORT=high
