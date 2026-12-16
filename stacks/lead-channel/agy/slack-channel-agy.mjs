@@ -1124,10 +1124,13 @@ async function connect() {
   }
   const ws = new WebSocket(url)
   activeWs = ws
-  let closed = false
+  let closed = false, last = Date.now()
+  // Watchdog (40c0443): reconnect when the socket delivers no frame for 15 min (a silent dead socket, shirelto-lead 2026-12-16).
+  const idle = setInterval(() => { if (Date.now() - last > 15 * 60e3) again('no frames for 15 min') }, 60e3)
   const again = why => {
     if (closed) return
     closed = true
+    clearInterval(idle)
     if (activeWs === ws) activeWs = null
     try { ws.close() } catch {}
     if (shuttingDown) return
@@ -1136,6 +1139,7 @@ async function connect() {
     wsBackoff = Math.min(wsBackoff * 2, 60e3)
   }
   ws.onmessage = e => {
+    last = Date.now()
     let m
     try { m = JSON.parse(e.data) } catch { return }
     if (m.envelope_id) ws.send(JSON.stringify({ envelope_id: m.envelope_id }))

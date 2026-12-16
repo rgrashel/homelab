@@ -287,15 +287,19 @@ function runListener() {
       setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 60e3); return
     }
     const ws = new WebSocket(url)
-    let closed = false
+    let closed = false, last = Date.now()
+    // Watchdog (40c0443): reconnect when the socket delivers no frame for 15 min (a silent dead socket, shirelto-lead 2026-12-16).
+    const idle = setInterval(() => { if (Date.now() - last > 15 * 60e3) again('no frames for 15 min') }, 60e3)
     const again = why => {
       if (closed) return
       closed = true
+      clearInterval(idle)
       try { ws.close() } catch {}
       log(`socket closed (${why}); reconnect in ${backoff / 1000}s`)
       setTimeout(connect, backoff); backoff = Math.min(backoff * 2, 60e3)
     }
     ws.onmessage = e => {
+      last = Date.now()
       let m
       try { m = JSON.parse(e.data) } catch { return }
       if (m.envelope_id) ws.send(JSON.stringify({ envelope_id: m.envelope_id }))
