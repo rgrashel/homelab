@@ -5,7 +5,7 @@
 #   ~/shirelto-lead/memory/                 shirelto-lead's Claude memory, copied once (later edits are the agent's own)
 #   ~/.gemini/config/rules/*.md             role + Slack rules (this stack owns these two files)
 #   ~/.config/shirelto-lead/                LiteLLM MCP key (shirelto-lead's, mode 600) + stdio bridge for GitHub MCP + slack-watch.py
-#   ~/.gemini/config/mcp_config.json        adds server "shirelto-github" (the others are left as they are)
+#   ~/.gemini/config/mcp_config.json        adds servers "shirelto-github" and "searxng" (the others are left as they are)
 # agy loads rules and MCP servers at session start: the running agent needs a new session to pick them up.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -34,6 +34,10 @@ m = d.setdefault("mcpServers", {})
 if "dev-lead-slack" in m: m["shirelto-lead-slack"] = m.pop("dev-lead-slack")
 m["shirelto-github"] = {"command": "python3", "args": ["-u", "/home/rick/.config/shirelto-lead/mcp-http-bridge.py"],
     "env": {"MCP_URL": "https://llm.lab.shirelto.com/github/mcp", "KEY_FILE": "/home/rick/.config/shirelto-lead/litellm-mcp.key"}}
+# web search (Rick 2026-12-17: SearXNG is every lead's primary search): the same stdio script the Claude leads use,
+# installed in rick's home by stack lead-as-rick
+m["searxng"] = {"command": "/usr/local/bin/node", "args": ["/home/rick/.claude/mcp/searxng-search.mjs"],
+    "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
 json.dump(d, open(p, "w"), indent=2); print("mcp servers:", ", ".join(d["mcpServers"]))
 PY
 # smoke test as rick: the bridge lists the GitHub tools
@@ -44,3 +48,12 @@ for l in sys.stdin:
   d=json.loads(l)
   if d.get("id")==2: print(len(d.get("result",{}).get("tools",[])) if "result" in d else d.get("error"))')
 echo "dev-lead-role: shirelto-github tools via bridge: $n"
+# smoke test as rick: the SearXNG server lists its tools
+n=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  | sudo -u rick env SEARXNG_URL=https://searxng.tail6fa71e.ts.net timeout 20 /usr/local/bin/node $R/.claude/mcp/searxng-search.mjs \
+  | python3 -c 'import json,sys
+for l in sys.stdin:
+  try: d=json.loads(l)
+  except ValueError: continue
+  if d.get("id")==2: print([t["name"] for t in d.get("result",{}).get("tools",[])] if "result" in d else d.get("error"))')
+echo "dev-lead-role: searxng tools: $n"
