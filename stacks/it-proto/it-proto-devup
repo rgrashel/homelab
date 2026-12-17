@@ -22,7 +22,7 @@ docker network create "$id" >/dev/null
 # dind's entrypoint (DOCKER_TLS_CERTDIR empty) listens on its unix socket (Floci mounts /var/run/docker.sock) and on
 # tcp :2375 without TLS; a second --host on 2375 made it exit (2026-12-17). The per-run network has only this sidecar,
 # and the test container shares its network. australia's registry is plain http, as on rick-dev.
-docker run -d --rm --privileged --name "$id-dind" --network "$id" --dns 100.100.100.100 \
+docker run -d --rm --privileged --name "$id-dind" --network "$id" \
   --cpus 8 --memory 12g -e DOCKER_TLS_CERTDIR= -v "$run/work:/work" \
   docker:29-dind --tls=false --insecure-registry australia.tail6fa71e.ts.net:5012 >/dev/null
 for _ in $(seq 1 60); do docker exec "$id-dind" docker info >/dev/null 2>&1 && break; sleep 0.5; done
