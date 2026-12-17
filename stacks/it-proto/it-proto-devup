@@ -2,7 +2,7 @@
 # it-proto-devup BUNDLE BRANCH: runs shirelto's dev-up for BRANCH in a throwaway container and screenshots the login page.
 # Docker for dev-up = a throwaway PRIVILEGED docker:dind sidecar (Rick 2026-12-17, option 2): nothing on greenland's own
 # Docker is touched; the sidecar, its network and its image store (anonymous volume) are deleted after the run.
-# Runner and converter Lambdas off (dev-up's own SHIRELTO_DEV_RUNNER/CONVERTER=off) for this first step.
+# SHIRELTO_DEV_TAILSCALE=off (shirelto#1952) also defaults the runner Lambda off; the converter Lambda is kept off too.
 # Prints the run folder: out/login.png, out/result.json, out/devup.log, host.json. Managed by homelab stacks/it-proto.
 set -euo pipefail
 bundle=$(realpath "$1"); ref=$2
@@ -31,7 +31,7 @@ set +e
 docker run --rm --name "$id" --network "container:$id-dind" --user "$(id -u):$(id -g)" \
   --cpus 8 --memory 12g --pids-limit 8192 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:exec \
   -e IT_HOST_START="$(date -u +%FT%T.%3NZ)" -e IT_REF="$ref" -e DOCKER_HOST=tcp://127.0.0.1:2375 \
-  -e SHIRELTO_DEV_RUNNER=off -e SHIRELTO_DEV_CONVERTER=off \
+  -e SHIRELTO_DEV_TAILSCALE=off -e SHIRELTO_DEV_CONVERTER=off \
   -e SHIRELTO_DEV_MYSQL_PORT=21000 -e SHIRELTO_DEV_SMTP_PORT=21001 -e SHIRELTO_DEV_MAIL_UI_PORT=21002 \
   -e SHIRELTO_DEV_S3_PORT=21003 -e SHIRELTO_DEV_API_PORT=21004 -e SHIRELTO_DEV_UI_PORT=21005 \
   -e SHIRELTO_PUBLIC_URL=http://127.0.0.1:21005 \
