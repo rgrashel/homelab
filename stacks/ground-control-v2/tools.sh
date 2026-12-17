@@ -27,4 +27,18 @@ DSH=0.2.2-rc.1
   || npm install -g --prefix "$G" --no-fund --no-audit "@deepseek-ai/dsh@$DSH" >/dev/null
 [ -x "$HOME/.local/bin/claude" ] || curl -fsSL https://claude.ai/install.sh | bash >/dev/null
 
+# Package-cache addresses (2026-12-17, shirelto#1902 stop: builds refused with npm_config_registry unset). GC2 reads
+# ~/.config/homelab/caches.env (HomelabCachesEnv, 5 allowlisted keys) and passes them into the bwrap sandbox. Same values
+# as stack dev-tools writes on australia-dev; australia's caches (stack package-proxy), tailnet only. Read at daemon start.
+install -d -m 755 "$HOME/.config/homelab"
+cat > "$HOME/.config/homelab/caches.env.tmp" <<'ENV'
+# Written by homelab stack ground-control-v2 (tools.sh). Australia's package caches (stack package-proxy), tailnet only.
+npm_config_registry=http://100.86.175.2:4873/
+MVNW_REPOURL=http://100.86.175.2:5007/central
+IMAGE_CACHE_DOCKERHUB=australia.tail6fa71e.ts.net:5006
+IMAGE_CACHE_MCR=australia.tail6fa71e.ts.net:5008
+RIE_CACHE=australia.tail6fa71e.ts.net:5010
+ENV
+mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env"; chmod 644 "$HOME/.config/homelab/caches.env"
+
 echo "tools: node $(node --version) npm $(npm --version) codex $(codex --version 2>&1 | tail -1) claude $(claude --version 2>&1 | head -1) dsh $(node -p 'require(process.argv[1]).version' "$G/lib/node_modules/@deepseek-ai/dsh/package.json")"
