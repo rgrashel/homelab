@@ -41,7 +41,8 @@ if id "$L" >/dev/null 2>&1; then
     sudo -u "$L" XDG_RUNTIME_DIR=/run/user/$(id -u "$L") LEAD_DIR="$OLD" "$G/.local/bin/lead-session-orca" stop "$L" || true
     sleep 3
   fi
-  stop_user "$L" "lead-session@$L.service" orca-agy-token-sync.path orca-agy-token-sync.service orca-server.service
+  sudo systemctl --user -M "$L@" disable --now "lead-session@$L.service" >/dev/null 2>&1 || true   # a template instance: not in list-unit-files
+  stop_user "$L" orca-agy-token-sync.path orca-agy-token-sync.service orca-server.service
   s=$(orca_scopes "$L"); [ -n "$s" ] && { echo "$L: stopping $s" | tr '\n' ' '; echo; sudo systemctl --user -M "$L@" stop $s; }
   stop_user "$L" docker.socket docker.service
 fi
