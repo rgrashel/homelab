@@ -140,6 +140,11 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
     systemctl --user enable "lead-session-agy@$l.service" 2>/dev/null
     [ "$(systemctl --user is-active "lead-session@$l.service" || true)" = active ] && echo "WARNING: lead-session@$l (claude) still runs; stop it before starting lead-session-agy@$l"
     echo "lead-session-agy@$l: enabled, agy model ${!m:-gemini-4-neon-high} ($(systemctl --user is-active "lead-session-agy@$l.service" || true)), folder ${!d}"
+  elif [ "$engine" = off ]; then
+    # ENGINE_<lead>=off: this lead's sessions here are retired (Rick 2026-12-17: shirelto-lead's role moved to dev-lead,
+    # Antigravity as rick). Both units off at boot and stopped; its Slack bot is used by stack dev-lead-slack instead.
+    systemctl --user disable --now "lead-session@$l.service" "lead-session-agy@$l.service" 2>/dev/null || true
+    echo "lead-session@$l: off ($(systemctl --user is-active "lead-session@$l.service" || true))"
   else
     systemctl --user disable "lead-session-agy@$l.service" 2>/dev/null || true
     systemctl --user enable "lead-session@$l.service" 2>/dev/null

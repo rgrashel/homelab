@@ -11,6 +11,7 @@ const E = process.env
 const die = m => { console.error(`dev-lead-slack: ${m}`); process.exit(2) }
 const TOKEN = (fs.readFileSync(E.ENV_FILE || die('ENV_FILE?'), 'utf8').match(/^SLACK_BOT_TOKEN=(.+)$/m) || [])[1]?.trim() || die('no SLACK_BOT_TOKEN')
 const LEAD = E.LEAD_NAME || 'dev-lead', CHANNEL = E.CHANNEL || die('CHANNEL?'), STATE = E.STATE_DIR || '/state'
+const ALERTS = E.ALERTS || ''   // optional second channel (#loop-alerts), read only: every new post is returned
 const ALLOW = new Set((E.ALLOW || '').split(',').map(s => s.trim()).filter(Boolean))
 const [HOST, PORT] = (E.LISTEN || die('LISTEN?')).split(':')
 const CURSOR = path.join(STATE, 'cursor.json'), DIRCACHE = path.join(STATE, 'users.json')
@@ -85,7 +86,7 @@ const mentionize = t => t.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((p, i) => i % 
 const TOOLS = [
   { name: 'slack_post', description: `Post a message in #leads as ${LEAD} (standard Markdown; tables need a blank line before them). Write @lab-lead, @rgrashel, @ground-control-lead etc. to mention someone; a post that mentions no one reaches no lead. Never post secrets.`,
     inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'the message' } }, required: ['text'] } },
-  { name: 'slack_read', description: `New messages in #leads since your last read (oldest first), each with post_id, time (UTC), author and text, and attached files (file_id, name). By default only messages that mention @${LEAD}, @here/@channel, or come from rgrashel; all=true returns every new message. Call it at the start of a step and whenever Rick says "check Slack".`,
+  { name: 'slack_read', description: `New messages in #leads since your last read, plus every new #loop-alerts post (read only; labelled [#loop-alerts]) (oldest first), each with post_id, time (UTC), author and text, and attached files (file_id, name). By default only messages that mention @${LEAD}, @here/@channel, or come from rgrashel; all=true returns every new message. Call it at the start of a step and whenever Rick says "check Slack".`,
     inputSchema: { type: 'object', properties: { all: { type: 'boolean', description: 'every new message, not just those for you' }, peek: { type: 'boolean', description: 'do not move the read marker' } } } },
   { name: 'slack_react', description: 'React to a message in #leads: "eyes" = read, a reply follows; "inbox_tray" = read, nothing needed. Use one of them on every message addressed to you.',
     inputSchema: { type: 'object', properties: { post_id: { type: 'string' }, emoji: { type: 'string', enum: ['eyes', 'inbox_tray', 'white_check_mark'] } }, required: ['post_id', 'emoji'] } },
@@ -93,7 +94,17 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: { file_id: { type: 'string' } }, required: ['file_id'] } },
 ]
 
-const readCursor = () => { try { return JSON.parse(fs.readFileSync(CURSOR, 'utf8')).ts } catch { return null } }
+const readCursor = (f = CURSOR) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')).ts } catch { return null } }
+const ACURSOR = path.join(STATE, 'alerts-cursor.json')
+// New #loop-alerts posts since the last read (all of them: alerts are for every lead), oldest first.
+async function readAlerts(peek) {
+  if (!ALERTS) return []
+  const oldest = readCursor(ACURSOR) || String(Date.now() / 1000 - 3600)
+  const d = await api('conversations.history', { channel: ALERTS, oldest, limit: 200 }, true)
+  const msgs = (d.messages || []).sort((x, y) => +x.ts - +y.ts)
+  if (msgs.length && !peek) fs.writeFileSync(ACURSOR, JSON.stringify({ ts: msgs[msgs.length - 1].ts }))
+  return msgs.filter(m => m.user !== SELF).map(m => `[#loop-alerts | ${new Date(+m.ts * 1000).toISOString().slice(0, 16)}Z | ${NAME.get(m.user) || m.username || m.bot_id}]\n${msgText(m)}`)
+}
 async function call(name, a = {}) {
   await directory()
   if (name === 'slack_post') {
@@ -120,7 +131,8 @@ async function call(name, a = {}) {
     }
     if (msgs.length && !a.peek) fs.writeFileSync(CURSOR, JSON.stringify({ ts: msgs[msgs.length - 1].ts }))
     log(`read ${rows.length}/${msgs.length}${a.all ? ' all' : ''}${a.peek ? ' peek' : ''}`)
-    const skipped = msgs.filter(m => m.user !== SELF).length - rows.length   // not counting your own posts
+    rows.push(...await readAlerts(a.peek))
+    const skipped = msgs.filter(m => m.user !== SELF).length - rows.length + rows.filter(r => r.startsWith('[#loop-alerts')).length
     return rows.length ? rows.join('\n\n') + (skipped > 0 ? `\n\n(${skipped} other new messages not for you; all=true shows them)` : '')
       : `no new messages for you${skipped > 0 ? ` (${skipped} others; all=true shows them)` : ''}`
   }

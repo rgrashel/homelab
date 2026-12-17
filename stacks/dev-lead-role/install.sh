@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# dev-lead-role: dev-lead (Antigravity, Gemini Neon High, running as rick in Rick's Orca on rick-dev) takes over the
+# shirelto-lead role (Rick 2026-12-17: "use dev-lead as shirelto-lead"; the Claude Code shirelto-lead is retired,
+# ENGINE_shirelto_lead=off in stack lead-channel). Runs as lab-lead (full sudo on rick-dev); writes in rick's home:
+#   ~/shirelto-lead/memory/                 shirelto-lead's Claude memory, copied once (later edits are the agent's own)
+#   ~/.gemini/config/rules/*.md             role + Slack rules (this stack owns these two files)
+#   ~/.config/shirelto-lead/                LiteLLM MCP key (shirelto-lead's, mode 600) + stdio bridge for GitHub MCP
+#   ~/.gemini/config/mcp_config.json        adds server "shirelto-github" (the others are left as they are)
+# agy loads rules and MCP servers at session start: the running agent needs a new session to pick them up.
+set -euo pipefail
+cd "$(dirname "$0")"
+R=/home/rick G=$R/.gemini/config SRC=/home/shirelto-lead/.claude/projects/-home-shirelto-lead-work/memory
+sudo test -d "$G/rules"
+if ! sudo test -d "$R/shirelto-lead/memory"; then
+  sudo install -d -o rick -g rick -m 700 "$R/shirelto-lead"
+  sudo cp -a "$SRC" "$R/shirelto-lead/memory" && sudo chown -R rick:rick "$R/shirelto-lead/memory"
+  echo "memory copied: $(sudo ls "$R/shirelto-lead/memory" | wc -l) files"
+fi
+# the Slack rules file was dev-lead's own until now: keep its last own version once, outside the rules folder
+sudo test -e "$R/shirelto-lead/dev-lead-slack.md.before-20261217" || sudo cp -p "$G/rules/dev-lead-slack.md" "$R/shirelto-lead/dev-lead-slack.md.before-20261217"
+for f in rules/*.md; do sudo install -o rick -g rick -m 644 "$f" "$G/rules/$(basename "$f")"; done
+sudo install -d -o rick -g rick -m 700 "$R/.config/shirelto-lead"
+sudo install -o rick -g rick -m 600 secrets/litellm-mcp.key "$R/.config/shirelto-lead/litellm-mcp.key"
+sudo install -o rick -g rick -m 755 mcp-http-bridge.py "$R/.config/shirelto-lead/mcp-http-bridge.py"
+rm -rf secrets
+sudo test -e "$G/mcp_config.json.before-20261217" || sudo cp -p "$G/mcp_config.json" "$G/mcp_config.json.before-20261217"
+sudo python3 - "$G/mcp_config.json" <<'PY'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d.setdefault("mcpServers", {})["shirelto-github"] = {"command": "python3", "args": ["-u", "/home/rick/.config/shirelto-lead/mcp-http-bridge.py"],
+    "env": {"MCP_URL": "https://llm.lab.shirelto.com/github/mcp", "KEY_FILE": "/home/rick/.config/shirelto-lead/litellm-mcp.key"}}
+json.dump(d, open(p, "w"), indent=2); print("mcp servers:", ", ".join(d["mcpServers"]))
+PY
+# smoke test as rick: the bridge lists the GitHub tools
+n=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}' '{"jsonrpc":"2.0","method":"notifications/initialized"}' '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
+  | sudo -u rick env MCP_URL=https://llm.lab.shirelto.com/github/mcp KEY_FILE=$R/.config/shirelto-lead/litellm-mcp.key python3 -u $R/.config/shirelto-lead/mcp-http-bridge.py \
+  | python3 -c 'import json,sys
+for l in sys.stdin:
+  d=json.loads(l)
+  if d.get("id")==2: print(len(d.get("result",{}).get("tools",[])) if "result" in d else d.get("error"))')
+echo "dev-lead-role: shirelto-github tools via bridge: $n"

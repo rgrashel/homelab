@@ -16,8 +16,9 @@ services:
     environment:
       LISTEN: 100.111.97.35:8791          # tasmania, tailnet only
       ALLOW: 100.74.234.72,100.111.97.35  # rick-dev, tasmania
-      LEAD_NAME: dev-lead
+      LEAD_NAME: shirelto-lead            # Rick 2026-12-17: dev-lead (agy on rick-dev) IS shirelto-lead now, with its bot
       CHANNEL: C0CGU2X9LAW                # #leads
+      ALERTS: C0CGN1MKUD9                 # #loop-alerts, read only (shirelto-lead watches it)
       ENV_FILE: /run/dev-lead/env
       STATE_DIR: /state
     volumes:
