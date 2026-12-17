@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# it-proto-devup BUNDLE BRANCH: runs shirelto's dev-up for BRANCH in a throwaway container and screenshots the login page.
+# Docker for dev-up = a throwaway PRIVILEGED docker:dind sidecar (Rick 2026-12-17, option 2): nothing on greenland's own
+# Docker is touched; the sidecar, its network and its image store (anonymous volume) are deleted after the run.
+# Runner and converter Lambdas off (dev-up's own SHIRELTO_DEV_RUNNER/CONVERTER=off) for this first step.
+# Prints the run folder: out/login.png, out/result.json, out/devup.log, host.json. Managed by homelab stacks/it-proto.
+set -euo pipefail
+bundle=$(realpath "$1"); ref=$2
+run=$(mktemp -d "$HOME/it-proto/runs/$(date -u +%Y%m%dT%H%M%SZ)-devup.XXXX"); install -d "$run/out" "$run/work"
+id=it-proto-$(basename "$run" | tr -c 'A-Za-z0-9\n' - | tr 'A-Z' 'a-z')
+cache=$HOME/it-proto/cache; install -d "$cache/m2" "$cache/npm"
+cleanup() {
+  docker rm -f "$id" >/dev/null 2>&1 || true
+  docker rm -f -v "$id-dind" >/dev/null 2>&1 || true
+  docker network rm "$id" >/dev/null 2>&1 || true
+  # The sidecar's daemon writes into the checkout as root; remove it with a root container, by explicit path.
+  docker run --rm --user 0 --entrypoint rm -v "$run:/r" homelab/it-proto:step2 -rf /r/work >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+t0=$(date +%s.%N)
+docker network create "$id" >/dev/null
+# Docker listens on the sidecar's own loopback (tcp, for the test container that shares its network) and on its
+# unix socket (Floci mounts /var/run/docker.sock). australia's registry is plain http, as on rick-dev.
+docker run -d --rm --privileged --name "$id-dind" --network "$id" --dns 100.100.100.100 \
+  --cpus 8 --memory 12g -e DOCKER_TLS_CERTDIR= -v "$run/work:/work" \
+  docker:29-dind --host=unix:///var/run/docker.sock --host=tcp://127.0.0.1:2375 \
+  --insecure-registry australia.tail6fa71e.ts.net:5012 >/dev/null
+for _ in $(seq 1 60); do docker exec "$id-dind" docker info >/dev/null 2>&1 && break; sleep 0.5; done
+t1=$(date +%s.%N)
+set +e
+docker run --rm --name "$id" --network "container:$id-dind" --user "$(id -u):$(id -g)" \
+  --cpus 8 --memory 12g --pids-limit 8192 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:exec \
+  -e IT_HOST_START="$(date -u +%FT%T.%3NZ)" -e IT_REF="$ref" -e DOCKER_HOST=tcp://127.0.0.1:2375 \
+  -e SHIRELTO_DEV_RUNNER=off -e SHIRELTO_DEV_CONVERTER=off \
+  -e SHIRELTO_DEV_MYSQL_PORT=21000 -e SHIRELTO_DEV_SMTP_PORT=21001 -e SHIRELTO_DEV_MAIL_UI_PORT=21002 \
+  -e SHIRELTO_DEV_S3_PORT=21003 -e SHIRELTO_DEV_API_PORT=21004 -e SHIRELTO_DEV_UI_PORT=21005 \
+  -e SHIRELTO_PUBLIC_URL=http://127.0.0.1:21005 \
+  -v "$bundle:/in/repo.bundle:ro" -v "$run/out:/out" -v "$run/work:/work" \
+  -v "$cache/m2:/tmp/.m2" -v "$cache/npm:/tmp/.npm" \
+  homelab/it-proto:step3
+rc=$?
+set -e
+t2=$(date +%s.%N)
+awk -v a="$t0" -v b="$t1" -v c="$t2" -v rc="$rc" 'BEGIN{printf "{\"docker_exit\": %d, \"dind_ready_seconds\": %.2f, \"wall_seconds\": %.2f}\n", rc, b-a, c-a}' > "$run/host.json"
+echo "$run"

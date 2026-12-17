@@ -18,3 +18,12 @@ No code checkout, no Docker inside yet.
 Node 22.23.4 + dsh) clones BRANCH from a git bundle and runs either shirelto CI's package command (ci) or the build part of dev-up (devup: npm ci twice + Maven compile). The result is in
 `out/result.json` (checkout and build seconds, whether the app jar and the UI were built) and the log in `out/build.log`.
 cold = empty Maven/npm caches; warm = caches kept in ~/it-proto/cache. Undo: delete ~/it-proto/cache too.
+
+## Step 3: dev-up and a login-page screenshot (Rick 2026-12-17)
+
+`it-proto-devup BUNDLE BRANCH` on greenland runs `./mvnw -B exec:exec@dev-up` for BRANCH in a throwaway container
+(image homelab/it-proto:step3) and saves a Playwright screenshot of the app's address in `out/login.png`.
+dev-up's Docker is a throwaway **privileged** docker:dind sidecar (Rick chose this, option 2, over Sysbox, which would
+restart greenland's Docker and the engine, and over greenland's own Docker socket). The test container shares the
+sidecar's network, so dev-up's 127.0.0.1 ports work unchanged; address http://127.0.0.1:21005, no Tailscale routes.
+Runner and converter Lambdas are off for now. Everything but out/ and host.json is deleted after the run.
