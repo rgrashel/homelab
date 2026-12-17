@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# gh as ground-control-app (homelab stack lead-github): the leads' gh calls and git's GitHub logins use the app's
+# installation token, never Rick's account (Rick 2026-11-11). Same commands; only the identity changes.
+GH_TOKEN=$("$(dirname "$0")/gh-app-token") || { echo "gh (lead-github): could not get the app token" >&2; exit 1; }
+export GH_TOKEN
+# One line per call (time, caller pid's parent command, gh arguments), so the app's API budget can be attributed
+# (Rick 2026-11-11: "Somebody is holding out or not counting something"). Never the token.
+printf '%s %s gh %s\n' "$(date -u +%FT%TZ)" "$(ps -o args= -p $PPID 2>/dev/null | cut -c1-60 | tr ' ' '_')" "$*" | cut -c1-300 >> "${XDG_STATE_HOME:-$HOME/.local/state}/lead-github-calls.log" 2>/dev/null || true
+exec /usr/bin/gh "$@"

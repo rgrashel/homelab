@@ -48,6 +48,7 @@ for l in $LEADS; do
   # SearXNG search tool (SEARXNG_<lead>=1): for a lead whose ~/.claude.json no longer carries it (moved to its own user).
   sx=SEARXNG_$k; searx=""; [ "${!sx:-}" = 1 ] && searx=$HOME/.claude/mcp/searxng-search.mjs
   nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -V | tail -1 || true)
+  [ -n "$nodebin" ] || nodebin=$(command -v node || true)   # no nvm (rick on rick-dev: /usr/local/bin/node)
   python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" "$searx" "$nodebin" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
 lead, img, share, conf, state, ug, chat, mcpkey, files, searx, nodebin = sys.argv[1:]
@@ -104,6 +105,20 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   # UI_<lead>=orca in .env: the session runs in an Orca terminal (bin/lead-session-orca) instead of tmux (Rick 2026-12-16).
   u=UI_$k; printf 'LEAD_UI=%s\n' "${!u:-tmux}" >> "$conf/session/$l.env"
+  # BIN_<lead>=<dir> in .env: a lead that runs as rick (Rick 2026-12-17) gets its own tools first on PATH, inside its
+  # session only: the gh wrapper as ground-control-app (stack lead-as-rick) and git's GitHub logins through it, without
+  # touching rick's own gh login or ~/.gitconfig. lead-session sources this file.
+  b=BIN_$k; sh_env=$conf/session/$l.shell.env; rm -f "$sh_env"
+  if [ -n "${!b:-}" ]; then
+    { printf 'PATH=%s:$PATH\n' "${!b}"
+      if [ -x "${!b}/gh" ]; then
+        printf 'GIT_CONFIG_COUNT=4\n'
+        i=0; for h in https://github.com https://gist.github.com; do
+          printf 'GIT_CONFIG_KEY_%d=credential.%s.helper\nGIT_CONFIG_VALUE_%d=\n' $i "$h" $i; i=$((i+1))
+          printf "GIT_CONFIG_KEY_%d=credential.%s.helper\nGIT_CONFIG_VALUE_%d='!%s/gh auth git-credential'\n" $i "$h" $i "${!b}"; i=$((i+1))
+        done
+      fi; } > "$sh_env"
+  fi
   # REPOS_<lead>="owner/repo ...": cloned to ~/repos/<repo> and added as Orca projects (Rick 2026-12-16).
   r=REPOS_$k; [ -n "${!r:-}" ] && printf 'LEAD_REPOS=%s\n' "${!r}" >> "$conf/session/$l.env"
   # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
