@@ -17,7 +17,7 @@ t1=$(ts); t2=$t1; t3=$t1; mark "clone done"
 if [ $rc -eq 0 ]; then
   cd /work/src
   if [ "${IT_PROFILE:-0}" = 1 ]; then
-    { env PS4='+ ${EPOCHREALTIME} ${BASH_SOURCE##*/}:${LINENO} ${FUNCNAME[0]:-main}: ' SHELLOPTS=xtrace \
+    { env PS4='+ ${EPOCHREALTIME} ${BASH_SOURCE:+${BASH_SOURCE##*/}}:${LINENO} ${FUNCNAME:+${FUNCNAME[0]}}: ' SHELLOPTS=xtrace \
         timeout 900 ./mvnw -gs "$MAVEN_GLOBAL_SETTINGS" -B --no-transfer-progress exec:exec@dev-up 2>&1; } | stamp >> /out/devup.log
     rc=${PIPESTATUS[0]}
   else
