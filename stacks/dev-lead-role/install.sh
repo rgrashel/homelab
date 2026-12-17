@@ -4,7 +4,7 @@
 # ENGINE_shirelto_lead=off in stack lead-channel). Runs as lab-lead (full sudo on rick-dev); writes in rick's home:
 #   ~/shirelto-lead/memory/                 shirelto-lead's Claude memory, copied once (later edits are the agent's own)
 #   ~/.gemini/config/rules/*.md             role + Slack rules (this stack owns these two files)
-#   ~/.config/shirelto-lead/                LiteLLM MCP key (shirelto-lead's, mode 600) + stdio bridge for GitHub MCP
+#   ~/.config/shirelto-lead/                LiteLLM MCP key (shirelto-lead's, mode 600) + stdio bridge for GitHub MCP + slack-watch.py
 #   ~/.gemini/config/mcp_config.json        adds server "shirelto-github" (the others are left as they are)
 # agy loads rules and MCP servers at session start: the running agent needs a new session to pick them up.
 set -euo pipefail
@@ -22,6 +22,7 @@ for f in rules/*.md; do sudo install -o rick -g rick -m 644 "$f" "$G/rules/$(bas
 sudo install -d -o rick -g rick -m 700 "$R/.config/shirelto-lead"
 sudo install -o rick -g rick -m 600 secrets/litellm-mcp.key "$R/.config/shirelto-lead/litellm-mcp.key"
 sudo install -o rick -g rick -m 755 mcp-http-bridge.py "$R/.config/shirelto-lead/mcp-http-bridge.py"
+sudo install -o rick -g rick -m 755 slack-watch.py "$R/.config/shirelto-lead/slack-watch.py"   # Slack poller, fixed path (was in an agy scratch dir)
 rm -rf secrets
 sudo test -e "$G/mcp_config.json.before-20261217" || sudo cp -p "$G/mcp_config.json" "$G/mcp_config.json.before-20261217"
 sudo python3 - "$G/mcp_config.json" <<'PY'
