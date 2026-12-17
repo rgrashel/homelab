@@ -12,6 +12,26 @@ if [ $rc -eq 0 ]; then
   cd /work/src
   timeout 900 ./mvnw -gs "$MAVEN_GLOBAL_SETTINGS" -B --no-transfer-progress exec:exec@dev-up >> /out/devup.log 2>&1; rc=$?
   t2=$(ts)
+  if [ "${IT_MODE:-shot}" = serve ]; then
+    # Serve mode (it-proto-up): no screenshot and no dsh. dev-up's services listen on 127.0.0.1 only (compose.yaml), so
+    # socat forwards the app and Mailpit from this network's eth0, where greenland's published ports land; the container
+    # then stays up until IT_TTL_SECONDS pass or it-proto-down removes it.
+    if [ $rc -eq 0 ]; then
+      ip=$(ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1)
+      for p in "$SHIRELTO_DEV_UI_PORT" "$SHIRELTO_DEV_MAIL_UI_PORT"; do
+        socat "TCP-LISTEN:$p,bind=$ip,fork,reuseaddr" "TCP:127.0.0.1:$p" &
+      done
+    fi
+    node -e '
+const [rc, t0, t1, t2, ref, commit, app, mail] = process.argv.slice(1);
+require("fs").writeFileSync("/out/ready.json", JSON.stringify({ devup_exit: +rc, ref, commit,
+  checkout_seconds: +(t1 - t0).toFixed(2), devup_seconds: +(t2 - t1).toFixed(2), app, mail }, null, 2) + "\n");
+' "$rc" "$t0" "$t1" "$t2" "$IT_REF" "$(git -C /work/src rev-parse --short HEAD 2>/dev/null)" "$SHIRELTO_PUBLIC_URL" "${IT_MAIL_URL:-}"
+    [ $rc -eq 0 ] || exit $rc
+    trap 'exit 0' TERM
+    sleep "${IT_TTL_SECONDS:-3600}" & wait $!
+    exit 0
+  fi
   node /opt/it/shot.cjs "$SHIRELTO_PUBLIC_URL" /out/login.png > /out/shot.json 2>> /out/devup.log; shot_rc=$?
   t3=$(ts)
 fi

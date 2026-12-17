@@ -27,3 +27,10 @@ dev-up's Docker is a throwaway **privileged** docker:dind sidecar (Rick chose th
 restart greenland's Docker and the engine, and over greenland's own Docker socket). The test container shares the
 sidecar's network, so dev-up's 127.0.0.1 ports work unchanged; address http://127.0.0.1:21005, no Tailscale routes.
 Runner and converter Lambdas are off for now. Everything but out/ and host.json is deleted after the run.
+
+## Step 4: app and Mailpit only, for a builder elsewhere (2026-12-17)
+
+`it-proto-up BUNDLE BRANCH [MINUTES]` runs plain dev-up (SHIRELTO_DEV_TAILSCALE=off) in the same throwaway sidecar setup and
+exposes only the app and Mailpit on greenland's tailnet address (`http://greenland.tail6fa71e.ts.net:<port>`). No dsh:
+the builder tests from its own host. It prints ready.json once dev-up answers; `it-proto-down RUN` removes the run, and a
+reaper removes it after MINUTES (default 60) anyway.

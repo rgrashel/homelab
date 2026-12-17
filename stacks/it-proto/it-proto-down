@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# it-proto-down RUN: removes one it-proto-up run (its two containers, network, the sidecar's volume, and the checkout).
+# Acts only on the names recorded in RUN/id. Managed by homelab stacks/it-proto.
+set -uo pipefail
+run=$(realpath "$1"); id=$(cat "$run/id") || exit 1
+case $id in it-proto-*) ;; *) echo "it-proto-down: unexpected id '$id'" >&2; exit 1;; esac
+docker rm -f "$id" >/dev/null 2>&1
+docker rm -f -v "$id-dind" >/dev/null 2>&1
+docker network rm "$id" >/dev/null 2>&1
+docker run --rm --user 0 --entrypoint rm -v "$run:/r" homelab/it-proto:step2 -rf /r/work >/dev/null 2>&1
+echo "removed $id"
