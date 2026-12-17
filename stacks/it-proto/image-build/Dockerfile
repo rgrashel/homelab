@@ -1,8 +1,9 @@
 # it-proto step 2 (Rick 2026-12-17): the throwaway runner checks out a branch and builds it, to time the build.
 # Toolchain = shirelto's CI: JDK 25 (pom maven.compiler.release), Node 22.23.4 (pom/application.properties pin, same
 # tarball and SHA-256 as stacks/ci-runner), Maven and npm through the package-proxy caches on australia.
+# unzip: without it the Maven wrapper fetches the .tar.gz and fails the pinned zip SHA-256 (2026-12-17).
 FROM eclipse-temurin:25-jdk-noble
-RUN apt-get update && apt-get install -y --no-install-recommends git xz-utils curl ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends git xz-utils unzip curl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 ARG NODE_VERSION=22.23.4
 ARG NODE_SHA256=1805bcd35e6815559bd2eb97db438d3fdb0eb3a5e6a977b7c1badca76337e9ce
