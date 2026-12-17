@@ -1,0 +1,15 @@
+# Managed by homelab stacks/image-prewarm: one pre-pull pass (see prewarm.sh). Started by the timer every 15 s.
+[Unit]
+Description=homelab: pre-pull new shirelto images from australia's registry
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=lab-lead
+Group=lab-lead
+SupplementaryGroups=docker
+StateDirectory=image-prewarm
+ExecStart=/bin/bash /home/lab-lead/.homelab/stacks/image-prewarm/prewarm.sh
+TimeoutStartSec=30min
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,11 @@
+# Managed by homelab stacks/image-prewarm: a pass 15 s after the last one ended (a oneshot never overlaps itself).
+[Unit]
+Description=homelab: image pre-warm every 15 s
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
