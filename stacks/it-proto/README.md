@@ -21,7 +21,7 @@ cold = empty Maven/npm caches; warm = caches kept in ~/it-proto/cache. Undo: del
 
 ## Step 3: dev-up and a login-page screenshot (Rick 2026-12-17)
 
-`it-proto-devup BUNDLE BRANCH` on greenland runs `./mvnw -B exec:exec@dev-up` for BRANCH in a throwaway container
+`it-proto-devup BUNDLE BRANCH` on greenland runs dev-setup, then dev-api and dev-ui (dev-up itself requires Tailscale) for BRANCH in a throwaway container
 (image homelab/it-proto:step3) and saves a Playwright screenshot of the app's address in `out/login.png`.
 dev-up's Docker is a throwaway **privileged** docker:dind sidecar (Rick chose this, option 2, over Sysbox, which would
 restart greenland's Docker and the engine, and over greenland's own Docker socket). The test container shares the
