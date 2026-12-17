@@ -1,0 +1,2 @@
+# lab-lead: full admin on every host (rick-dev 2026-12-16; lab hosts 2026-12-17, Rick). Installed as /etc/sudoers.d/lab-lead.
+lab-lead ALL=(ALL:ALL) NOPASSWD: ALL

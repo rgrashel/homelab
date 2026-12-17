@@ -1,0 +1,10 @@
+# Managed by homelab stacks/lab-lead-sudo: gives lab-lead full sudo (Rick 2026-12-17: "Yes, give lab-lead full sudo on
+# all three ... YOU however are the lab-lead and you need full admin on all machines"). Replaces the scoped
+# /etc/sudoers.d/lab-lead from stacks/lab-user. The rule is written here, checked with visudo, then moved into place, so a
+# bad file never lands. Started once by install.sh; Type=oneshot, nothing stays running.
+[Unit]
+Description=homelab: full sudo for lab-lead
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'umask 337; t=/etc/sudoers.d/.lab-lead.new; printf "%%s\\n" "# Managed by homelab stacks/lab-lead-sudo (Rick 2026-12-17)." "lab-lead ALL=(ALL:ALL) NOPASSWD: ALL" > $$t && chown root:root $$t && chmod 440 $$t && visudo -cf $$t && mv -f $$t /etc/sudoers.d/lab-lead'

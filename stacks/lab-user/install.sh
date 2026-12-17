@@ -68,22 +68,18 @@ GIT
 sudo install -o "$USER_NAME" -g "$USER_NAME" -m 644 "$tmp_git" "/home/$USER_NAME/.gitconfig"
 rm -f "$tmp_git"
 
-# 6. Sudoers. Lab hosts: scoped (lab-hosts.sudoers). rick-dev: full admin, an exception to the scoped rule (Rick
-# 2026-12-16: "I do need you to have admin rights to my rick-dev environment. To install things, look at things,
-# monitoring things"; until then rick-dev had no sudo for lab-lead). Applied once by rick (lab-lead cannot sudo there yet).
-if [ "$H" = rick-dev ]; then
-  sudo visudo -cf sudoers/rick-dev.sudoers >/dev/null
-  sudo install -o root -g root -m 440 sudoers/rick-dev.sudoers /etc/sudoers.d/lab-lead
-else
-  # The unit installer apply.sh uses (see homelab-install-units); installed before the sudoers rule that names it.
+# 6. Sudoers: full admin for lab-lead on every host (rick-dev since 2026-12-16; tasmania, australia, greenland since
+# 2026-12-17, Rick: "you need full admin on all machines"; the scoped lab-hosts rule is retired). Same file as
+# stacks/lab-lead-sudo installs. The unit installer apply.sh uses stays installed on the lab hosts.
+if [ "$H" != rick-dev ]; then
   sudo install -o root -g root -m 755 homelab-install-units /usr/local/sbin/homelab-install-units
-  sudo visudo -cf sudoers/lab-hosts.sudoers >/dev/null
-  sudo install -o root -g root -m 440 sudoers/lab-hosts.sudoers /etc/sudoers.d/lab-lead
 fi
+sudo visudo -cf sudoers/lab-lead.sudoers >/dev/null
+sudo install -o root -g root -m 440 sudoers/lab-lead.sudoers /etc/sudoers.d/lab-lead
 
 # 7. Package helper on every machine, rick-dev included (Rick, 2026-12-13): apt through homelab-packages only.
 sudo install -o root -g root -m 755 homelab-packages /usr/local/sbin/homelab-packages
 sudo visudo -cf sudoers/packages.sudoers >/dev/null
 sudo install -o root -g root -m 440 sudoers/packages.sudoers /etc/sudoers.d/lab-lead-packages
 
-echo "lab-user ($H): $(id "$USER_NAME") sudoers=$(sudo test -f /etc/sudoers.d/lab-lead && echo scoped || echo none) packages=$(sudo test -f /etc/sudoers.d/lab-lead-packages && echo yes || echo no)"
+echo "lab-user ($H): $(id "$USER_NAME") sudoers=$(sudo test -f /etc/sudoers.d/lab-lead && echo full || echo none) packages=$(sudo test -f /etc/sudoers.d/lab-lead-packages && echo yes || echo no)"

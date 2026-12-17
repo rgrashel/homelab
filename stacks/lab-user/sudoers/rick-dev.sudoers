@@ -1,2 +1,0 @@
-# lab-lead on rick-dev: full admin (Rick 2026-12-16, see install.sh step 6). Installed as /etc/sudoers.d/lab-lead.
-lab-lead ALL=(ALL:ALL) NOPASSWD: ALL
