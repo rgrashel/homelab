@@ -14,12 +14,16 @@ if [ $rc -eq 0 ]; then
   t2=$(ts)
   if [ "${IT_MODE:-shot}" = serve ]; then
     # Serve mode (it-proto-up): no screenshot and no dsh. dev-up's services listen on 127.0.0.1 only (compose.yaml), so
-    # socat forwards the app and Mailpit from this network's eth0, where greenland's published ports land; the container
-    # then stays up until IT_TTL_SECONDS pass or it-proto-down removes it.
+    # socat terminates TLS on this network's eth0 (where greenland's published ports land) and forwards the app, Mailpit
+    # and the documents gate to 127.0.0.1, as Tailscale Serve does on rick-dev: the session cookie is Secure, so a remote
+    # browser needs https (measured 2026-12-17). The certificate is self-signed, made per run, and dies with the container.
+    # The container then stays up until IT_TTL_SECONDS pass or it-proto-down removes it.
     if [ $rc -eq 0 ]; then
       ip=$(ip -4 -o addr show eth0 | awk '{print $4}' | cut -d/ -f1)
-      for p in "$SHIRELTO_DEV_UI_PORT" "$SHIRELTO_DEV_MAIL_UI_PORT"; do
-        socat "TCP-LISTEN:$p,bind=$ip,fork,reuseaddr" "TCP:127.0.0.1:$p" &
+      openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=$IT_PUBLIC_HOST" -addext "subjectAltName=DNS:$IT_PUBLIC_HOST" \
+        -keyout /tmp/it-tls.key -out /tmp/it-tls.crt 2>/dev/null
+      for p in "$SHIRELTO_DEV_UI_PORT" "$SHIRELTO_DEV_MAIL_UI_PORT" "$SHIRELTO_DEV_S3_PORT"; do
+        socat "OPENSSL-LISTEN:$p,bind=$ip,cert=/tmp/it-tls.crt,key=/tmp/it-tls.key,verify=0,fork,reuseaddr" "TCP:127.0.0.1:$p" &
       done
     fi
     node -e '

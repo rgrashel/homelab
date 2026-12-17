@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # it-proto-up BUNDLE BRANCH [MINUTES]: brings up shirelto's dev stack for BRANCH in a throwaway container on greenland
-# (plain dev-up, SHIRELTO_DEV_TAILSCALE=off) and exposes only the app and Mailpit on greenland's tailnet address, for a
+# (plain dev-up, SHIRELTO_DEV_TAILSCALE=off) and exposes only the app, Mailpit and the documents gate over https (self-signed, per run) on greenland's tailnet address, for a
 # builder elsewhere to test against. No dsh in the loop. Prints ready.json (app and mail URLs, run folder) once dev-up
 # answers. Everything is removed after MINUTES (default 60) or by it-proto-down RUN. Same throwaway privileged
 # Docker-in-Docker sidecar as it-proto-devup (Rick 2026-12-17). Managed by homelab stacks/it-proto.
@@ -16,25 +16,25 @@ for b in $(seq 22000 10 22990); do
   ss -ltnH | awk '{print $4}' | grep -qE ":($b|$((b+1))|$((b+2))|$((b+3))|$((b+4))|$((b+5)))\$" || { base=$b; break; }
 done
 [ -n "$base" ] || { echo "it-proto-up: no free port block in 22000-22995" >&2; exit 1; }
-ui=$((base+5)); mail=$((base+2))
+ui=$((base+5)); mail=$((base+2)); s3=$((base+3))
 echo "$id" > "$run/id"
 down() { "$HOME/.local/bin/it-proto-down" "$run" >/dev/null 2>&1 || true; }
 trap down ERR INT TERM
 t0=$(date +%s.%N)
 docker network create "$id" >/dev/null
 docker run -d --rm --privileged --name "$id-dind" --network "$id" \
-  -p "$tsip:$ui:$ui" -p "$tsip:$mail:$mail" \
+  -p "$tsip:$ui:$ui" -p "$tsip:$mail:$mail" -p "$tsip:$s3:$s3" \
   --cpus 8 --memory 12g -e DOCKER_TLS_CERTDIR= -v "$run/work:/work" \
   docker:29-dind --tls=false --insecure-registry australia.tail6fa71e.ts.net:5012 >/dev/null
 for _ in $(seq 1 60); do docker exec "$id-dind" docker info >/dev/null 2>&1 && break; sleep 0.5; done
 docker run -d --rm --name "$id" --network "container:$id-dind" --user "$(id -u):$(id -g)" \
   --cpus 8 --memory 12g --pids-limit 8192 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:exec \
-  -e IT_MODE=serve -e IT_TTL_SECONDS=$((minutes*60)) -e IT_MAIL_URL="http://$host:$mail" \
+  -e IT_MODE=serve -e IT_TTL_SECONDS=$((minutes*60)) -e IT_PUBLIC_HOST="$host" -e IT_MAIL_URL="https://$host:$mail" \
   -e IT_HOST_START="$(date -u +%FT%T.%3NZ)" -e IT_REF="$ref" -e DOCKER_HOST=tcp://127.0.0.1:2375 \
   -e SHIRELTO_DEV_TAILSCALE=off -e SHIRELTO_DEV_CONVERTER=off \
   -e SHIRELTO_DEV_MYSQL_PORT=$base -e SHIRELTO_DEV_SMTP_PORT=$((base+1)) -e SHIRELTO_DEV_MAIL_UI_PORT=$mail \
   -e SHIRELTO_DEV_S3_PORT=$((base+3)) -e SHIRELTO_DEV_API_PORT=$((base+4)) -e SHIRELTO_DEV_UI_PORT=$ui \
-  -e SHIRELTO_PUBLIC_URL="http://$host:$ui" \
+  -e SHIRELTO_PUBLIC_URL="https://$host:$ui" -e SHIRELTO_DOCUMENTS_S3_PUBLIC_ENDPOINT="https://$host:$s3" \
   -v "$bundle:/in/repo.bundle:ro" -v "$run/out:/out" -v "$run/work:/work" \
   -v "$cache/m2:/tmp/.m2" -v "$cache/npm:/tmp/.npm" \
   homelab/it-proto:step3 >/dev/null

@@ -31,6 +31,7 @@ Runner and converter Lambdas are off for now. Everything but out/ and host.json 
 ## Step 4: app and Mailpit only, for a builder elsewhere (2026-12-17)
 
 `it-proto-up BUNDLE BRANCH [MINUTES]` runs plain dev-up (SHIRELTO_DEV_TAILSCALE=off) in the same throwaway sidecar setup and
-exposes only the app and Mailpit on greenland's tailnet address (`http://greenland.tail6fa71e.ts.net:<port>`). No dsh:
+exposes only the app, Mailpit and the documents gate on greenland's tailnet address over https with a per-run self-signed
+certificate (`https://greenland.tail6fa71e.ts.net:<port>`; the session cookie is Secure, so plain http fails sign-in). No dsh:
 the builder tests from its own host. It prints ready.json once dev-up answers; `it-proto-down RUN` removes the run, and a
 reaper removes it after MINUTES (default 60) anyway.
