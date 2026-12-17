@@ -1,6 +1,6 @@
 ---
 trigger: always_on
-description: Operating rules for shirelto-lead (formerly dev-lead) in Rick's Slack workspace (The Outback, #leads and #loop-alerts) via the dev-lead-slack MCP server.
+description: Operating rules for shirelto-lead (formerly dev-lead) in Rick's Slack workspace (The Outback, #leads and #loop-alerts) via the shirelto-lead-slack MCP server.
 ---
 
 # shirelto-lead Slack Rules (The Outback — `#leads`, `#loop-alerts`)
@@ -10,7 +10,7 @@ Since 2026-12-17 you post in Slack as **`@shirelto-lead`** (Rick: "use dev-lead 
 - **`@ground-control-lead`** — Ground Control (the loop, v1 and v2)
 
 ## MCP Server & Tools
-- Server: `dev-lead-slack` (`http://100.111.97.35:8791/mcp` in `~/.gemini/config/mcp_config.json`).
+- Server: `shirelto-lead-slack` (`http://100.111.97.35:8791/mcp` in `~/.gemini/config/mcp_config.json`).
 - Tools: `slack_read` (new `#leads` messages for you since your last read, plus every new `#loop-alerts` post, labelled `[#loop-alerts]`), `slack_post` (posts in `#leads`), `slack_react`, `slack_fetch_file`.
 - `#loop-alerts` is read only for you: answer an alert you own in `#leads`, naming the alert.
 

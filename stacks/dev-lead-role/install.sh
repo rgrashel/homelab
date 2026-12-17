@@ -18,6 +18,8 @@ if ! sudo test -d "$R/shirelto-lead/memory"; then
 fi
 # the Slack rules file was dev-lead's own until now: keep its last own version once, outside the rules folder
 sudo test -e "$R/shirelto-lead/dev-lead-slack.md.before-20261217" || sudo cp -p "$G/rules/dev-lead-slack.md" "$R/shirelto-lead/dev-lead-slack.md.before-20261217"
+# 2026-12-17: the Slack rules and MCP server are named shirelto-lead-slack (were dev-lead-slack; the old rules file is this stack's own)
+sudo rm -f "$G/rules/dev-lead-slack.md"
 for f in rules/*.md; do sudo install -o rick -g rick -m 644 "$f" "$G/rules/$(basename "$f")"; done
 sudo install -d -o rick -g rick -m 700 "$R/.config/shirelto-lead"
 sudo install -o rick -g rick -m 600 secrets/litellm-mcp.key "$R/.config/shirelto-lead/litellm-mcp.key"
@@ -28,7 +30,9 @@ sudo test -e "$G/mcp_config.json.before-20261217" || sudo cp -p "$G/mcp_config.j
 sudo python3 - "$G/mcp_config.json" <<'PY'
 import json, sys
 p = sys.argv[1]; d = json.load(open(p))
-d.setdefault("mcpServers", {})["shirelto-github"] = {"command": "python3", "args": ["-u", "/home/rick/.config/shirelto-lead/mcp-http-bridge.py"],
+m = d.setdefault("mcpServers", {})
+if "dev-lead-slack" in m: m["shirelto-lead-slack"] = m.pop("dev-lead-slack")
+m["shirelto-github"] = {"command": "python3", "args": ["-u", "/home/rick/.config/shirelto-lead/mcp-http-bridge.py"],
     "env": {"MCP_URL": "https://llm.lab.shirelto.com/github/mcp", "KEY_FILE": "/home/rick/.config/shirelto-lead/litellm-mcp.key"}}
 json.dump(d, open(p, "w"), indent=2); print("mcp servers:", ", ".join(d["mcpServers"]))
 PY
