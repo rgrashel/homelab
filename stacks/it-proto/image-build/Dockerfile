@@ -11,8 +11,10 @@ RUN set -e; cd /tmp && curl -fsSL -o node.txz https://nodejs.org/dist/v${NODE_VE
     && echo "${NODE_SHA256}  node.txz" | sha256sum -c - && mkdir -p /opt/node && tar -xJf node.txz -C /opt/node --strip-components=1 \
     && rm node.txz
 ENV PATH=/opt/node/bin:$PATH
-ARG DSH=0.2.2-rc.1
-RUN npm install --global --no-fund --no-audit "@deepseek-ai/dsh@${DSH}" && npm cache clean --force
+# dsh: the exact install from the step 1 image (dsh 0.2.2-rc.1), not a fresh npm install: a fresh one resolves its
+# dependency ranges anew (2026-12-17 19:50Z it failed mid AWS SDK release: credential-provider-env@^3.972.91 not published).
+COPY --from=homelab/it-proto:step1 /usr/local/lib/node_modules/@deepseek-ai/dsh /opt/node/lib/node_modules/@deepseek-ai/dsh
+RUN ln -s ../lib/node_modules/@deepseek-ai/dsh/lib/bin.js /opt/node/bin/dsh && dsh --version
 COPY maven-settings.xml /opt/maven/settings.xml
 COPY entrypoint.sh /opt/it/entrypoint.sh
 ENV HOME=/tmp npm_config_registry=http://100.86.175.2:4873/ MVNW_REPOURL=http://100.86.175.2:5007/central \
