@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# it-proto-build BUNDLE BRANCH [ci|devup] [cold|warm]: one throwaway container clones BRANCH from the git bundle and builds
+# it the way CI does (ci) or the way dev-up does before booting (devup); see image-build/entrypoint.sh.
+# cold = empty Maven/npm caches (fresh per run); warm = caches kept in ~/it-proto/cache between runs.
+# Prints the run folder (out/result.json, out/build.log, host.json). The checkout and caches of a cold run are deleted.
+# Managed by homelab stacks/it-proto.
+set -euo pipefail
+bundle=$(realpath "$1"); ref=$2; kind=${3:-ci}; mode=${4:-cold}
+run=$(mktemp -d "$HOME/it-proto/runs/$(date -u +%Y%m%dT%H%M%SZ)-build.XXXX"); install -d "$run/out" "$run/work"
+if [ "$mode" = warm ]; then cache=$HOME/it-proto/cache; else cache=$run/cache; fi
+install -d "$cache/m2" "$cache/npm"
+t0=$(date +%s.%N)
+set +e
+docker run --rm --name "it-proto-$(basename "$run" | tr -c 'A-Za-z0-9\n' -)" --user "$(id -u):$(id -g)" \
+  --cpus 8 --memory 12g --pids-limit 4096 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:exec \
+  -e IT_HOST_START="$(date -u +%FT%T.%3NZ)" -e IT_REF="$ref" -e IT_BUILD="$kind" \
+  -v "$bundle:/in/repo.bundle:ro" -v "$run/out:/out" -v "$run/work:/work" \
+  -v "$cache/m2:/tmp/.m2" -v "$cache/npm:/tmp/.npm" \
+  homelab/it-proto:step2
+rc=$?
+set -e
+t1=$(date +%s.%N)
+echo "{\"docker_exit\": $rc, \"build\": \"$kind\", \"mode\": \"$mode\", \"wall_seconds\": $(awk -v a="$t0" -v b="$t1" 'BEGIN{printf "%.2f", b-a}')}" > "$run/host.json"
+rm -rf "${run:?}/work"; [ "$mode" = warm ] || rm -rf "${run:?}/cache"
+echo "$run"

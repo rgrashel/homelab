@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copied from stacks/ci-runner (2026-12-17) for it-proto step 2. Maven GLOBAL settings for the CI runners (stack ci-runner), at /opt/maven/settings.xml in the image. Every repository
+     is fetched through the Maven cache on australia (stack package-proxy, Reposilite, upstream Maven Central).
+     A global file because setup-java rewrites the user's ~/.m2/settings.xml in every job; workflows pass
+     -gs /opt/maven/settings.xml (MAVEN_ARGS), and Maven merges it with that user file. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
+  <mirrors>
+    <mirror>
+      <id>australia</id>
+      <name>Maven cache on australia (package-proxy)</name>
+      <mirrorOf>*</mirrorOf>
+      <url>http://100.86.175.2:5007/central</url>
+    </mirror>
+  </mirrors>
+</settings>

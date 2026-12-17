@@ -11,3 +11,10 @@ No code checkout, no Docker inside yet.
 - Run: `it-proto-run "prompt"` -> ~/it-proto/runs/<time>/{out/result.json,out/dsh.ndjson,host.json}.
   Container: --rm, not privileged, cap-drop ALL, read-only root, 4 CPUs / 4 GB, no Docker socket, only its in/out folders.
 - Undo: `docker rmi homelab/it-proto:step1`, remove ~/.config/it-proto, ~/it-proto, ~/.local/bin/it-proto-run, delete the key in LiteLLM.
+
+## Step 2: check out a branch and build it (Rick 2026-12-17)
+
+`it-proto-build BUNDLE BRANCH [ci|devup] [cold|warm]` on greenland: a throwaway container (image homelab/it-proto:step2, JDK 25 +
+Node 22.23.4 + dsh) clones BRANCH from a git bundle and runs either shirelto CI's package command (ci) or the build part of dev-up (devup: npm ci twice + Maven compile). The result is in
+`out/result.json` (checkout and build seconds, whether the app jar and the UI were built) and the log in `out/build.log`.
+cold = empty Maven/npm caches; warm = caches kept in ~/it-proto/cache. Undo: delete ~/it-proto/cache too.
