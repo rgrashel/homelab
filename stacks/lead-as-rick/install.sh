@@ -27,7 +27,7 @@ sudo install -d -m 700 -o rick -g rick "$R/.ssh"
 stop_user() {   # stop_user <user> <unit>...: stop and disable the named units that exist
   local u=$1; shift
   for unit in "$@"; do
-    sudo systemctl --user -M "$u@" cat "$unit" >/dev/null 2>&1 || continue
+    sudo systemctl --user -M "$u@" list-unit-files --no-legend "$unit" 2>/dev/null | grep -q . || continue   # (no "cat" with -M)
     sudo systemctl --user -M "$u@" disable --now "$unit" >/dev/null 2>&1 || true
     echo "$u: $unit $(sudo systemctl --user -M "$u@" is-active "$unit" 2>/dev/null || true), $(sudo systemctl --user -M "$u@" is-enabled "$unit" 2>/dev/null || true)"
   done
@@ -38,7 +38,7 @@ orca_scopes() {   # the Orca terminal host's units of <user>, by exact name
 if id "$L" >/dev/null 2>&1; then
   st=$(sudo systemctl --user -M "$L@" is-active "lead-session@$L.service" 2>/dev/null || true)
   if [ "$st" = active ]; then   # close its Orca terminal (ends the Claude session cleanly), then the unit
-    sudo -u "$L" XDG_RUNTIME_DIR=/run/user/$(id -u "$L") bash -c 'set -a; . ~/.config/lead-channel/session/ground-control-lead.env; ~/.local/bin/lead-session-orca stop ground-control-lead' || true
+    sudo -u "$L" XDG_RUNTIME_DIR=/run/user/$(id -u "$L") LEAD_DIR="$OLD" "$G/.local/bin/lead-session-orca" stop "$L" || true
     sleep 3
   fi
   stop_user "$L" "lead-session@$L.service" orca-agy-token-sync.path orca-agy-token-sync.service orca-server.service
