@@ -47,6 +47,8 @@ for l in $LEADS; do
   fi
   # SearXNG search tool (SEARXNG_<lead>=1): for a lead whose ~/.claude.json no longer carries it (moved to its own user).
   sx=SEARXNG_$k; searx=""; [ "${!sx:-}" = 1 ] && searx=$HOME/.claude/mcp/searxng-search.mjs
+  # the script lives in this stack (files/, copied from the hand-installed one, same sha256): install it if missing
+  if [ -n "$searx" ] && [ ! -e "$searx" ]; then install -d -m 755 "$(dirname "$searx")"; install -m 644 files/searxng-search.mjs "$searx"; fi
   nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -V | tail -1 || true)
   [ -n "$nodebin" ] || nodebin=$(command -v node || true)   # no nvm (rick on rick-dev: /usr/local/bin/node)
   python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" "$searx" "$nodebin" > "$conf/mcp/$l.json" <<'PY'
