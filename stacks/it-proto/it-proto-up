@@ -24,6 +24,7 @@ t0=$(date +%s.%N)
 docker network create "$id" >/dev/null
 docker run -d --rm --privileged --name "$id-dind" --network "$id" \
   -p "$tsip:$ui:$ui" -p "$tsip:$mail:$mail" -p "$tsip:$s3:$s3" \
+  --add-host "$host:$tsip" \
   --cpus 8 --memory 12g -e DOCKER_TLS_CERTDIR= -v "$run/work:/work" \
   docker:29-dind --tls=false --insecure-registry australia.tail6fa71e.ts.net:5012 >/dev/null
 for _ in $(seq 1 60); do docker exec "$id-dind" docker info >/dev/null 2>&1 && break; sleep 0.5; done
@@ -31,9 +32,9 @@ docker run -d --rm --name "$id" --network "container:$id-dind" --user "$(id -u):
   --cpus 8 --memory 12g --pids-limit 8192 --cap-drop ALL --security-opt no-new-privileges --read-only --tmpfs /tmp:exec \
   -e IT_MODE=serve -e IT_TTL_SECONDS=$((minutes*60)) -e IT_PUBLIC_HOST="$host" -e IT_MAIL_URL="https://$host:$mail" \
   -e IT_HOST_START="$(date -u +%FT%T.%3NZ)" -e IT_REF="$ref" -e DOCKER_HOST=tcp://127.0.0.1:2375 \
-  -e SHIRELTO_DEV_TAILSCALE=off -e SHIRELTO_DEV_CONVERTER=off \
+  -e SHIRELTO_DEV_TAILSCALE=off -e SHIRELTO_DEV_RUNNER=on -e SHIRELTO_DEV_CONVERTER=on \
   -e SHIRELTO_DEV_MYSQL_PORT=$base -e SHIRELTO_DEV_SMTP_PORT=$((base+1)) -e SHIRELTO_DEV_MAIL_UI_PORT=$mail \
-  -e SHIRELTO_DEV_S3_PORT=$((base+3)) -e SHIRELTO_DEV_API_PORT=$((base+4)) -e SHIRELTO_DEV_UI_PORT=$ui \
+  -e SHIRELTO_DEV_S3_PORT=$((base+3)) -e SHIRELTO_DEV_API_PORT=$((base+4)) -e SHIRELTO_DEV_UI_PORT=$ui -e SHIRELTO_DEV_RUNNER_PORT=$((base+6)) \
   -e SHIRELTO_PUBLIC_URL="https://$host:$ui" -e SHIRELTO_DOCUMENTS_S3_PUBLIC_ENDPOINT="https://$host:$s3" \
   -v "$bundle:/in/repo.bundle:ro" -v "$run/out:/out" -v "$run/work:/work" \
   -v "$cache/m2:/tmp/.m2" -v "$cache/npm:/tmp/.npm" \
