@@ -23,8 +23,10 @@ GROUNDCONTROL_GITHUB_REPOSITORIES=shirelto/ground-control-v2,shirelto/shirelto
 # The startup pause was removed after ground-control-lead's resume 2026-12-14 15:50Z (it read on every restart).
 GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
 
-GROUNDCONTROL_POLICY_MAX_RUNS=5
-GROUNDCONTROL_POLICY_BUILDER_SLOTS=3
+# 20 runs / 10 builders since 2026-12-18 (Rick in #leads: "I want 10 builder slots." "I want 20 run slots.", with greenland back
+# in the DeepSeek pool); were 5 and 3.
+GROUNDCONTROL_POLICY_MAX_RUNS=20
+GROUNDCONTROL_POLICY_BUILDER_SLOTS=10
 # 2 since 2026-12-17 (Rick yes; was 1 from the example file, not sized for tasmania: 14 cores, 28 GB)
 GROUNDCONTROL_POLICY_BUILD_SLOTS=2
 GROUNDCONTROL_POLICY_NO_CI=false
