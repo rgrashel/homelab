@@ -1,0 +1,6 @@
+[Unit]
+Description=Flag v2 brief standards checks over 2 min to Slack #loop-alerts (homelab stack brief-check-watch)
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /home/lab-lead/homelab/stacks/brief-check-watch/brief-check-watch.py
+TimeoutStartSec=60
