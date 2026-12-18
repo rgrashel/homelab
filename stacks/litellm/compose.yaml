@@ -67,6 +67,9 @@ services:
       LITELLM_ENABLE_MCP_STDIO: "true"
       # stdio commands are allowlisted (npx, uvx, ... by default); ours is the pinned GitHub MCP server program.
       LITELLM_MCP_STDIO_EXTRA_COMMANDS: "github-mcp-server"
+      # MCP tool-call timeout (default 60 s). v2's check_brief runs a Codex + Sol check with its own 300 s timeout and
+      # was cut at 60 s (log 2026-12-18 06:08-06:16Z); 360 s leaves margin. Agreed in #leads 2026-12-18 (ground-control-lead).
+      LITELLM_MCP_CLIENT_TIMEOUT: "360"
     volumes:
       - ./config:/app/config:ro
       - ./bin/github-mcp-server:/opt/mcp/github-mcp-server:ro      # GitHub MCP server v2.1.0 (render-secrets.sh)
