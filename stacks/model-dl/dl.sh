@@ -27,6 +27,17 @@ with open("files.tsv", "w") as f, open("sha256.txt", "w") as s:
 print(f'model-dl: {len(m["siblings"])} files, {sum(1 for x in m["siblings"] if x.get("lfs"))} LFS, '
       f'{sum(x.get("size") or 0 for x in m["siblings"]) / 1e9:.1f} GB')
 PY
+# SEED (optional, job env): a finished model-dl job dir on this host. Files whose Hub sha256 equals one in SEED's sha256.txt
+# are copied from it instead of downloaded (local cp, never a link: the seed may be a live engine's pack). The final
+# sha256 check below covers the copies too.
+if [ -n "${SEED:-}" ] && [ -f "$SEED/sha256.txt" ]; then
+  n=0; while read -r h o; do
+    s=$(awk -v h="$h" '$1 == h {print $2; exit}' "$SEED/sha256.txt")
+    [ -n "$s" ] && [ -f "$SEED/$s" ] && [ ! -f "$o" -o "$(stat -c %s "$o" 2>/dev/null)" != "$(stat -c %s "$SEED/$s")" ] || continue
+    mkdir -p "$(dirname "$o")"; cp "$SEED/$s" "$o.seed" && mv "$o.seed" "$o"; n=$((n + 1))
+  done < sha256.txt
+  echo "model-dl: seeded $n LFS files from $SEED $(date -u +%FT%TZ)"
+fi
 fail=$(while IFS=$'\t' read -r u o; do printf '%s\0%s\0' "$u" "$o"; done < files.tsv |
   xargs -0 -n2 -P"${PAR:-8}" bash -c 'mkdir -p "$(dirname "$1")"; for t in $(seq 20); do curl -sfL --retry 5 -C - --speed-limit 5000000 --speed-time 60 -o "$1" "$0" && exit 0; sleep 10; done; echo "FAILED $1"' || true)
 [ -z "$fail" ] || { echo "$fail"; echo "model-dl: FAILED downloads $(date -u +%FT%TZ)"; exit 1; }
