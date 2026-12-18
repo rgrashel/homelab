@@ -41,6 +41,8 @@ GROUNDCONTROL_GITHUB_FLAG_ONLY_WORKFLOWS=Deploy to dev
 GROUNDCONTROL_LITELLM_BASE_URL=http://100.101.97.33:4000
 # Brief standards check in open_brief/edit_brief/check_brief (v2#129/#131; Rick OK in #leads 2026-12-18). Codex + Sol, key file via LoadCredential.
 GROUNDCONTROL_BRIEF_CHECK_REPOSITORIES=shirelto/shirelto
+# Sol effort test (Rick OK in #leads 2026-12-18 ~06:23Z): medium on the live gate; default high. Set back to high or drop if it fails.
+GROUNDCONTROL_BRIEF_CHECK_REASONING_EFFORT=medium
 
 GROUNDCONTROL_ROLE_ARCHITECT_HARNESS=claude
 GROUNDCONTROL_ROLE_ARCHITECT_MODEL=opus
