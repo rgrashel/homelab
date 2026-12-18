@@ -9,6 +9,6 @@ Type=oneshot
 User=ground-control
 Group=ground-control
 WorkingDirectory=/home/ground-control
-LoadCredential=tools.sh:/home/lab-lead/homelab/stacks/ground-control-v2/tools.sh
+LoadCredential=tools.sh:/home/lab-lead/.homelab/stacks/ground-control-v2/tools.sh
 ExecStart=/bin/bash %d/tools.sh
 TimeoutStartSec=20min

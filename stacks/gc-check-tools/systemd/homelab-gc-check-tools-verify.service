@@ -11,6 +11,6 @@ User=ground-control
 Group=ground-control
 WorkingDirectory=/home/ground-control
 Environment=HOME=/home/ground-control
-LoadCredential=verify.sh:/home/lab-lead/homelab/stacks/gc-check-tools/verify.sh
+LoadCredential=verify.sh:/home/lab-lead/.homelab/stacks/gc-check-tools/verify.sh
 ExecStart=/bin/bash %d/verify.sh
 TimeoutStartSec=10min

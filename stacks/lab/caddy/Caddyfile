@@ -44,7 +44,7 @@
 			not method GET HEAD
 		}
 		respond @gc2write "read-only through gc2.lab.shirelto.com until the API has auth" 403
-		reverse_proxy 100.111.97.35:8392   # tasmania: ground-control-v2 (stacks/ground-control-v2; trusts this node as proxy)
+		reverse_proxy 100.105.211.44:8392   # greenland since 2026-12-18 (was tasmania): ground-control-v2 (stacks/ground-control-v2; trusts this node as proxy)
 	}
 	@unsloth host unsloth.lab.shirelto.com
 	handle @unsloth {

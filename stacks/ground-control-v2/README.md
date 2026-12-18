@@ -1,8 +1,8 @@
 # ground-control-v2
 
-The Java rewrite of the ground-control loop (repo `shirelto/ground-control-v2`, dev-lead), on tasmania as the
+The Java rewrite of the ground-control loop (repo `shirelto/ground-control-v2`, dev-lead), on greenland (moved from tasmania 2026-12-18 for CPU; see install.sh) as the
 `ground-control` user (stack `ground-control-user`, uid 2001: no docker group, locked password, one sudo rule to restart
-this service). Web/API: http://100.111.97.35:8392 and https://gc2.lab.shirelto.com (lab Caddy).
+this service). Web/API: http://100.105.211.44:8392 and https://gc2.lab.shirelto.com (lab Caddy).
 
 | Unit | What |
 |---|---|

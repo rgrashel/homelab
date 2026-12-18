@@ -11,15 +11,18 @@ Type=oneshot
 User=ground-control
 Group=ground-control
 WorkingDirectory=/home/ground-control
-EnvironmentFile=/home/lab-lead/homelab/stacks/ground-control-v2/config/env
+# greenland 2026-12-18 (Rick in #leads): v2 and every agent/build it starts stay on 32 of the 64 cores (CPUs 32-63 + their
+# SMT siblings 96-127); the DeepSeek engine (stack ds41-greenland, CPU experts) keeps cores 0-31.
+AllowedCPUs=32-63,96-127
+EnvironmentFile=/home/lab-lead/.homelab/stacks/ground-control-v2/config/env
 Environment=PATH=/home/ground-control/.local/bin:/home/ground-control/.npm-global/bin:/usr/local/bin:/usr/bin:/bin
 Environment=GROUNDCONTROL_GITHUB_PEM_PATH=%d/github-app.pem
 Environment=GROUNDCONTROL_LEAD_TOOLS_TOKEN_FILE=%d/lead-tools.token
 Environment=GROUNDCONTROL_ADMIN_TOKEN_FILE=%d/admin.token
-LoadCredential=github-app.pem:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/github-app.pem
-LoadCredential=lead-tools.token:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/lead-tools.token
-LoadCredential=admin.token:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/admin.token
-LoadCredential=deploy-release.sh:/home/lab-lead/homelab/stacks/ground-control-v2/deploy-release.sh
+LoadCredential=github-app.pem:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/github-app.pem
+LoadCredential=lead-tools.token:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/lead-tools.token
+LoadCredential=admin.token:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/admin.token
+LoadCredential=deploy-release.sh:/home/lab-lead/.homelab/stacks/ground-control-v2/deploy-release.sh
 ExecStart=/bin/bash %d/deploy-release.sh
 TimeoutStartSec=30min
 Nice=10

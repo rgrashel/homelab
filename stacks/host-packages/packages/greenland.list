@@ -1,2 +1,8 @@
 # Extra apt packages for greenland, applied by stacks/host-packages through homelab-packages.
 # One name per line (optionally name=version); "-name" removes it. Base OS and other stacks' packages are not listed here.
+# ground-control-v2 (moved here from tasmania 2026-12-18): Java 25 runtime + build (mvnw), bwrap agent sandbox, unzip for mvnw
+openjdk-25-jdk-headless
+bubblewrap
+unzip
+# gc-check-tools install.sh still checks newuidmap + subuid for ground-control
+uidmap

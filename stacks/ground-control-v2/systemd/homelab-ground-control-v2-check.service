@@ -8,8 +8,11 @@ Type=oneshot
 User=ground-control
 Group=ground-control
 WorkingDirectory=/home/ground-control
-EnvironmentFile=/home/lab-lead/homelab/stacks/ground-control-v2/config/env
-LoadCredential=litellm.key:/home/lab-lead/homelab/stacks/ground-control-v2/secrets/litellm.key
-LoadCredential=check.sh:/home/lab-lead/homelab/stacks/ground-control-v2/check.sh
+# greenland 2026-12-18 (Rick in #leads): v2 and every agent/build it starts stay on 32 of the 64 cores (CPUs 32-63 + their
+# SMT siblings 96-127); the DeepSeek engine (stack ds41-greenland, CPU experts) keeps cores 0-31.
+AllowedCPUs=32-63,96-127
+EnvironmentFile=/home/lab-lead/.homelab/stacks/ground-control-v2/config/env
+LoadCredential=litellm.key:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/litellm.key
+LoadCredential=check.sh:/home/lab-lead/.homelab/stacks/ground-control-v2/check.sh
 ExecStart=/bin/bash %d/check.sh
 TimeoutStartSec=15min

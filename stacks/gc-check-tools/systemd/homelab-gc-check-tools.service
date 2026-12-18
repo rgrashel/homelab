@@ -10,6 +10,6 @@ Type=oneshot
 User=ground-control
 Group=ground-control
 WorkingDirectory=/home/ground-control
-LoadCredential=setup.sh:/home/lab-lead/homelab/stacks/gc-check-tools/setup.sh
+LoadCredential=setup.sh:/home/lab-lead/.homelab/stacks/gc-check-tools/setup.sh
 ExecStart=/bin/bash %d/setup.sh
 TimeoutStartSec=20min

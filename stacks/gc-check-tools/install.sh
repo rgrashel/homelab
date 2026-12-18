@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs ON tasmania as lab-lead (apply.sh). Needs the ground-control user (stack ground-control-user) and uidmap
+# Runs ON greenland (with ground-control-v2, since 2026-12-18; was tasmania) as lab-lead (apply.sh). Needs the ground-control user (stack ground-control-user) and uidmap
 # (stacks/host-packages). Installs the units, stops the retired rootless dockerd (Rick 2026-12-14), runs setup.sh
 # (terraform off PATH + removal of the Docker data and browsers), then the verify.
 set -euo pipefail

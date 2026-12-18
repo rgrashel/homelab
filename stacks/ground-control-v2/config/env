@@ -2,9 +2,9 @@
 # units (systemd credentials, %d), not here. Keys from the repo's deploy/ground-control-v2.env.example at 416cd5a.
 
 # HTTP: tailnet IP only; gc2.lab.shirelto.com through the lab Caddy node (100.103.252.13, the only trusted proxy).
-GROUNDCONTROL_HTTP_HOST=100.111.97.35
+GROUNDCONTROL_HTTP_HOST=100.105.211.44
 GROUNDCONTROL_HTTP_PORT=8392
-GROUNDCONTROL_ALLOWED_HOSTS=gc2.lab.shirelto.com,100.111.97.35
+GROUNDCONTROL_ALLOWED_HOSTS=gc2.lab.shirelto.com,100.105.211.44
 GROUNDCONTROL_TRUSTED_PROXIES=100.103.252.13
 
 QUARKUS_DATASOURCE_JDBC_URL=jdbc:sqlite:/home/ground-control/.local/share/ground-control-v2/state.db?journal_mode=WAL&synchronous=NORMAL&foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE
@@ -27,8 +27,9 @@ GROUNDCONTROL_GITHUB_READY_LABEL=state/ready
 # in the DeepSeek pool); were 5 and 3.
 GROUNDCONTROL_POLICY_MAX_RUNS=20
 GROUNDCONTROL_POLICY_BUILDER_SLOTS=10
-# 2 since 2026-12-17 (Rick yes; was 1 from the example file, not sized for tasmania: 14 cores, 28 GB)
-GROUNDCONTROL_POLICY_BUILD_SLOTS=2
+# 4 since 2026-12-18 on greenland (Rick in #leads agreed the move plan: 32 cores / 64 threads for v2; one verify ~4-5 threads).
+# Was 2 on tasmania (Rick yes 2026-12-17; 14 threads, 28 GB).
+GROUNDCONTROL_POLICY_BUILD_SLOTS=4
 GROUNDCONTROL_POLICY_NO_CI=false
 GROUNDCONTROL_POLICY_CI_POLL_INTERVAL_SECONDS=20
 GROUNDCONTROL_POLICY_WATCH_POLL_INTERVAL_SECONDS=15
@@ -66,5 +67,5 @@ GROUNDCONTROL_LEAD_TOOLS_DRAFTS_DIR=/home/ground-control/.local/share/ground-con
 # main (self-update: the documented exception to "changes only through apply", see README). First deploy 416cd5a 2026-12-14 03:26Z.
 GC_SERVICE_NAME=homelab-ground-control-v2.service
 GC_RESTART_CMD=sudo -n /usr/bin/systemctl restart homelab-ground-control-v2.service
-GC_API_BASE=http://100.111.97.35:8392
+GC_API_BASE=http://100.105.211.44:8392
 GC_KEEP_RELEASES=2

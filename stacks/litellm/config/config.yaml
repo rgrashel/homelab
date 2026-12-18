@@ -197,7 +197,7 @@ mcp_servers:
   # token (lead_tools_token in stack ground-control-v2). Was v1's server on australia-dev :8391 (ground-control #1954).
   lead_tools:
     transport: http
-    url: http://100.111.97.35:8392/mcp
+    url: http://100.105.211.44:8392/mcp   # greenland since 2026-12-18 (v2 moved from tasmania)
     auth_type: bearer_token
     auth_value: os.environ/LEAD_TOOLS_TOKEN
     description: "The loop's lead tools (ground-control #1954)"
