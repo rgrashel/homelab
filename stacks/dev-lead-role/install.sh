@@ -24,6 +24,7 @@ for f in rules/*.md; do sudo install -o rick -g rick -m 644 "$f" "$G/rules/$(bas
 sudo install -d -o rick -g rick -m 700 "$R/.config/shirelto-lead"
 sudo install -o rick -g rick -m 600 secrets/litellm-mcp.key "$R/.config/shirelto-lead/litellm-mcp.key"
 sudo install -o rick -g rick -m 755 mcp-http-bridge.py "$R/.config/shirelto-lead/mcp-http-bridge.py"
+sudo install -o rick -g rick -m 700 gc2-mcp-bridge.py "$R/.config/ground-control-v2/gc2-mcp-bridge.py"   # v2 lead-tools bridge (360 s, errors as JSON-RPC)
 sudo install -o rick -g rick -m 755 slack-watch.py "$R/.config/shirelto-lead/slack-watch.py"   # Slack poller, fixed path (was in an agy scratch dir)
 rm -rf secrets
 sudo test -e "$G/mcp_config.json.before-20261217" || sudo cp -p "$G/mcp_config.json" "$G/mcp_config.json.before-20261217"
