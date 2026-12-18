@@ -70,8 +70,14 @@ if os.path.exists(mcpkey):
     servers["lead-tools"] = {"type": "http", "url": "https://llm.lab.shirelto.com/lead_tools/mcp",
                              "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
 if searx:
-    if not os.path.exists(searx) or not nodebin: sys.exit(f"SEARXNG_{lead}=1 but no {searx} or node")
-    servers["searxng"] = {"command": nodebin, "args": [searx], "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
+    if not os.path.exists(searx): sys.exit(f"SEARXNG_{lead}=1 but no {searx}")
+    if nodebin:
+        servers["searxng"] = {"command": nodebin, "args": [searx], "env": {"SEARXNG_URL": "https://searxng.tail6fa71e.ts.net"}}
+    else:   # no node on the host (tasmania's lab-lead): the same node image as the Slack bridge, script mounted read-only
+        servers["searxng"] = {"command": "docker", "args": ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only",
+            "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--memory", "128m", "--label", f"lead-searxng={lead}",
+            "-e", "SEARXNG_URL=https://searxng.tail6fa71e.ts.net", "-v", f"{searx}:/app/searxng-search.mjs:ro",
+            img, "node", "/app/searxng-search.mjs"]}
 print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
