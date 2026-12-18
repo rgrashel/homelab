@@ -9,6 +9,7 @@ cd "$(dirname "$0")"
 if [ "$(hostname -s)" = tasmania ]; then
   for u in homelab-ground-control-v2-updater.timer homelab-ground-control-v2.service; do
     sudo -n systemctl disable --now "$u" >/dev/null 2>&1 || true
+    sudo -n systemctl reset-failed "$u" >/dev/null 2>&1 || true  # the JVM exits 143 on stop: clear "failed"
   done
   echo "ground-control-v2 (tasmania): retired; daemon $(systemctl is-active homelab-ground-control-v2.service), updater timer $(systemctl is-active homelab-ground-control-v2-updater.timer)"
   exit 0
