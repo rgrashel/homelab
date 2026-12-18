@@ -1,6 +1,6 @@
 #!/bin/bash
 # greenland's DeepSeek engine, run by lab-lead (homelab stack ds41-greenland, 2026-12-15): diffbot's DeepSeek-V4.1-Flash-1214
-# EXL3 3bpw pack @f39eeeb, vLLM TP2 on the 2 RTX PRO 6000 Workstation cards (400 W, stack gpu-power), the pack's recipe as
+# EXL3 3bpw pack @f39eeeb (recipe: engine.env RECIPE, since 2026-12-18 the 12-17 host-RAM KV tier revision 661b775), vLLM TP2 on the 2 RTX PRO 6000 Workstation cards (400 W, stack gpu-power), the pack's recipe as
 # shipped (serve/serve-greenland.sh, see install.sh) with: CPU host experts on (9985WX, AVX-512 VNNI/VBMI2; serve.sh falls
 # back to GPU-only if cpuexp/check_host.sh fails), effort max by default as before on greenland, bearer "local".
 # Serves 127.0.0.1:30000 (model deepseek-v4.1-flash); engine-proxy puts it on 100.105.211.44:30000 for LiteLLM
@@ -9,7 +9,7 @@
 set -u
 H=$(cd "$(dirname "$0")" && pwd)
 . "$H/engine.env"
-R=$HOME/llm/dsv41-recipe-1214/recipe
+R=$RECIPE
 LOGS=${XDG_STATE_HOME:-$HOME/.local/state}/ds41-greenland/logs; mkdir -p "$LOGS"
 export PACK MODELS_DIR
 export PORT=${PORT:-30000} CPU_EXPERTS=${CPU_EXPERTS:-1} CACHE_DIR=${CACHE_DIR:-$HOME/llm/cache-1214}
@@ -24,7 +24,7 @@ used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | sort -
 [ -f "$R/serve/serve-greenland.sh" ] || { echo "recipe not installed: ./apply.sh ds41-greenland greenland"; exit 1; }
 sync; sudo -n /usr/sbin/sysctl -q vm.drop_caches=1 2>/dev/null || true
 avail=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo)
-[ "$avail" -lt 270 ] && { echo "only ${avail} GiB host RAM available, need 270"; exit 1; }
+[ "$avail" -lt 300 ] && { echo "only ${avail} GiB host RAM available, need 300 (the recipe's container cap)"; exit 1; }
 echo "START $(date -u +%FT%TZ) port=$PORT avail=${avail}GiB cpu_experts=$CPU_EXPERTS" >> "$LOGS/serve.log"
 systemctl --user reset-failed ds41-greenland ds41-greenland-guard 2>/dev/null
 systemd-run --user --unit=ds41-greenland --collect -p WorkingDirectory=$R \

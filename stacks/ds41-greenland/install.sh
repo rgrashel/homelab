@@ -2,10 +2,11 @@
 # Runs ON greenland (apply.sh), as lab-lead. Stack ds41-greenland: diffbot's DeepSeek-V4.1-Flash-1214 EXL3 3bpw pack @f39eeeb
 # on greenland's 2 RTX PRO 6000 Workstation cards (Rick 2026-12-15: "This should go on greenland" ... "When it finishes,
 # install it and bring it up"). Never starts or restarts the engine (start.sh / stop.sh do).
-#  1. Recipe: lab-lead's copy of the pack's recipe/ at ~/llm/dsv41-recipe-1214 (the engine writes kernel caches into it),
+#  1. Recipe: lab-lead's copy at $RECIPE (engine.env; the engine writes kernel caches into it): diffbot's recipe/ at RECIPE_REV
+#     fetched by fetch-recipe.py (2026-12-18, Rick: "Definitely want this recipe"), or the pack's own recipe/ if RECIPE_REV is empty,
 #     plus serve/serve-greenland.sh = the pack's serve.sh with ONE change, the same one australia used (stack ds41-australia):
 #     bridge networking with the API on 127.0.0.1:$PORT only (engine-proxy puts it on the tailnet) and HF_HUB_OFFLINE=1.
-#  2. Kernels (kernels/build.sh, ~6 min, in the image) and the CPU host-expert runtime (cpuexp/build.sh), built on this host.
+#  2. Kernels (kernels/build.sh, ~6 min, in the image; skipped when the recipe ships them prebuilt) and the CPU host-expert runtime (cpuexp/build.sh), built on this host.
 #  3. Boot unit ds41-greenland-boot enabled; stack ds41-engine's ds41-engine-boot (4 cards, Moet r39) disabled here.
 # Image: dsv41-flash-1017-exl3-3bpw-sm120 (id 069d2508, 2026-11-09), already on greenland. The pack's docker/build.sh and every
 # baked patch are byte-identical to the 2205 recipe that image was built from (checked 2026-12-15), so no rebuild.
@@ -15,9 +16,11 @@ cd "$(dirname "$0")"
 [ "$(id -un)" = lab-lead ] || { echo "ds41-greenland: apply as lab-lead"; exit 1; }
 . ./engine.env
 [ -f "$PACK/recipe/serve/serve.sh" ] || { echo "ds41-greenland: pack not downloaded yet ($PACK)"; exit 1; }
-R=$HOME/llm/dsv41-recipe-1214/recipe
+R=$RECIPE
 if [ ! -f "$R/serve/serve.sh" ]; then
-  mkdir -p "$(dirname "$R")"; cp -a "$PACK/recipe" "$R"; echo "ds41-greenland: recipe copied to $R"
+  mkdir -p "$(dirname "$R")"
+  if [ -n "${RECIPE_REV:-}" ]; then python3 -I ./fetch-recipe.py "$RECIPE_REV" "$R" || exit 1
+  else cp -a "$PACK/recipe" "$R"; echo "ds41-greenland: recipe copied to $R"; fi
 fi
 S=$R/serve/serve-greenland.sh
 sed -e 's|--network host --ipc host --shm-size 32g|-p 127.0.0.1:$PORT:$PORT --ipc host --shm-size 32g -e HF_HUB_OFFLINE=1|' \
@@ -26,7 +29,8 @@ sed -e 's|--network host --ipc host --shm-size 32g|-p 127.0.0.1:$PORT:$PORT --ip
 mv "$S.new" "$S"
 docker image inspect dsv41-flash-1017-exl3-3bpw-sm120 >/dev/null || { echo "ds41-greenland: image missing"; exit 1; }
 LOG=$HOME/.local/state/ds41-greenland/logs; mkdir -p "$LOG"
-missing=0; for k in xmoe xmoe_bulk xmoe_do xmoe_do_i8 fp8ar_ext rowtopk sparse_mla_epilogue mxfp8_pingpong; do [ -d "$R/kernels/build/$k" ] || missing=1; done
+# The 12-17 recipes ship their GPU kernels prebuilt (recipe/kernels/README.md): build only for the older f39eeeb recipe.
+missing=0; [ -f "$R/kernels/build/n114decode_ahead18/n114decode_ahead18.so" ] || for k in xmoe xmoe_bulk xmoe_do xmoe_do_i8 fp8ar_ext rowtopk sparse_mla_epilogue mxfp8_pingpong; do [ -d "$R/kernels/build/$k" ] || missing=1; done
 if [ $missing = 1 ]; then
   echo "ds41-greenland: building kernels (log $LOG/kernels-build.log)"
   (cd "$R" && bash kernels/build.sh) > "$LOG/kernels-build.log" 2>&1 || { tail -20 "$LOG/kernels-build.log"; exit 1; }
