@@ -44,6 +44,87 @@
  "panels": [
   {
    "id": 1,
+   "type": "row",
+   "title": "DeepSeek pool (all engines)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "DeepSeek pool: tokens per second, all engines",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum(rate(vllm:generation_tokens_total[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "pool total (engines)"
+    },
+    {
+     "refId": "B",
+     "expr": "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    },
+    {
+     "refId": "C",
+     "expr": "sum(rate(litellm_output_tokens_metric_total{model=\"deepseek-v4.1-flash\"}[5m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "LiteLLM endpoint (5 min avg)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": []
+   },
+   "description": "Not filtered by the host picker (an exception to this file's rule): the whole LiteLLM deepseek-v4.1-flash pool. Engine lines count tokens as they are generated; the LiteLLM line counts a request's tokens when it finishes, so it is averaged over 5 minutes."
+  },
+  {
+   "id": 3,
+   "type": "row",
+   "title": "One engine: $host",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 9,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 4,
    "type": "timeseries",
    "title": "Tokens per second",
    "datasource": {
@@ -52,7 +133,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 0,
+    "y": 10,
     "w": 12,
     "h": 8
    },
@@ -88,7 +169,7 @@
    }
   },
   {
-   "id": 2,
+   "id": 5,
    "type": "timeseries",
    "title": "Time to first token",
    "datasource": {
@@ -97,7 +178,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 0,
+    "y": 10,
     "w": 12,
     "h": 8
    },
@@ -130,7 +211,7 @@
    }
   },
   {
-   "id": 3,
+   "id": 6,
    "type": "timeseries",
    "title": "Requests running and waiting",
    "datasource": {
@@ -139,7 +220,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 8,
+    "y": 18,
     "w": 12,
     "h": 8
    },
@@ -172,7 +253,7 @@
    }
   },
   {
-   "id": 4,
+   "id": 7,
    "type": "timeseries",
    "title": "Cache",
    "datasource": {
@@ -181,7 +262,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 8,
+    "y": 18,
     "w": 12,
     "h": 8
    },
@@ -216,7 +297,7 @@
    }
   },
   {
-   "id": 5,
+   "id": 8,
    "type": "timeseries",
    "title": "Prompt tokens per second",
    "datasource": {
@@ -225,7 +306,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 16,
+    "y": 26,
     "w": 8,
     "h": 8
    },
@@ -252,7 +333,7 @@
    }
   },
   {
-   "id": 6,
+   "id": 9,
    "type": "timeseries",
    "title": "Request time (end to end)",
    "datasource": {
@@ -261,7 +342,7 @@
    },
    "gridPos": {
     "x": 8,
-    "y": 16,
+    "y": 26,
     "w": 8,
     "h": 8
    },
@@ -294,7 +375,7 @@
    }
   },
   {
-   "id": 7,
+   "id": 10,
    "type": "timeseries",
    "title": "Requests finished",
    "datasource": {
@@ -303,7 +384,7 @@
    },
    "gridPos": {
     "x": 16,
-    "y": 16,
+    "y": 26,
     "w": 8,
     "h": 8
    },

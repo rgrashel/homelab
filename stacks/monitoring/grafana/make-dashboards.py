@@ -286,8 +286,21 @@ def kiosk(out):
                     ["homelab", "kiosk"], [])
 
 
+POOL = ("DeepSeek pool: tokens per second, all engines", targets(
+    ("sum(rate(vllm:generation_tokens_total[1m]))", "pool total (engines)"),
+    ("sum by (instance) (rate(vllm:generation_tokens_total[1m]))", "{{instance}}"),
+    ('sum(rate(litellm_output_tokens_metric_total{model="deepseek-v4.1-flash"}[5m]))', "LiteLLM endpoint (5 min avg)")),
+    dict(unit="none", defaults=soft(0),
+         desc="Not filtered by the host picker (an exception to this file's rule): the whole LiteLLM "
+              "deepseek-v4.1-flash pool. Engine lines count tokens as they are generated; the LiteLLM line counts a "
+              "request's tokens when it finishes, so it is averaged over 5 minutes."))
+
+
 def engine(out):
     d = Dash()
+    d.row("DeepSeek pool (all engines)")
+    d.charts(POOL, h=8)
+    d.row("One engine: $host")
     d.charts(TOKENS, TTFT, h=8)
     d.charts(REQUESTS, CACHE, h=8)
     d.charts(("Prompt tokens per second", targets(("sum(rate(vllm:prompt_tokens_total{%s}[1m]))" % I, "prompt")),
