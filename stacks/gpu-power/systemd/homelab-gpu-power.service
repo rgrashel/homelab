@@ -13,9 +13,13 @@ Wants=nvidia-persistenced.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# australia, RTX PRO 6000 Workstation: 400 W each (Rick 2026-12-14: "I think 400W is good probably"; at 550 W the box drew ~111% of its 1,500 W UPS and the UPS alarmed, with no speed gain over 350 W on 2026-10-22)
-ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 400
-ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 400
+# RTX PRO 6000 Workstation pair, in greenland since the 2026-12-14/15 swap: 500 W each (Rick 2026-12-18 in #leads: "I'd like
+# them increase to 500W please", for builder throughput with greenland back in the DeepSeek pool). Was 400 W (Rick
+# 2026-12-14: "I think 400W is good probably"; in australia at 550 W that box drew ~111% of its 1,500 W UPS and the UPS
+# alarmed, with no speed gain over 350 W on 2026-10-22). greenland's APC BX1500M (900 W real) read 0% load for 7 days
+# before this change (measured), so greenland is not drawing from its battery outlets (inferred).
+ExecStart=-/usr/bin/nvidia-smi -i GPU-aef5b32f-8dcb-80a6-050d-d5274881293b -pl 500
+ExecStart=-/usr/bin/nvidia-smi -i GPU-ad90b6e3-dba6-cf1d-8b5b-8d46641450fc -pl 500
 # RTX PRO 6000 Max-Q (ex-greenland, in australia since 2026-12-14): all four at 300 W, the card's default and maximum (Rick
 # 2026-12-15, applied 02:13Z: "raise the cap to 300W on the cards"; 275 W from ~02:00Z: "bring the cards up to 275W", after australia
 # moved off the UPS to a 20 A wall outlet ~01:45Z). The whole box drew ~1,050 W at 275 W, so ~1,150 W expected at 300 W on the
