@@ -39,6 +39,8 @@ GROUNDCONTROL_GITHUB_FLAG_ONLY_WORKFLOWS=Deploy to dev
 # LiteLLM node (stacks/litellm). Key alias ground-control-v2. anthropic/* and gpt-* pass the user's own Claude /
 # ChatGPT login through (Rick logs the ground-control user in); deepseek uses the key only.
 GROUNDCONTROL_LITELLM_BASE_URL=http://100.101.97.33:4000
+# Brief standards check in open_brief/edit_brief/check_brief (v2#129/#131; Rick OK in #leads 2026-12-18). Codex + Sol, key file via LoadCredential.
+GROUNDCONTROL_BRIEF_CHECK_REPOSITORIES=shirelto/shirelto
 
 GROUNDCONTROL_ROLE_ARCHITECT_HARNESS=claude
 GROUNDCONTROL_ROLE_ARCHITECT_MODEL=opus

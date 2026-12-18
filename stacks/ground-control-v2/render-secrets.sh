@@ -7,6 +7,8 @@ install -d -m 700 secrets
 umask 077
 sops decrypt --extract '["github_app_private_key"]' ../litellm/secrets.sops.yaml > secrets/github-app.pem
 sops decrypt --extract '["litellm_key"]' secrets.sops.yaml > secrets/litellm.key
+# Brief standards check (v2#129/#131): its own key, alias ground-control-v2-brief-check, gpt-6.2-sol only (2026-12-18)
+sops decrypt --extract '["brief_check_key"]' secrets.sops.yaml > secrets/brief-check.key
 sops decrypt --extract '["lead_tools_token"]' secrets.sops.yaml > secrets/lead-tools.token
 # Control token (/api/control/*, resume, the updater), separate from lead-tools (/mcp, /api/leads/*) since 2026-12-14
 sops decrypt --extract '["admin_token"]' secrets.sops.yaml > secrets/admin.token
