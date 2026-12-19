@@ -179,6 +179,15 @@ function blocksText(blocks) {
     else if (b.type === 'markdown' && b.text) out.push(b.text)
     else if (b.type === 'section' && b.text && b.text.text) out.push(render(b.text.text))
     else if (b.type === 'header' && b.text && b.text.text) out.push(`*${b.text.text}*`)
+    else if (b.type === 'table' && Array.isArray(b.rows) && b.rows.length) {
+      // markdown tables arrive as table blocks (ported from orca-slack-bridge a12f6fe; missing here until 2026-12-19)
+      const cell = c => (c?.type === 'raw_text' ? (c.text || '')
+        : c?.type === 'rich_text' ? (() => { const keep = out.length; (c.elements || []).forEach(el); return out.splice(keep).join(' ') })()
+        : typeof c?.text === 'string' ? render(c.text) : '').replace(/\|/g, '\\|').replace(/\n/g, ' ')
+      const cols = Math.max(...b.rows.map(r => (Array.isArray(r) ? r.length : 0)))
+      const row = r => '| ' + Array.from({ length: cols }, (_, i) => cell(r?.[i])).join(' | ') + ' |'
+      out.push([row(b.rows[0]), '|' + ' --- |'.repeat(cols), ...b.rows.slice(1).map(row)].join('\n'))
+    }
   }
   // a section ends where the next block starts; join with newlines and trim the trailing newline Slack leaves
   return out.map(x => x.replace(/\n$/, '')).join('\n').trim()
