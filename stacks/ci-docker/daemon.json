@@ -1,0 +1,6 @@
+{
+  "ip": "192.168.16.1",
+  "registry-mirrors": ["https://australia.tail6fa71e.ts.net:5006"],
+  "insecure-registries": ["100.86.175.2:5012"],
+  "dns": ["100.100.100.100", "1.1.1.1", "1.0.0.1"]
+}

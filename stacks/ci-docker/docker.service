@@ -1,0 +1,19 @@
+# homelab stack ci-docker: one rootless dockerd per PR runner (user cidockN), for shirelto's integration-test stack
+[Unit]
+Description=Rootless Docker for PR runner N (homelab ci-docker)
+
+[Service]
+Environment=PATH=/usr/bin:/sbin:/usr/sbin:/bin
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_NET=slirp4netns
+Environment=DOCKERD_ROOTLESS_ROOTLESSKIT_PORT_DRIVER=builtin
+ExecStart=/usr/bin/dockerd-rootless.sh -H unix://@DIR@/docker.sock
+# The runner (uid 1001, group cidockN) must use the socket; rootless dockerd gives it a sub-id group no runner has.
+ExecStartPost=/usr/bin/sh -c 'for i in $(seq 1 30); do [ -S @DIR@/docker.sock ] && chgrp @USER@ @DIR@/docker.sock && exec chmod 660 @DIR@/docker.sock; sleep 1; done; exit 1'
+Restart=always
+RestartSec=5
+Delegate=yes
+Type=simple
+KillMode=mixed
+
+[Install]
+WantedBy=default.target
