@@ -24,10 +24,13 @@ services:
     ports: ["100.86.175.2:4873:4873"]
     environment:
       VERDACCIO_PUBLIC_URL: http://100.86.175.2:4873   # tarball links point here, not at the container's own name
+      # Node sizes its heap from the container limit (~384 MB at 768m). 4 npm installs at once ran it out of heap and
+      # crashed it twice on 2026-12-19 (ci-docker 4-at-once test, ECONNRESET in the build); give it room.
+      NODE_OPTIONS: --max-old-space-size=1536
     volumes:
       - ./config/verdaccio.yaml:/verdaccio/conf/config.yaml:ro
       - npm:/verdaccio/storage
-    mem_limit: 768m
+    mem_limit: 2g
     security_opt: ["no-new-privileges:true"]
   maven:
     image: dzikoysk/reposilite@sha256:2438ab2a01392ea53d62ba83cdca1afe963603518f4282af4712076d39e1dd22   # 3.6.6 (2026-11-02)
