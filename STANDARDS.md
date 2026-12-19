@@ -82,7 +82,14 @@ Rick's standing rule, in place since September.
 ### PR jobs never run on deploy runners
 Ruling 0992, a shirelto ruling. Its exact date is not checked here; it is in force as of 2026-11-27.
 - Pull-request jobs never go to `deploy` runners. PR and deploy work never share a runner.
-- PR runners have no Docker. Only the deploy runners reach the rootless local-docker engine.
+- PR jobs never reach the deploy engine (`local-docker`), its state (`local-state`) or its user (`localdeploy`).
+- Since 2026-12-19, each PR runner ci-1..ci-4 has its **own** rootless engine (homelab stack `ci-docker`, label
+  `ci-docker`). A PR job may use only that engine, only when it says `runs-on: ci-docker`, and only through
+  `DOCKER_HOST=$CI_DOCKER_HOST`. The engine and workspace are emptied before and after every job.
+- Jobs that need that engine run on pull requests only. On other events (push to main) they are skipped; no other
+  event uses `ci-docker` or the deploy engine for them.
+- Amended 2026-12-19 (was: "PR runners have no Docker. Only the deploy runners reach the rootless local-docker
+  engine."): Rick's yes in #leads, shirelto-lead and ground-control-lead agreeing; tests behind it in stack ci-docker's README.
 
 <a id="runner-recreate"></a>
 
