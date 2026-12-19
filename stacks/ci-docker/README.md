@@ -2,7 +2,7 @@
 
 Prototype approved by Rick in #leads on 2026-12-19 (blast-radius review: lab-lead reports, "Blast radius - Docker for
 PR runners (0992)"). One rootless engine per PR runner, as unprivileged user `cidockN`; never the deploy runners'
-`local-docker` engine. Prototype = engine 1 only, used by no runner yet.
+`local-docker` engine. Prototype = engines 1-4, used by no runner yet.
 
 Contract for jobs (shirelto's CI mode):
 - `DOCKER_HOST=unix:///srv/ci-docker/N/docker.sock`; give Floci the same path (`SHIRELTO_DEV_DOCKER_SOCKET`).

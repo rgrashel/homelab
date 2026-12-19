@@ -8,10 +8,11 @@
 #   ports    published on 192.168.16.1 (the ci-runner network's gateway) by default: reachable from the runners, not
 #            from the tailnet or the LAN
 #   limits   8 CPUs, 16 GB per engine (systemd user slice)
-# PROTOTYPE: ENGINES=1 only, and no runner uses it yet; tested from a throwaway container (see README).
+# PROTOTYPE: 4 engines (step 2, 4-at-once load test, Rick yes 2026-12-19), no runner uses them yet; tested from
+# throwaway containers (see README).
 set -euo pipefail
 cd "$(dirname "$0")"
-ENGINES=${ENGINES:-1}
+ENGINES=${ENGINES:-4}
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq uidmap slirp4netns >/dev/null
 [ -f /etc/apparmor.d/rootlesskit ] || { echo "no stock AppArmor profile for rootlesskit on this host"; exit 1; }
 for N in $(seq 1 "$ENGINES"); do
