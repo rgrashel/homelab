@@ -1,5 +1,5 @@
 #!/bin/sh
-# ci-docker-job-wipe: runner job hook (ACTIONS_RUNNER_HOOK_JOB_STARTED and _COMPLETED) on ci-1..4, as the runner
+# ci-docker-job-wipe.sh: runner job hook (ACTIONS_RUNNER_HOOK_JOB_STARTED and _COMPLETED) on ci-1..4, as the runner
 # (uid 1001, group cidockN). Empties the runner's own rootless engine (stack ci-docker) and its workspace before and after
 # every job, so no job sees another's containers, volumes or files. Pulled images stay (the preload).
 # Never fails a job: every path exits 0. Without the CI_DOCKER_* variables it does nothing. Measured 2026-12-19 on

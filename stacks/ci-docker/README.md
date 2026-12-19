@@ -13,5 +13,5 @@ Contract for jobs (`runs-on: ci-docker`; the runner provides these variables):
   `4N306 4N025 4N825 4N333 4N080 4N174 4N081`) so runners never race for one (shirelto: SHIRELTO_DEV_CANONICAL_PORTS).
 - Images come through the Docker Hub cache (:5006, mirror) and the MCR cache (`australia.tail6fa71e.ts.net:5008/playwright:v1.66.1-noble`).
 - Playwright-Java: set `PLAYWRIGHT_NODEJS_PATH` to the runner's node (the bundled driver needs libatomic, absent in the image).
-- Every job starts and ends with an empty engine and workspace (`ci-docker-job-wipe` runner hook, as the runner, 2 s);
+- Every job starts and ends with an empty engine and workspace (`ci-docker-job-wipe.sh` runner hook, as the runner, 2 s);
   pulled images stay. `ci-docker-wipe N` (root, on australia) does the same by hand.
