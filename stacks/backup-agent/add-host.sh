@@ -9,7 +9,11 @@ set -euo pipefail
 h="${1:?usage: add-host.sh <host>}"
 cd "$(dirname "$0")/../.."
 SSH="ssh -F hosts/tasmania/ssh_config"
-p=$(sops decrypt --extract '["client"]' "stacks/backup/clients/$h.sops.yaml")
+# Hosts added since 2026-12-16 have their own file; older ones (australia, greenland, tasmania) are client_<host> in
+# backup/secrets.sops.yaml. Both open only with Rick's key.
+if [ -f "stacks/backup/clients/$h.sops.yaml" ]; then p=$(sops decrypt --extract '["client"]' "stacks/backup/clients/$h.sops.yaml")
+else p=$(sops decrypt --extract "[\"client_${h//-/_}\"]" stacks/backup/secrets.sops.yaml); fi
+[ -n "$p" ] || { echo "add-host.sh: no password found for $h" >&2; exit 1; }
 if docker exec backup-kopia kopia server users info "root@$h" >/dev/null 2>&1; then op=set; else op=add; fi
 docker exec -i backup-kopia sh -c "read -r P; kopia server users $op root@$h --user-password=\"\$P\" >/dev/null" <<<"$p"
 docker exec backup-kopia sh -c 'kopia server refresh --address=https://127.0.0.1:51515 --server-cert-fingerprint=$(openssl x509 -in /app/tls/cert.pem -noout -fingerprint -sha256 | cut -d= -f2 | tr -d :) --server-control-username=control --server-control-password="$CONTROL_PASSWORD"' >/dev/null

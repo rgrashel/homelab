@@ -12,7 +12,13 @@ if [ -f "../backup/clients/$HOMELAB_HOST.sops.yaml" ]; then
   fi
   unset p
 else
-  printf 'KOPIA_PASSWORD=%s\n' "$(sops decrypt --extract "[\"client_${HOMELAB_HOST//-/_}\"]" ../backup/secrets.sops.yaml)" > secrets/client.env
+  # Older hosts: the password sits in backup/secrets.sops.yaml, also Rick-only since the security initiative. Write it
+  # only if the decrypt works: a failed decrypt used to write an EMPTY password (greenland, 2026-12-18 18:37Z apply ->
+  # backup failed 2026-12-19 03:40Z). Left out, install.sh keeps the password already on the machine.
+  if p=$(sops decrypt --extract "[\"client_${HOMELAB_HOST//-/_}\"]" ../backup/secrets.sops.yaml 2>/dev/null) && [ -n "$p" ]; then
+    printf 'KOPIA_PASSWORD=%s\n' "$p" > secrets/client.env
+  fi
+  unset p
 fi
 # The #loop-alerts webhook (the watcher app's, as runner-watch uses) for the failed-backup alert -> secrets/alert_webhook.
 sops decrypt --extract '["watcher_leads_webhook"]' ../lead-channel/secrets.sops.yaml > secrets/alert_webhook
