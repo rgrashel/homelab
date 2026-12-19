@@ -29,7 +29,8 @@ for N in $(seq 1 "$ENGINES"); do
   sudo loginctl enable-linger $U
   for d in .config .config/systemd .config/systemd/user .config/docker; do sudo install -d -o $U -g $U /var/lib/$U/$d; done
   before=$({ sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json 2>/dev/null || true; } | sha256sum)
-  sed -e "s#@DIR@#$DIR#g" -e "s#@USER@#$U#g" -e "s#runner N#runner $N#" docker.service | sudo install -o $U -g $U -m 644 /dev/stdin /var/lib/$U/.config/systemd/user/docker.service
+  unit=$(mktemp); sed -e "s#@DIR@#$DIR#g" -e "s#@USER@#$U#g" -e "s#runner N#runner $N#" docker.service > "$unit"
+  sudo install -o $U -g $U -m 644 "$unit" /var/lib/$U/.config/systemd/user/docker.service; rm -f "$unit"   # not /dev/stdin: fails on re-apply
   sudo install -o $U -g $U -m 644 daemon.json /var/lib/$U/.config/docker/daemon.json
   after=$(sudo cat /var/lib/$U/.config/systemd/user/docker.service /var/lib/$U/.config/docker/daemon.json | sha256sum)
   sudo systemctl start user@$ID.service
