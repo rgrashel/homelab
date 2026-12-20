@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Grant each lead's LiteLLM MCP key (alias <lead>-mcp) the github and lead_tools MCP servers.
+# Grant each lead's LiteLLM MCP key (alias <lead>-mcp) the github, lead_tools and grafana MCP servers (grafana: Rick
+# 2026-12-20, read-only logs and metrics for every lead; granted by name like lead_tools).
 # lead_tools is granted BY NAME: LiteLLM derives a config server's id from its settings, so the id
 # changed when the route moved to ground-control v2 (2026-12-14) and the old id-based grants refused
 # every lead with 403. pause_loop / resume_loop are ground-control-lead's alone (agreed in #leads 2026-12-14):
@@ -23,7 +24,7 @@ LEAD_TOOLS = ['check_brief', 'close_issue', 'edit_brief', 'hold_issue', 'lead_an
               'release_issue', 'rerun_main', 'stop_run']   # v2's tools minus pause_loop, resume_loop
 for k in call('/key/list?return_full_object=true&size=100').get('keys', []):
     if k.get('key_alias') not in leads: continue
-    want = github + ['lead_tools']
+    want = github + ['lead_tools', 'grafana']
     perm = {'mcp_servers': want}
     perm['mcp_tool_permissions'] = {} if k['key_alias'] == 'ground-control-lead-mcp' else {'lead_tools': LEAD_TOOLS}
     call('/key/update', {'key': k['token'], 'object_permission': perm})

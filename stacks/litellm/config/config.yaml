@@ -209,6 +209,14 @@ mcp_servers:
     transport: http
     spec_path: /app/config/searxng-openapi.yaml
     description: "Lab web search (SearXNG, Brave backend)"
+  # Grafana for the leads (Rick 2026-12-20 #leads: "leads need access to all logs in order to troubleshoot"): Grafana's
+  # official MCP server, read-only, in stack monitoring (grafana-mcp, :8000 on monitoring's tailnet address). It is an
+  # anonymous Grafana Viewer, so it carries no credential; LiteLLM only adds the per-key grant (grant-lead-mcp.sh).
+  # Tools: Loki log search (query_loki_logs, label names/values, stats), Prometheus queries, dashboard search and panels.
+  grafana:
+    transport: http
+    url: http://100.83.66.56:8000/mcp
+    description: "Lab Grafana (Loki logs: local, dev AWS app, lab; Prometheus metrics), read-only"
 
 router_settings:
   # Send each new session (and each request without a session id) to the group's deployment with the fewest requests in

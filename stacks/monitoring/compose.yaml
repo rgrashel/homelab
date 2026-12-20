@@ -70,6 +70,13 @@ services:
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      # Every lead reads Grafana without a login (Rick 2026-12-20 #leads: "easy and straightforward Grafana access to all
+      # leads ... leads need access to all logs"). Anyone on the tailnet is a Viewer: dashboards, Explore and queries, no
+      # saves or settings. The data sources are only this stack's Loki and Prometheus, which the tailnet already reads
+      # without a key; grafana.lab.shirelto.com has no public DNS. Rick still signs in as rick (admin) with "Sign in".
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_VIEWERS_CAN_EDIT: "true"   # lets Viewers use Explore (they still cannot save dashboards)
     secrets: [grafana_admin_password]
     volumes:
       - grafana-data:/var/lib/grafana
@@ -79,6 +86,25 @@ services:
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     mem_limit: 1g
+
+  # Grafana's official MCP server (grafana/mcp-grafana), for the leads' sessions: LiteLLM's MCP gateway reaches it at
+  # http://100.83.66.56:8000/mcp (stacks/litellm mcp_servers.grafana) and leads use https://llm.lab.shirelto.com/grafana/mcp
+  # with their own LiteLLM key. Read-only (--disable-write); no Grafana credential: it is an anonymous Viewer like any
+  # tailnet caller (GF_AUTH_ANONYMOUS_* above). Rick 2026-12-20 #leads.
+  grafana-mcp:
+    container_name: grafana-mcp
+    image: grafana/mcp-grafana@sha256:9386f8f1779b6bdbe25e50b54754348bbea39f1e37894f4e1601c18e2cef983d   # 2.10.0
+    restart: unless-stopped
+    network_mode: service:tailscale
+    entrypoint: ["/app/mcp-grafana"]
+    command: ["--transport", "streamable-http", "--address", "0.0.0.0:8000", "--allowed-hosts", "100.83.66.56:8000",
+              "--disable-write", "--max-loki-log-limit", "500", "--max-loki-response-bytes", "65536"]
+    environment:
+      GRAFANA_URL: http://localhost:3000
+    depends_on: [tailscale, grafana]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
 
   loki:
     container_name: loki

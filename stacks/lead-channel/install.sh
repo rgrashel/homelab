@@ -69,6 +69,9 @@ if os.path.exists(mcpkey):
     # The loop's four checked GitHub actions (ground-control #1954), same key, its own LiteLLM path.
     servers["lead-tools"] = {"type": "http", "url": "https://llm.lab.shirelto.com/lead_tools/mcp",
                              "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
+    # Lab Grafana, read-only: Loki logs (local, dev AWS app, lab) and Prometheus (Rick 2026-12-20), same key.
+    servers["grafana"] = {"type": "http", "url": "https://llm.lab.shirelto.com/grafana/mcp",
+                          "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
 if searx:
     if not os.path.exists(searx): sys.exit(f"SEARXNG_{lead}=1 but no {searx}")
     if nodebin:
