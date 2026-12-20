@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Runs as ground-control (homelab-gc-check-tools.service). Provides actionlint on v2's PATH, terraform kept OFF v2's
+# Runs as ground-control (homelab-gc-check-tools.service). Provides actionlint and shellcheck on v2's PATH, terraform kept OFF v2's
 # PATH (see below), and removes what this stack no longer provides.
 set -euo pipefail
 TF=1.16.4   # = stacks/ci-runner/Dockerfile TERRAFORM_VERSION (the runners' pin); SHA-256 from the same file
 TF_SHA256=dc94af0eef1147718ad7c8daea792ed199e3e0492eec180d0adafa2a65a879df
 AL=1.7.12   # = stacks/loop-tools ACTIONLINT (the runners' pin); actionlint_1.7.12_linux_amd64.tar.gz
 AL_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+SC=0.11.0   # = stacks/dev-tools SHELLCHECK and the ci-runner image; shellcheck-v0.11.0.linux.x86_64.tar.xz
+SC_SHA256=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
 export PATH=/usr/bin:/bin
 
 # Removed on Rick's yes 2026-12-14 ~15:55Z: the rootless Docker engine and the Playwright browsers. Nothing used them
@@ -32,7 +34,8 @@ if [ "$("$TFBIN" version -json 2>/dev/null | sed -n 's/.*"terraform_version": *"
 fi
 # actionlint on v2's PATH (2026-12-20, ground-control-lead + shirelto-lead in #leads): v2's github-actionlint check
 # passed silently without it (CheckRule: `command -v actionlint || exit 0`). Both mains measured clean with 1.7.12
-# (-shellcheck= -pyflakes=) before install. shellcheck is not provided yet: it waits on a clean v2 run with it.
+# (-shellcheck= -pyflakes=) before install. shellcheck added the same day for actionlint's run: checks, after both mains
+# measured clean with it (v2 1ccdedec, shirelto 2fea90aa; go from both leads).
 ALBIN=$HOME/.local/bin/actionlint
 if [ "$("$ALBIN" -version 2>/dev/null | head -1)" != "$AL" ]; then
   a=$(mktemp -d)
@@ -42,5 +45,15 @@ if [ "$("$ALBIN" -version 2>/dev/null | head -1)" != "$AL" ]; then
   install -d "${ALBIN%/*}"; install -m 0755 "$a/actionlint" "$ALBIN.new" && mv -f "$ALBIN.new" "$ALBIN"
   rm -rf "$a"
 fi
+SCBIN=$HOME/.local/bin/shellcheck
+if [ "$("$SCBIN" --version 2>/dev/null | sed -n 's/^version: //p')" != "$SC" ]; then
+  c=$(mktemp -d)
+  curl -fsSL -o "$c/sc.tar.xz" "https://github.com/koalaman/shellcheck/releases/download/v$SC/shellcheck-v$SC.linux.x86_64.tar.xz"
+  echo "$SC_SHA256  $c/sc.tar.xz" | sha256sum -c --quiet
+  tar -xJf "$c/sc.tar.xz" -C "$c"
+  install -m 0755 "$c/shellcheck-v$SC/shellcheck" "$SCBIN.new" && mv -f "$SCBIN.new" "$SCBIN"
+  rm -rf "$c"
+fi
+echo "check-tools: shellcheck $("$SCBIN" --version | sed -n 's/^version: //p') (on PATH)"
 echo "check-tools: actionlint $("$ALBIN" -version | head -1) (on PATH)"
 echo "check-tools: terraform $("$TFBIN" version | head -1) (off PATH); no docker, no playwright browsers"

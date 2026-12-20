@@ -1,7 +1,7 @@
 # homelab stack gc-check-tools: terraform (off PATH), the Terraform plugin cache, and removal of the retired Docker data and browsers, for ground-control
-# (setup.sh, run as ground-control); actionlint on PATH since 2026-12-20. Run by install.sh on each apply; idempotent.
+# (setup.sh, run as ground-control); actionlint + shellcheck on PATH since 2026-12-20. Run by install.sh on each apply; idempotent.
 [Unit]
-Description=ground-control check tools: actionlint, terraform off PATH (homelab gc-check-tools)
+Description=ground-control check tools: actionlint, shellcheck, terraform off PATH (homelab gc-check-tools)
 After=network-online.target
 Wants=network-online.target
 
