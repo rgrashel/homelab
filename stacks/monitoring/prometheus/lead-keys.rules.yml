@@ -29,7 +29,7 @@ groups:
       owner: shirelto-lead
       users: shirelto-lead
       stored: 'no'
-      expires: never
+      expires: when ca.pem is stored
   - record: homelab:lead_key_info
     expr: vector(1)
     labels:
