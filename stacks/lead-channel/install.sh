@@ -84,6 +84,34 @@ if searx:
 print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
+  # CODEX_<lead>=1 in .env (Rick 2026-12-20: "I want this to be able to use it as shirelto-lead"): the same lead in Codex,
+  # started by hand with `codex -p <lead>` in its folder. A Codex profile (~/.codex/<lead>.config.toml, layered on the
+  # base config only when -p names it, so other Codex windows and Orca's bots are unchanged) loads the same bridge
+  # container through lead-bridge-codex, codex-inbox.mjs (events into the session via `codex queue`), and the lead's
+  # LiteLLM MCP tools. Model: CODEX_MODEL_<lead>. The bridge and GitHub/Grafana tools are pre-approved; lead_tools asks.
+  cx=CODEX_$k cm=CODEX_MODEL_$k
+  if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
+    install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
+    install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
+    install -d -m 700 "$HOME/.codex"
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+import json, os, sys
+lead, model, home, share, files, nodebin, mcpkey = sys.argv[1:]
+q = json.dumps
+print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
+if model: print(f"model = {q(model)}")
+print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
+      'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
+print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
+      f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')} }}")
+if os.path.exists(mcpkey):
+    h = "{ " + q("x-litellm-api-key") + " = " + q("Bearer " + open(mcpkey).read().strip()) + " }"
+    for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):
+        print(f"\n[mcp_servers.{name}]\nurl = {q('https://llm.lab.shirelto.com/' + p + '/mcp')}\nhttp_headers = {h}"
+              + ('\ndefault_tools_approval_mode = "approve"' if approve else ""))
+PY
+    chmod 600 "$HOME/.codex/$l.config.toml.tmp"; mv "$HOME/.codex/$l.config.toml.tmp" "$HOME/.codex/$l.config.toml"
+  fi
 done
 # Session units: lead-session@<lead>.service per lead (folder + flags from .env DIR_<lead>/ARGS_<lead>). Enabled for
 # boot, NOT started here: starting one while that lead already runs elsewhere (a herdr pane) would open a second copy

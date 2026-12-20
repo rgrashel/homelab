@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+# The Slack bridge for a Codex lead session: lead-bridge-codex <lead> (Codex starts it from the profile
+# ~/.codex/<lead>.config.toml). Runs the very same container the Claude session uses (from
+# ~/.config/lead-channel/mcp/<lead>.json, written by this stack), plus LEAD_INBOX, so events go to codex-inbox.mjs.
+# Refuses to start while another bridge of this lead runs (Claude's or a second Codex window): Slack splits one bot's
+# events across its connections, so two would each miss half.
+import json, os, subprocess, sys
+
+lead = sys.argv[1]
+cfg = os.path.expanduser(f"~/.config/lead-channel/mcp/{lead}.json")
+srv = json.load(open(cfg))["mcpServers"]["slack"]
+args = list(srv["args"])
+running = subprocess.run(["docker", "ps", "-q", "--filter", f"label=lead-channel={lead}"], capture_output=True, text=True).stdout.split()
+if running:
+    sys.stderr.write(f"lead-bridge-codex: a {lead} Slack bridge is already running (container {running[0]}): close that "
+                     f"session (Claude or another Codex window) first, then restart this one.\n")
+    sys.exit(1)
+files = next(a.split("=", 1)[1] for a in args if a.startswith("LEAD_FILES_DIR="))
+args[1:1] = ["-e", f"LEAD_INBOX={files}/inbox"]   # right after "run"; same mount as LEAD_FILES_DIR
+os.execvp(srv["command"], [srv["command"]] + args)

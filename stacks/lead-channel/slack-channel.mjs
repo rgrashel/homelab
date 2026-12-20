@@ -287,7 +287,26 @@ const INSTRUCTIONS =
 let ready = false
 const queued = []
 const send = msg => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n')
-const notify = (method, params) => (ready ? send({ method, params }) : queued.push({ method, params }))
+// Codex as the lead (LEAD_INBOX set, only in the Codex profile; Rick 2026-12-20: "I want this to be able to use it as
+// shirelto-lead"): Codex ignores Claude's channel push, so each event becomes one file in LEAD_INBOX, in the same
+// <channel …>text</channel> form Claude shows, and codex-inbox.mjs (host side, in the same Codex session) queues it into
+// that session with `codex queue`. Unset (every Claude lead): unchanged.
+const INBOX = process.env.LEAD_INBOX || ''
+if (INBOX) fs.mkdirSync(INBOX, { recursive: true, mode: 0o700 })
+let inboxN = 0
+const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+function toInbox({ content, meta = {} }) {
+  const text = `<channel source="slack"${Object.entries(meta).map(([k, v]) => ` ${k}="${attr(v)}"`).join('')}>\n${content}\n</channel>`
+  const f = path.join(INBOX, `${Date.now()}-${String(++inboxN).padStart(6, '0')}`)
+  fs.writeFileSync(f + '.tmp', text, { mode: 0o600 }); fs.renameSync(f + '.tmp', f + '.msg')
+}
+const notify = (method, params) => {
+  if (INBOX) {
+    if (method === 'notifications/claude/channel') try { toInbox(params) } catch (e) { log(`inbox write FAILED ${e.message}`) }
+    return   // permission verdicts are Claude-only
+  }
+  return ready ? send({ method, params }) : queued.push({ method, params })
+}
 
 const TOOLS = [{
   name: 'reply',
