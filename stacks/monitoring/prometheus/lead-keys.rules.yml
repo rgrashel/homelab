@@ -30,3 +30,12 @@ groups:
       users: shirelto-lead
       stored: 'no'
       expires: never
+  - record: homelab:lead_key_info
+    expr: vector(1)
+    labels:
+      key: ca.pem
+      kind: cert
+      owner: shirelto-lead
+      users: shirelto-lead
+      stored: 'no'
+      expires: not stored yet

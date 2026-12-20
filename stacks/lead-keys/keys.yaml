@@ -26,3 +26,8 @@ keys:
     users: [shirelto-lead]
     expires: never
     note: private key of the CA that signs lead.pem at each yearly renewal (shirelto PR 2130); rick-dev had the only copy
+  - name: ca.pem
+    kind: cert
+    owner: shirelto-lead
+    users: [shirelto-lead]
+    note: the CA certificate that lead.pem is signed by (public; also in the shirelto repo via PR 2130)
