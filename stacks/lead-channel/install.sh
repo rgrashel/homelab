@@ -111,6 +111,13 @@ if os.path.exists(mcpkey):
               + ('\ndefault_tools_approval_mode = "approve"' if approve else ""))
 PY
     chmod 600 "$HOME/.codex/$l.config.toml.tmp"; mv "$HOME/.codex/$l.config.toml.tmp" "$HOME/.codex/$l.config.toml"
+    # ~/.local/bin/<lead>: one short command to (re)start that Codex session (Rick 2026-12-20, Orca mobile could not
+    # copy the long resume line): cd to its folder, resume CODEX_SESSION_<lead> (else a new session) with CODEX_ARGS_<lead>.
+    cs=CODEX_SESSION_$k ca=CODEX_ARGS_$k
+    { printf '#!/usr/bin/env bash\n# Managed by homelab stacks/lead-channel: start Codex as %s.\ncd %q || exit 1\n' "$l" "$(dirname "$files")"
+      if [ -n "${!cs:-}" ]; then printf 'exec %q -p %q resume %q %s "$@"\n' "$HOME/.local/bin/codex" "$l" "${!cs}" "${!ca:-}"
+      else printf 'exec %q -p %q %s "$@"\n' "$HOME/.local/bin/codex" "$l" "${!ca:-}"; fi; } > "$HOME/.local/bin/$l.tmp"
+    chmod 755 "$HOME/.local/bin/$l.tmp"; mv "$HOME/.local/bin/$l.tmp" "$HOME/.local/bin/$l"
   fi
 done
 # Session units: lead-session@<lead>.service per lead (folder + flags from .env DIR_<lead>/ARGS_<lead>). Enabled for
