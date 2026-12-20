@@ -1,4 +1,4 @@
-# Pull-and-promote updater: this stack's pinned copy of deploy/deploy-release.sh (b883389, #80 + #86: defers while busy up to 30 min from the oldest undeployed release, then drains; never pauses; drain/undrain need the token). Builds main when CI is green,
+# Pull-and-promote updater: this stack's pinned copy of deploy/deploy-release.sh (348d9f4, #80 + #86 + #127: defers while busy up to 30 min from the oldest undeployed release, then drains and keeps the hold until running work finishes; never pauses; drain/undrain need the token). Builds main when CI is green,
 # drains, swaps releases, restarts through ground-control's one sudo rule, rolls back on a failed healthcheck.
 # No NoNewPrivileges here: the restart needs sudo.
 [Unit]
@@ -23,6 +23,9 @@ LoadCredential=github-app.pem:/home/lab-lead/.homelab/stacks/ground-control-v2/s
 LoadCredential=lead-tools.token:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/lead-tools.token
 LoadCredential=admin.token:/home/lab-lead/.homelab/stacks/ground-control-v2/secrets/admin.token
 LoadCredential=deploy-release.sh:/home/lab-lead/.homelab/stacks/ground-control-v2/deploy-release.sh
+LoadCredential=drift-check.sh:/home/lab-lead/.homelab/stacks/ground-control-v2/drift-check.sh
+# Warns (never blocks) when the pinned script falls behind the deployed commit's copy (ground-control-v2#127 never reached b883389).
+ExecStartPre=-/bin/bash %d/drift-check.sh
 ExecStart=/bin/bash %d/deploy-release.sh
 TimeoutStartSec=30min
 Nice=10

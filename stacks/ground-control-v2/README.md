@@ -7,7 +7,7 @@ this service). Web/API: http://100.105.211.44:8392 and https://gc2.lab.shirelto.
 | Unit | What |
 |---|---|
 | `homelab-ground-control-v2.service` | the daemon (`~ground-control/.local/share/ground-control-v2/current`) |
-| `homelab-ground-control-v2-updater.timer/.service` | every 60 s: `deploy-release.sh` (pinned copy of the repo's `deploy/deploy-release.sh` at b883389, blob 5bd3bd4; #80 drain/undrain + #86 hold clock from the oldest undeployed release: defers without draining while busy for up to 30 min, then drains new pickups (in-memory, cleared by the restart; pause state untouched); reuses a built release) |
+| `homelab-ground-control-v2-updater.timer/.service` | every 60 s: `deploy-release.sh` (pinned copy of the repo's `deploy/deploy-release.sh` at 348d9f4, blob 72dd793; #80 drain/undrain + #86 hold clock from the oldest undeployed release + #127 landing hold: defers without draining while busy for up to 30 min, then drains new pickups and keeps the hold across ticks until running work finishes (in-memory, cleared by the restart; pause state untouched); reuses a built release) |
 | `homelab-ground-control-v2-tools.service` | Node 22.23.4, Codex, Claude Code into `~ground-control/.npm-global` and `~/.local`; run on each apply |
 | `homelab-ground-control-v2-check.service` | started by hand: one small call per role through LiteLLM (tests the logins) |
 

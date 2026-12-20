@@ -12,6 +12,7 @@
 #   previous -> releases/<old-sha>
 #   failed-shas.txt      commits that failed startup healthcheck (never retried)
 #   .first-deferred-epoch  epoch of the first busy deferral of any pending release; kept across target SHA changes, removed on deploy or when the target is already deployed
+#   .landing             present while the updater holds a drain to land a release (busy cap reached); removed on deploy or when the release is no longer deployable
 #
 # Environment overrides:
 #   GC_DEPLOY_ROOT            Install root (default: $HOME/.local/share/ground-control-v2)
@@ -23,7 +24,7 @@
 #   GC_RESTART_CMD            Optional custom restart command (default: systemctl --user restart "$GC_SERVICE_NAME")
 #   GC_API_BASE               Local daemon URL (default: http://127.0.0.1:8392)
 #   GC_REQUIRE_GREEN_CI       Verify GitHub check-runs green on target SHA before deploy (default: true)
-#   GC_DRAIN_TIMEOUT_SECONDS  Max wait for runningAgents==0 and claimedJobs==0 after draining new pickups (idle daemon or busy-deferral cap reached) before restart (default: 300)
+#   GC_DRAIN_TIMEOUT_SECONDS  Max wait per updater tick for runningAgents==0 and claimedJobs==0 after draining. On the idle path a timeout undrains and defers. Once the busy cap is reached, a timeout keeps the drain and continues on the next tick (default: 300)
 #   GC_MAX_DEFER_SECONDS      Max seconds a ready release may be deferred without draining while the daemon is busy; once reached, drain new pickups and wait (default: 1800; 0 = drain immediately)
 #   GC_HEALTH_TIMEOUT_SECONDS Max wait for healthy boot before rollback (default: 20)
 #   GC_KEEP_RELEASES          Number of old releases to retain (default: 5)
@@ -56,6 +57,7 @@ CURRENT_LINK="$GC_DEPLOY_ROOT/current"
 PREVIOUS_LINK="$GC_DEPLOY_ROOT/previous"
 FAILED_SHAS="$GC_DEPLOY_ROOT/failed-shas.txt"
 DEFER_MARKER="$GC_DEPLOY_ROOT/.first-deferred-epoch"
+LANDING_MARKER="$GC_DEPLOY_ROOT/.landing"
 touch "$FAILED_SHAS"
 
 ASKPASS_SCRIPT=""
@@ -74,6 +76,10 @@ log() {
   printf '%s [deploy] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"
 }
 
+if [[ ! "$GC_DRAIN_TIMEOUT_SECONDS" =~ ^[0-9]+$ ]]; then
+  log "WARNING: GC_DRAIN_TIMEOUT_SECONDS is not a non-negative integer; using 300"
+  GC_DRAIN_TIMEOUT_SECONDS=300
+fi
 if [[ ! "$GC_MAX_DEFER_SECONDS" =~ ^[0-9]+$ ]]; then
   log "WARNING: GC_MAX_DEFER_SECONDS is not a non-negative integer; using 1800"
   GC_MAX_DEFER_SECONDS=1800
@@ -100,6 +106,15 @@ api_post_control() {
     fi
   fi
   curl -fsS -X POST --max-time 5 "${GC_API_BASE}${endpoint}" >/dev/null
+}
+
+# Releases a landing hold this updater took, when the release it was landing is no longer deployable.
+release_landing_hold() {
+  if [[ -f "$LANDING_MARKER" ]]; then
+    log "Releasing the landing hold on new pickups: $1"
+    api_post_control "/api/control/undrain" || true
+    rm -f "$LANDING_MARKER"
+  fi
 }
 
 # Prints the integer value of top-level JSON field "$2" from status JSON "$1", or "0" if absent.
@@ -318,12 +333,14 @@ if [[ -f "$CURRENT_LINK/SHA" ]]; then
 fi
 
 if [[ "$TARGET_SHA" == "$DEPLOYED_SHA" ]]; then
+  release_landing_hold "${TARGET_SHA:0:7} is already deployed"
   rm -f "$DEFER_MARKER"
   exit 0
 fi
 
 if grep -qxF "$TARGET_SHA" "$FAILED_SHAS"; then
   log "Skipping $TARGET_SHA (previously failed startup healthcheck; listed in $FAILED_SHAS)"
+  release_landing_hold "${TARGET_SHA:0:7} previously failed its startup healthcheck"
   exit 0
 fi
 
@@ -345,6 +362,7 @@ if [[ "$GC_REQUIRE_GREEN_CI" == "true" ]]; then
   fi
   if [[ "$CI_STATE" != "green" ]]; then
     log "Holding deploy of ${TARGET_SHA:0:7}: GitHub Actions CI on main is '$CI_STATE'"
+    release_landing_hold "main CI for ${TARGET_SHA:0:7} is '$CI_STATE'"
     exit 0
   fi
 fi
@@ -409,7 +427,8 @@ if [[ "$DAEMON_UP" == "true" ]]; then
       log "Deferring deploy of ${TARGET_SHA:0:7}: daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); not draining so worker slots stay open (deferred ${DEFERRED_FOR}s of ${GC_MAX_DEFER_SECONDS}s cap); will retry on next updater tick"
       exit 0
     fi
-    log "Deferral cap reached for ${TARGET_SHA:0:7} after ${DEFERRED_FOR}s (cap ${GC_MAX_DEFER_SECONDS}s); daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); draining new pickups and waiting for idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
+    log "Deferral cap reached for ${TARGET_SHA:0:7} after ${DEFERRED_FOR}s (cap ${GC_MAX_DEFER_SECONDS}s); daemon busy (runningAgents=${INITIAL_RUNNING}, claimedJobs=${INITIAL_CLAIMED}); landing: holding new pickups and new steps until the steps in progress finish (waiting up to ${GC_DRAIN_TIMEOUT_SECONDS}s this tick)"
+    printf '%s\n' "$TARGET_SHA" > "$LANDING_MARKER"
     api_post_control "/api/control/drain" || true
   elif [[ "$WAS_PAUSED" == "false" ]]; then
     log "Daemon idle; draining new pickups and re-verifying idle (drain timeout ${GC_DRAIN_TIMEOUT_SECONDS}s)"
@@ -441,13 +460,17 @@ if [[ "$DAEMON_UP" == "true" ]]; then
     sleep 5
   done
   if [[ "$DRAINED" != "true" ]]; then
+    if [[ -f "$LANDING_MARKER" ]]; then
+      log "Still landing ${TARGET_SHA:0:7}: steps in progress have not finished after ${GC_DRAIN_TIMEOUT_SECONDS}s (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); keeping new pickups and new steps held; will continue on next updater tick"
+      exit 0
+    fi
     log "Deferring deploy of ${TARGET_SHA:0:7}: the daemon was still busy after ${GC_DRAIN_TIMEOUT_SECONDS}s after draining (runningAgents=${RUNNING}, claimedJobs=${CLAIMED}); undraining and will retry on next updater tick"
     api_post_control "/api/control/undrain" || true
     exit 0
   fi
 fi
 
-rm -f "$DEFER_MARKER"
+rm -f "$DEFER_MARKER" "$LANDING_MARKER"
 
 OLD_TARGET=""
 if [[ -L "$CURRENT_LINK" ]]; then
