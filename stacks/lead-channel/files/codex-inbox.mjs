@@ -255,7 +255,8 @@ async function handleEvent(f, text, s) {
     ledger[key].acted = true; saveLedger()
   }
   if (d.escalate) await handoff(s, `${meta.user || '?'} in ${where} (channel_id ${meta.channel_id}, post_id ${meta.post_id}, ${meta.kind}): ${d.handoff}` +
-    (d.reply?.trim() ? `\nThe inbox worker already sent ${d.receipt === 'none' ? '' : 'the receipt and '}this reply: "${d.reply.slice(0, 300)}"` : ''), key)
+    (d.reply?.trim() ? `\nThe inbox worker already sent ${d.receipt === 'none' ? '' : 'the receipt and '}this reply: "${d.reply.slice(0, 300)}"` : '') +
+    (d.receipt !== 'none' ? `\nThe receipt (${d.receipt}) is already on that post: do not react to it again; answer with reply only.` : ''), key)
   ledger[key].done = true; saveLedger()
 }
 async function handoff(s, text, key) {
