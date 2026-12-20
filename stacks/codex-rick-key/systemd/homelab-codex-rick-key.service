@@ -1,0 +1,10 @@
+# Managed by homelab stacks/codex-rick-key (started by its install.sh): Rick's Codex LiteLLM key on tasmania.
+[Unit]
+Description=homelab: put the current rick-dev LiteLLM key into Rick's Codex config on tasmania
+ConditionHost=tasmania
+ConditionPathExists=/home/rick/.codex/config.toml
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/install -d -o rick -g rick -m 700 /home/rick/.config/litellm
+ExecStart=/usr/bin/python3 -I /home/lab-lead/homelab/stacks/codex-rick-key/set-key.py /home/lab-lead/homelab/stacks/codex-rick-key/secrets/litellm.key /home/rick/.config/litellm/litellm.key /home/rick/.codex/config.toml

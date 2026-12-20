@@ -19,6 +19,12 @@ SHA256=9ea3669c8878de6578d8ad86653362d9f06b2bc285247a15857a7f845ce13dec
 root="$HOME/.codex/packages/standalone"
 rel="$root/releases/$VERSION-$TARGET"
 bin="$HOME/.local/bin/codex"
+# Never downgrade (2026-12-20: rick-dev had updated itself to 0.179.0, and an apply would have pointed `current` back to
+# 0.173.0): when `current` is a newer release Codex installed itself, keep it; VERSION is the minimum.
+cur=$(readlink "$root/current" 2>/dev/null || true); curver=$(basename "${cur:-x}" | sed "s/-$TARGET\$//")
+if [ -x "$cur/bin/codex" ] && [ "$(printf '%s\n%s\n' "$VERSION" "$curver" | sort -V | tail -1)" = "$curver" ] && [ "$curver" != "$VERSION" ]; then
+  VERSION=$curver; rel=$cur; echo "codex-cli: keeping self-updated $VERSION (pin is a minimum)"
+fi
 if [ ! -x "$rel/bin/codex" ] || [ "$("$rel/bin/codex" --version 2>/dev/null | awk '{print $2}')" != "$VERSION" ]; then
   d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
   curl -fsSL -o "$d/pkg.tar.gz" "https://github.com/openai/codex/releases/download/rust-v$VERSION/codex-package-$TARGET.tar.gz"
