@@ -282,7 +282,7 @@ const INSTRUCTIONS =
   `(query_loki_logs, list_loki_label_values, query_prometheus, search_dashboards; read-only). Loki streams: dev AWS app ` +
   `{service_name="shirelto", deployment_environment="dev"}; local app env="local"; lab containers and journals by ` +
   `host (australia|greenland|tasmania) and container. Grafana in a browser: https://grafana.lab.shirelto.com, no login (Viewer). ` +
-  `If a lead has no grafana tools, ask lab-lead in #leads.`
+  `If a lead has no grafana tools, ask lab-lead in #leads. Keys the leads share are on rick-dev in ~/.config/lead-keys/<name> (expiry dates: Grafana "Lead keys"); to add or renew one, ask lab-lead in #leads.`
 
 let ready = false
 const queued = []

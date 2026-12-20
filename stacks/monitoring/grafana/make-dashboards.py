@@ -396,6 +396,32 @@ def systems(out):
           [("device", "port")], value=("link speed", "bps"))
     d.write(out + "/Home lab/systems.json", "systems", "Systems", "5m", "now-1h", ["homelab"], [], LINKS)
 
+
+def lead_keys(out):
+    """The leads' keys and when each expires (Home lab/lead-keys.json; stack lead-keys, Rick 2026-12-20)."""
+    d = Dash()
+    def tbl(title, expr, names, rename, h, overrides=(), desc=None, sort="key"):
+        t = targets(expr); t[0].update(instant=True, range=False, format="table")
+        p = {"id": d.nid(), "type": "table", "title": title, "datasource": DS, "description": desc or "",
+             "gridPos": {"x": 0, "y": d.y, "w": 24, "h": h}, "targets": t,
+             "fieldConfig": {"defaults": {"custom": {"align": "left"}, "noValue": "none stored yet"}, "overrides": list(overrides)},
+             "options": {"showHeader": True, "cellHeight": "sm", "sortBy": [{"displayName": sort, "desc": False}]},
+             "transformations": [{"id": "filterFieldsByName", "options": {"include": {"names": names}}},
+                                 {"id": "organize", "options": {"indexByName": {n: i for i, n in enumerate(names)},
+                                                                "renameByName": rename}}]}
+        d.panels.append(p); d.y += h
+    tbl("Days left", "ceil((homelab:lead_key_expiry_timestamp_seconds - time()) / 86400)", ["key", "owner", "Value"],
+        {"Value": "days left"}, 6, sort="days left",
+        overrides=[{"matcher": {"id": "byName", "options": "days left"},
+                    "properties": [{"id": "decimals", "value": 0},
+                                   {"id": "thresholds", "value": thr(("red", None), ("orange", 3), ("green", 14))},
+                                   {"id": "custom.cellOptions", "value": {"type": "color-background"}}]}],
+        desc="Days until each key or certificate expires, rounded up. The owner lead is told in #leads at 14, 3, 2 and 1 days left and after expiry.")
+    tbl("Lead keys", "homelab:lead_key_info", ["key", "kind", "owner", "users", "stored", "expires"], {}, 8,
+        desc="Every key in stacks/lead-keys/keys.yaml. Leads read them on rick-dev in ~/.config/lead-keys/<key>, no sign-in. "
+             "Secrets are stored encrypted in the homelab repo (backed up with it); certificates as plain files.")
+    d.write(out + "/Home lab/lead-keys.json", "lead-keys", "Lead keys", "5m", "now-1h", ["homelab"], [], LINKS)
+
 if __name__ == "__main__":
     out = sys.argv[1]
-    overview(out); server(out); kiosk(out); engine(out); systems(out)
+    overview(out); server(out); kiosk(out); engine(out); systems(out); lead_keys(out)

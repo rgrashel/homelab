@@ -1,0 +1,225 @@
+{
+ "uid": "lead-keys",
+ "title": "Lead keys",
+ "tags": [
+  "homelab"
+ ],
+ "timezone": "browser",
+ "refresh": "5m",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "schemaVersion": 39,
+ "editable": false,
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "table",
+   "title": "Days left",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "description": "Days until each key or certificate expires, rounded up. The owner lead is told in #leads at 14, 3, 2 and 1 days left and after expiry.",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "ceil((homelab:lead_key_expiry_timestamp_seconds - time()) / 86400)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     },
+     "noValue": "none stored yet"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "days left"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "red",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 3
+          },
+          {
+           "color": "green",
+           "value": 14
+          }
+         ]
+        }
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "days left",
+      "desc": false
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "names": [
+        "key",
+        "owner",
+        "Value"
+       ]
+      }
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "key": 0,
+       "owner": 1,
+       "Value": 2
+      },
+      "renameByName": {
+       "Value": "days left"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "type": "table",
+   "title": "Lead keys",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "description": "Every key in stacks/lead-keys/keys.yaml. Leads read them on rick-dev in ~/.config/lead-keys/<key>, no sign-in. Secrets are stored encrypted in the homelab repo (backed up with it); certificates as plain files.",
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "homelab:lead_key_info",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "instant": true,
+     "range": false,
+     "format": "table"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "left"
+     },
+     "noValue": "none stored yet"
+    },
+    "overrides": []
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "key",
+      "desc": false
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "filterFieldsByName",
+     "options": {
+      "include": {
+       "names": [
+        "key",
+        "kind",
+        "owner",
+        "users",
+        "stored",
+        "expires"
+       ]
+      }
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "key": 0,
+       "kind": 1,
+       "owner": 2,
+       "users": 3,
+       "stored": 4,
+       "expires": 5
+      },
+      "renameByName": {}
+     }
+    }
+   ]
+  }
+ ],
+ "links": [
+  {
+   "title": "Servers",
+   "type": "dashboards",
+   "tags": [
+    "homelab"
+   ],
+   "asDropdown": true,
+   "includeVars": true,
+   "keepTime": true
+  }
+ ]
+}

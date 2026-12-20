@@ -1,0 +1,22 @@
+# Lead keys: the keys and certificates the leads use, kept in one place (Rick 2026-12-20 "yes, build it";
+# STANDARDS.md#lead-keys). Leads read them, nobody signs in: rick-dev ~/.config/lead-keys/<name> (user rick, mode 600).
+#
+#   kind: secret  stored encrypted in secrets.sops.yaml. Add or replace one with
+#                 tools/lead-keys/set-lead-key.sh <name> <file | - | host:path>
+#   kind: cert    not secret; the file itself is files/<name>. Its expiry is read from the certificate.
+#   expires       for a secret: YYYY-MM-DD, never, or the name of the certificate it expires with.
+#   owner         the lead that renews it; the daily check (14, 3, 2, 1 days left and after expiry) tells it in #leads.
+# After a change: python3 -I lead_keys.py rules ../monitoring/prometheus/lead-keys.rules.yml, commit, then
+#   APPLY_USER=rick ./apply.sh lead-keys rick-dev ; ./apply.sh lead-keys tasmania ; ./apply.sh monitoring
+keys:
+  - name: lead.key
+    kind: secret
+    owner: shirelto-lead
+    users: [shirelto-lead, ground-control-lead]
+    expires: lead.pem
+    note: private key of the leads' certificate (shirelto PR 2130); stays the same at the yearly renewal
+  - name: lead.pem
+    kind: cert
+    owner: shirelto-lead
+    users: [shirelto-lead, ground-control-lead]
+    note: the leads' certificate (shirelto PR 2130); renewed yearly

@@ -124,6 +124,18 @@ Source: 2026-11-07 and later operations.
 - Grafana in a browser: https://grafana.lab.shirelto.com, no login (tailnet Viewer). Every lead's Slack instructions say so.
 - Test a new lead with one real log query before calling it done.
 
+<a id="lead-keys"></a>
+
+### Lead keys live in one store
+2026-12-20, Rick: "Key management for leads is infrastructure" and "yes, build it" (design agreed with shirelto-lead).
+- Keys the leads share are listed in stacks/lead-keys/keys.yaml (owner, users, expiry). Secrets are stored encrypted in stacks/lead-keys/secrets.sops.yaml; certificates are plain files in stacks/lead-keys/files/.
+- Leads read them on rick-dev in `~/.config/lead-keys/<name>` (user rick, mode 600). Nobody signs in.
+- They are backed up with the homelab repo (GitHub mirror, nightly Kopia/B2). Rick's age key, kept on tasmania and in his password manager, opens the store by itself.
+- To add or renew a key: lab-lead runs `tools/lead-keys/set-lead-key.sh <name> <file | - | host:path>` (it reads a file and never prints the key), then commits and applies. A key is only stored after Rick's yes for it in #leads.
+- An apply never replaces a certificate on rick-dev with one that expires sooner. It never deletes a key.
+- Expiry dates are on Grafana "Lead keys". A daily check tells the owner lead in #leads at 14, 3, 2 and 1 days left and after expiry.
+- Shirelto's own app secrets stay in AWS Secrets Manager. This store is only for the leads' keys.
+
 <a id="engine-swaps"></a>
 
 ### Engine swaps need Rick's go
