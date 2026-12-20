@@ -101,6 +101,11 @@ services:
               "--disable-write", "--max-loki-log-limit", "500", "--max-loki-response-bytes", "65536"]
     environment:
       GRAFANA_URL: http://localhost:3000
+      GRAFANA_ORG_ID: "1"
+      GRAFANA_USAGE_STATS: disabled   # on by default upstream; the lab sends no analytics (GF_ANALYTICS_* above)
+    # It logs "SECURITY: ... NO caller authentication" at start: true but harmless here, it holds no Grafana credential and
+    # is only an anonymous Viewer, like any tailnet caller. Upstream says a later release will refuse to start without
+    # --server-auth-token: on that upgrade, add a token (sops) and give it to LiteLLM's mcp_servers.grafana.
     depends_on: [tailscale, grafana]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
