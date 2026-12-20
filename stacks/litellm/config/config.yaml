@@ -142,6 +142,13 @@ model_list:
   # ChatGPT / Codex through each user's own ChatGPT subscription (needs v1.109.0+): no OpenAI key here. Codex keeps its
   # ChatGPT login (requires_openai_auth) and LiteLLM forwards it (docs.litellm.ai/docs/tutorials/openai_codex_byok).
   # ChatGPT requests are logged at bash; use key limits to cap them.
+  # Named entries so clients that pick from /v1/models (Codex's model picker) can see them; the wildcard is never
+  # listed (Rick 2026-12-20, DM: GPT-6.3-Astra "isn't selectable as a model"). Slug as Codex 0.179 names it.
+  - model_name: gpt-6.3-astra
+    litellm_params:
+      model: chatgpt/gpt-6.3-astra
+    model_info:
+      mode: responses
   - model_name: "gpt-*"
     litellm_params:
       model: "chatgpt/gpt-*"
