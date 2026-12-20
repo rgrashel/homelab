@@ -137,7 +137,7 @@ def cmd_check(post):
     for r, d in due:
         when = "EXPIRED %d day%s ago" % (-d, "" if d == -1 else "s") if d < 0 else "expires today" if d == 0 else "expires in %d day%s" % (d, "" if d == 1 else "s")
         what = "certificate" if r["kind"] == "cert" else "key"
-        msg = ("Lead key `%s` %s (%s). Please renew the %s and send the new file to lab-lead to store "
+        msg = ("Lead key `%s` %s: %s. Please renew the %s and send the new file to lab-lead to store "
                "(stack lead-keys). Used by: %s." % (r["name"], when, r["expires_text"], what, ", ".join(r.get("users", []))))
         print("%s: %s" % (r["owner"], msg))
         if post:
