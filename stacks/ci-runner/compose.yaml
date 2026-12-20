@@ -40,22 +40,6 @@ x-runner: &runner
   # upload steps a 2-minute limit, this is the runner-side second guard. Per container (network namespace), not the host.
   sysctls:
     net.ipv4.tcp_retries2: 8
-# ci-docker (2026-12-19, ruling 0992 prototype, Rick's yes in #leads with shirelto-lead and ground-control-lead agreeing):
-# ci-1..4 each get their OWN rootless engine (homelab stack ci-docker, user cidockN), never the deploy engine. Nothing
-# changes for existing jobs: DOCKER_HOST stays unset (no engine unless a job opts in), and only jobs that say
-# runs-on: ci-docker use it. The job sets DOCKER_HOST=$CI_DOCKER_HOST itself, keeps every bind-mounted path under
-# $CI_DOCKER_WS (same path on host and runner), publishes ports on $CI_DOCKER_BIND_HOST (the ci-runner network's gateway:
-# reachable from the runner, not the tailnet or LAN), and takes its ports from $CI_DOCKER_PORTS (MySQL, SMTP, Mailpit UI,
-# S3, API, UI, agent runner), so two runners never race for a port. ci-docker-job-wipe.sh empties the engine and workspace
-# before and after every job (2 s; nothing to do on a job that never used it). Measured in throwaway containers on
-# australia 2026-12-19: shirelto integration tests 20/20 green alone (median 69 s), 4/4 at once (77 s each).
-x-cidock-env: &cidock_env
-  RUNNER_LABELS: ci,ci-docker               # at registration; the live label is added in GitHub's runner settings
-  CI_DOCKER_BIND_HOST: 192.168.16.1
-  ACTIONS_RUNNER_HOOK_JOB_STARTED: /usr/local/bin/ci-docker-job-wipe.sh
-  ACTIONS_RUNNER_HOOK_JOB_COMPLETED: /usr/local/bin/ci-docker-job-wipe.sh
-x-cidock-compose: &cidock_compose /usr/libexec/docker/cli-plugins/docker-compose:/usr/local/lib/docker/cli-plugins/docker-compose:ro   # australia's apt docker-compose-plugin
-x-cidock-wipe: &cidock_wipe ./ci-docker-job-wipe.sh:/usr/local/bin/ci-docker-job-wipe.sh:ro
 # Deploy runners (deploy-1 and deploy-2 = services runner5, runner6; label "deploy"; D3 of the 2026-11-19 Codex review, Rick's yes in #leads): only
 # these reach the shared "local" engine (homelab stack local-docker, a ROOTLESS Docker running as user localdeploy,
 # gid 951, never australia's own Docker) and local's state and secrets folder. Runners ci-1..ci-4 (label "ci") run
@@ -76,14 +60,10 @@ services:
   runner:
     <<: *runner
     container_name: ci-runner
-    group_add: ["961"]   # cidock1: the socket of ci-docker engine 1
     environment:
-      <<: [*cidock_env, *runner_env]   # first wins: RUNNER_LABELS from cidock_env
+      <<: *runner_env
       RUNNER_NAME: ci-1
       RUNNER_URL: https://github.com/shirelto
-      CI_DOCKER_HOST: unix:///srv/ci-docker/1/docker.sock
-      CI_DOCKER_WS: /srv/ci-docker/1/ws
-      CI_DOCKER_PORTS: "41306 41025 41825 41333 41080 41174 41081"
     volumes:
       - config:/home/runner/config
       - work:/home/runner/actions-runner/_work
@@ -91,20 +71,13 @@ services:
       - m2:/home/runner/.m2
       - tfcache:/home/runner/.terraform.d/plugin-cache
       - cache:/home/runner/.cache
-      - /srv/ci-docker/1:/srv/ci-docker/1
-      - *cidock_compose
-      - *cidock_wipe
   runner2:
     <<: *runner
     container_name: ci-runner-2
-    group_add: ["962"]   # cidock2: the socket of ci-docker engine 2
     environment:
-      <<: [*cidock_env, *runner_env]   # first wins: RUNNER_LABELS from cidock_env
+      <<: *runner_env
       RUNNER_NAME: ci-2
       RUNNER_URL: https://github.com/shirelto
-      CI_DOCKER_HOST: unix:///srv/ci-docker/2/docker.sock
-      CI_DOCKER_WS: /srv/ci-docker/2/ws
-      CI_DOCKER_PORTS: "42306 42025 42825 42333 42080 42174 42081"
     volumes:
       - config2:/home/runner/config
       - work2:/home/runner/actions-runner/_work
@@ -112,20 +85,13 @@ services:
       - m22:/home/runner/.m2
       - tfcache2:/home/runner/.terraform.d/plugin-cache
       - cache2:/home/runner/.cache
-      - /srv/ci-docker/2:/srv/ci-docker/2
-      - *cidock_compose
-      - *cidock_wipe
   runner3:
     <<: *runner
     container_name: ci-runner-3
-    group_add: ["963"]   # cidock3: the socket of ci-docker engine 3
     environment:
-      <<: [*cidock_env, *runner_env]   # first wins: RUNNER_LABELS from cidock_env
+      <<: *runner_env
       RUNNER_NAME: ci-3
       RUNNER_URL: https://github.com/shirelto
-      CI_DOCKER_HOST: unix:///srv/ci-docker/3/docker.sock
-      CI_DOCKER_WS: /srv/ci-docker/3/ws
-      CI_DOCKER_PORTS: "43306 43025 43825 43333 43080 43174 43081"
     volumes:
       - config3:/home/runner/config
       - work3:/home/runner/actions-runner/_work
@@ -133,20 +99,13 @@ services:
       - m23:/home/runner/.m2
       - tfcache3:/home/runner/.terraform.d/plugin-cache
       - cache3:/home/runner/.cache
-      - /srv/ci-docker/3:/srv/ci-docker/3
-      - *cidock_compose
-      - *cidock_wipe
   runner4:
     <<: *runner
     container_name: ci-runner-4
-    group_add: ["964"]   # cidock4: the socket of ci-docker engine 4
     environment:
-      <<: [*cidock_env, *runner_env]   # first wins: RUNNER_LABELS from cidock_env
+      <<: *runner_env
       RUNNER_NAME: ci-4
       RUNNER_URL: https://github.com/shirelto
-      CI_DOCKER_HOST: unix:///srv/ci-docker/4/docker.sock
-      CI_DOCKER_WS: /srv/ci-docker/4/ws
-      CI_DOCKER_PORTS: "44306 44025 44825 44333 44080 44174 44081"
     volumes:
       - config4:/home/runner/config
       - work4:/home/runner/actions-runner/_work
@@ -154,9 +113,6 @@ services:
       - m24:/home/runner/.m2
       - tfcache4:/home/runner/.terraform.d/plugin-cache
       - cache4:/home/runner/.cache
-      - /srv/ci-docker/4:/srv/ci-docker/4
-      - *cidock_compose
-      - *cidock_wipe
   runner5:
     <<: *runner
     container_name: ci-runner-5
