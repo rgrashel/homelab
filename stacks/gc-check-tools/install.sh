@@ -15,6 +15,7 @@ if systemctl cat homelab-gc-dockerd.service >/dev/null 2>&1; then
   sudo -n systemctl disable homelab-gc-dockerd.service 2>/dev/null || true
   sudo -n systemctl stop homelab-gc-dockerd.service
 fi
+sudo -n systemctl start homelab-gc-mysql.service
 sudo -n systemctl start homelab-gc-check-tools.service
 since=$(date -u '+%Y-%m-%d %H:%M:%S')
 rc=0; sudo -n systemctl start homelab-gc-check-tools-verify.service || rc=$?

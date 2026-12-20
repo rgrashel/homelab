@@ -1,0 +1,14 @@
+# homelab stack gc-check-tools: MySQL 8.0.42 in /opt/mysql-8.0.42 plus with-mysql, for the loop's builders (no service; each
+# builder starts its own throwaway server with with-mysql). Runs as root because /opt is root's; mysql-install.sh has the
+# pins. Run by install.sh on each apply; idempotent. 2026-12-20, ground-control-lead in #leads.
+[Unit]
+Description=ground-control MySQL 8.0.42 for builders (homelab gc-check-tools)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+LoadCredential=mysql-install.sh:/home/lab-lead/.homelab/stacks/gc-check-tools/mysql-install.sh
+LoadCredential=with-mysql:/home/lab-lead/.homelab/stacks/gc-check-tools/with-mysql
+ExecStart=/bin/bash %d/mysql-install.sh
+TimeoutStartSec=20min

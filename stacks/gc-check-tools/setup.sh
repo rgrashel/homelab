@@ -54,6 +54,11 @@ if [ "$("$SCBIN" --version 2>/dev/null | sed -n 's/^version: //p')" != "$SC" ]; 
   install -m 0755 "$c/shellcheck-v$SC/shellcheck" "$SCBIN.new" && mv -f "$SCBIN.new" "$SCBIN"
   rm -rf "$c"
 fi
+# with-mysql on v2's PATH (2026-12-20, ground-control-lead in #leads): builders run shirelto's database tests against a
+# throwaway MySQL 8.0.42 from /opt/mysql-8.0.42 (homelab-gc-mysql.service, root). The link is in ~/.local/bin, which the
+# builders' sandbox shows read-only; /opt is outside $HOME, so it is visible too.
+ln -sfn /opt/mysql-8.0.42/bin/with-mysql "$HOME/.local/bin/with-mysql"
+echo "check-tools: with-mysql -> /opt/mysql-8.0.42 (on PATH)"
 echo "check-tools: shellcheck $("$SCBIN" --version | sed -n 's/^version: //p') (on PATH)"
 echo "check-tools: actionlint $("$ALBIN" -version | head -1) (on PATH)"
 echo "check-tools: terraform $("$TFBIN" version | head -1) (off PATH); no docker, no playwright browsers"

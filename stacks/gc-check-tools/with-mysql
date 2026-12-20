@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# with-mysql COMMAND [ARGS...]: run COMMAND against a throwaway MySQL 8.0.42 server, then stop it and delete its data.
+# For the loop's builders on greenland (homelab stack gc-check-tools, 2026-12-20, ground-control-lead in #leads): no Docker,
+# no service. The server is /opt/mysql-8.0.42 (the CI runners' pinned build, stacks/ci-runner/Dockerfile).
+#   - a free TCP port on 127.0.0.1 each time (builders share greenland's network; retried if another server takes it first)
+#   - data in a new folder under $TMPDIR or /tmp (each sandbox has its own /tmp)
+#   - COMMAND sees MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_ROOT_PASSWORD, SHIRELTO_DATABASE_ROOT_PASSWORD, MYSQL_SOCKET,
+#     and mysql/mysqldump on PATH
+#   - exits with COMMAND's status; the server is stopped and its folder deleted on any exit
+# shirelto's database tests:
+#   with-mysql sh -c 'python3 -B src/test/database/run.py --server "$MYSQL_HOST:$MYSQL_PORT"'
+set -euo pipefail
+[ $# -gt 0 ] || { echo "usage: with-mysql COMMAND [ARGS...]" >&2; exit 2; }
+M=/opt/mysql-8.0.42/bin
+password=${MYSQL_ROOT_PASSWORD:-ci-root}
+base=$(mktemp -d "${TMPDIR:-/tmp}/with-mysql.XXXXXX")
+pid=""
+cleanup() {
+  if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    MYSQL_PWD=$password "$M/mysqladmin" --no-defaults -uroot --socket="$base/mysql.sock" shutdown >/dev/null 2>&1 \
+      || kill "$pid" 2>/dev/null || true
+    for _ in $(seq 1 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+    kill -9 "$pid" 2>/dev/null || true
+  fi
+  rm -rf -- "$base"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+"$M/mysqld" --no-defaults --initialize-insecure --datadir="$base/data" >"$base/init.log" 2>&1 \
+  || { echo "with-mysql: initialize failed" >&2; tail -20 "$base/init.log" >&2; exit 1; }
+ready=""
+for attempt in 1 2 3 4 5; do
+  port=$(python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')
+  "$M/mysqld" --no-defaults --datadir="$base/data" --socket="$base/mysql.sock" --pid-file="$base/mysqld.pid" \
+    --port="$port" --bind-address=127.0.0.1 --mysqlx=OFF --skip-log-bin >"$base/mysqld.log" 2>&1 &
+  pid=$!
+  for _ in $(seq 1 300); do
+    "$M/mysqladmin" --no-defaults -uroot --socket="$base/mysql.sock" ping >/dev/null 2>&1 && { ready=1; break; }
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+  done
+  [ -n "$ready" ] && break
+  if kill -0 "$pid" 2>/dev/null; then echo "with-mysql: not ready after 30 s" >&2; tail -20 "$base/mysqld.log" >&2; exit 1; fi
+  grep -q "already in use" "$base/mysqld.log" || { echo "with-mysql: mysqld exited" >&2; tail -20 "$base/mysqld.log" >&2; exit 1; }
+  echo "with-mysql: port $port taken, retrying ($attempt)" >&2; pid=""
+done
+[ -n "$ready" ] || { echo "with-mysql: no free port after 5 tries" >&2; exit 1; }
+"$M/mysql" --no-defaults -uroot --socket="$base/mysql.sock" -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$password'"
+echo "with-mysql: MySQL 8.0.42 ready at 127.0.0.1:$port (user root), data $base" >&2
+export MYSQL_HOST=127.0.0.1 MYSQL_PORT=$port MYSQL_USER=root MYSQL_ROOT_PASSWORD=$password \
+  SHIRELTO_DATABASE_ROOT_PASSWORD=$password MYSQL_SOCKET=$base/mysql.sock PATH=$M:$PATH
+rc=0; "$@" || rc=$?
+exit $rc
