@@ -15,7 +15,10 @@ def call(path, body=None):
     r = u.Request(base + path, data=None if body is None else json.dumps(body).encode(), headers=h)
     try: return json.load(u.urlopen(r, timeout=20))
     except u.HTTPError as e: raise SystemExit(f"{path.split('?')[0]} -> {e.code} {e.read()[:300]!r}")
-names = sorted({m['model_name'] for m in call('/model/info').get('data', []) if '*' not in m['model_name']})
+# Named models from config.yaml itself: /model/info also lists every name a wildcard route expands to (anthropic/*,
+# openai-api/*), and those must not be copied into keys (2026-12-20 first run did; reverted the same minute).
+import yaml
+names = sorted({m['model_name'] for m in yaml.safe_load(open('/app/config/config.yaml'))['model_list'] if '*' not in m['model_name']})
 for k in call('/key/list?return_full_object=true&size=100').get('keys', []):
     have = k.get('models') or []
     wild = [w for w in have if '*' in w and w not in ('*', 'all-proxy-models')]
