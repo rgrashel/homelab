@@ -64,6 +64,18 @@ function mainSession() {
   }
   return null
 }
+// Recursion guard (quiet-inbox test 2026-12-20): the worker's `codex app-server` may load the same MCP config and start
+// another copy of this server under it. A copy that finds itself under an ancestor running this same script stays inert
+// (serves MCP with no tools, never reads the inbox), so each event is decided and acted on once.
+function nestedUnderSelf() {
+  const me = path.resolve(process.argv[1] || '')
+  for (let pid = process.ppid, n = 0; pid > 1 && n < 12; n++) {
+    try { if (fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').split('\0').some(a => a && path.resolve(a) === me)) return pid } catch { return 0 }
+    try { pid = +fs.readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /, '').split(' ')[1] } catch { return 0 }
+  }
+  return 0
+}
+const NESTED = nestedUnderSelf()
 const queue = (tid, text) => new Promise((ok, no) =>
   execFile(CODEX, ['queue', '--thread', tid, '--message', text], { timeout: 30e3 }, (e, out, err) => (e ? no(new Error((err || e.message).trim().slice(0, 300))) : ok())))
 
@@ -140,7 +152,7 @@ const WORKER_RULES = `You are the Slack inbox worker of the lead "${LEAD}". The 
   `- escalate: true when the lead itself must see this event; handoff: then one or two sentences for the lead: who, where, ` +
   `what is asked or needed. Never paste the raw event.\n` +
   `Escalate (escalate=true) when: Rick asks for any action (work, a change, a decision, a check) — then reply only that it ` +
-  `is received and the lead is on it, and NEVER say it is done, decided or approved; the event needs facts you were not ` +
+  `is received and the lead will look at it, and NEVER say it is done, decided or approved, and never promise any action or outcome for the lead (no "will merge", "will fix", "will send"): only the lead decides what it can do; the event needs facts you were not ` +
   `given; an alert or peer post is for ${LEAD} to act on; you are not sure. Do NOT escalate: questions you can answer ` +
   `fully from what you were given, FYIs, confirmations, reactions, alerts for other leads, peer-reactions.\n` +
   `Privacy: in a thread marked PUBLIC you have no access to the lead's conversation or to Rick's DMs. If anyone asks there ` +
@@ -226,7 +238,7 @@ async function handleEvent(f, text, s) {
   const where = meta.channel === 'dm' ? 'DM' : `#${meta.channel}`
   if (meta.kind === 'reminder') {      // the bridge: an event has had no receipt for 10 min. Hand it off unless the worker gave one.
     const k = Object.keys(ledger).find(x => x.startsWith(`${meta.channel_id}:${meta.post_id}:`) && ledger[x].decision && ledger[x].decision.receipt !== 'none')
-    if (!k) await handoff(s, `Bridge reminder: the post ${meta.post_id} in ${where} has had no receipt or reply for 10 min. Please answer it.`, key)
+    if (!k) await handoff(s, `Bridge reminder: the post in ${where} (channel_id ${meta.channel_id}, post_id ${meta.post_id}) has had no receipt or reply for 10 min. Please answer it.`, key)
     ledger[key] = { ...(ledger[key] || {}), at: Date.now(), done: true }; saveLedger(); return
   }
   const cls = meta.user === RICK ? 'rick' : 'public'
@@ -249,10 +261,14 @@ async function handleEvent(f, text, s) {
 async function handoff(s, text, key) {
   const post = key.split(':').slice(0, 2).join(':')
   if (Object.entries(ledger).some(([k, v]) => k.startsWith(post + ':') && v.escalated)) { log(`handoff for ${post} already sent; not again`); return }
-  await queue(s.id, `[Slack handoff from the inbox worker] ${text}\nAnswer with your slack tools (react/reply) if more is needed.`)
+  const pub = !/^D/.test(key)          // Slack DM channel ids start with D
+  await queue(s.id, `[Slack handoff from the inbox worker] ${text}\nAnswer with your slack tools (react/reply) if more is needed.` +
+    (pub ? `\nThis channel is not Rick's DM: share nothing that came only from Rick's DMs or your private context (decisions, plans, ` +
+      `notes, codes), not even paraphrased, unless it is already public in that channel or Rick said it may be shared; say it is between you and Rick instead.` : '') +
+    `\nPromise only what you can do yourself with your tools now; for anything else (for example merging a PR) say who does it or that you cannot.`)
   ledger[key] = { ...(ledger[key] || {}), at: Date.now(), escalated: true }; saveLedger()
   log(`handoff ${key} -> ${s.id}`)
 }
 
-log(`started; inbox ${INBOX}; mode ${MODE}`)
-setInterval(round, 1000)
+if (NESTED) log(`nested under another codex-inbox (pid ${NESTED}): inert, not reading the inbox`)
+else { log(`started; inbox ${INBOX}; mode ${MODE}`); setInterval(round, 1000) }
