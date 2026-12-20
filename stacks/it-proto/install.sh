@@ -1,18 +1,9 @@
 #!/usr/bin/env bash
-# Runs ON greenland as lab-lead (apply.sh): builds the it-proto image and installs the key and the it-proto-run helper.
+# REMOVAL (2026-12-20): Rick stopped the integration-test rollout and asked to "get rid of those stacks" (#leads).
+# Runs ON greenland as lab-lead (apply.sh) once, then the stack folder is deleted. Removes the three images, the key
+# file, the run folder and the helpers. The LiteLLM key it-proto-greenland is deleted in LiteLLM separately.
 set -euo pipefail
-cd "$(dirname "$0")"
-install -d -m 700 "$HOME/.config/it-proto" "$HOME/it-proto/runs"
-install -m 600 secrets/litellm.key "$HOME/.config/it-proto/litellm.key"; rm -rf secrets
-docker build -q -t homelab/it-proto:step1 image >/dev/null
-docker build -q -t homelab/it-proto:step2 image-build >/dev/null
-docker build -q -t homelab/it-proto:step3 image-devup >/dev/null
-install -d "$HOME/.local/bin"
-install -m 755 it-proto-run "$HOME/.local/bin/it-proto-run"
-install -m 755 it-proto-build "$HOME/.local/bin/it-proto-build"
-install -m 755 it-proto-devup "$HOME/.local/bin/it-proto-devup"
-install -m 755 it-proto-up "$HOME/.local/bin/it-proto-up"
-install -m 755 it-proto-down "$HOME/.local/bin/it-proto-down"
-echo "it-proto: image homelab/it-proto:step1 $(docker image inspect -f '{{.Size}}' homelab/it-proto:step1 | awk '{printf "%.0f MB", $1/1e6}')"
-echo "it-proto: image homelab/it-proto:step2 $(docker image inspect -f '{{.Size}}' homelab/it-proto:step2 | awk '{printf "%.0f MB", $1/1e6}')"
-echo "it-proto: image homelab/it-proto:step3 $(docker image inspect -f '{{.Size}}' homelab/it-proto:step3 | awk '{printf "%.0f MB", $1/1e6}')"
+for t in step1 step2 step3; do docker image inspect homelab/it-proto:$t >/dev/null 2>&1 && docker rmi -f homelab/it-proto:$t >/dev/null; done
+rm -rf --one-file-system -- "$HOME/.config/it-proto" "$HOME/it-proto"
+for f in it-proto-run it-proto-build it-proto-devup it-proto-up it-proto-down; do rm -f -- "$HOME/.local/bin/$f"; done
+echo "it-proto removed: images $(docker images -q 'homelab/it-proto' | wc -l), ~/it-proto $( [ -e "$HOME/it-proto" ] && echo present || echo gone)"
