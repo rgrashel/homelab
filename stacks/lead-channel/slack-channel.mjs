@@ -277,7 +277,12 @@ const INSTRUCTIONS =
   `Only Rick ` +
   `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (📥 is the only answer to one; 📥 is never an approval), so two leads never ping-pong. If this session's ` +
   `user is typing at the terminal at the same time, the terminal has priority. Permission prompts are relayed to ` +
-  `Slack automatically while Rick is away.`
+  `Slack automatically while Rick is away. ` +
+  `Logs and metrics (Rick 2026-12-20: every lead has Grafana and all logs to troubleshoot): use your grafana MCP tools ` +
+  `(query_loki_logs, list_loki_label_values, query_prometheus, search_dashboards; read-only). Loki streams: dev AWS app ` +
+  `{service_name="shirelto", deployment_environment="dev"}; local app env="local"; lab containers and journals by ` +
+  `host (australia|greenland|tasmania) and container. Grafana in a browser: https://grafana.lab.shirelto.com, no login (Viewer). ` +
+  `If a lead has no grafana tools, ask lab-lead in #leads.`
 
 let ready = false
 const queued = []

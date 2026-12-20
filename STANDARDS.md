@@ -115,6 +115,15 @@ Source: 2026-11-07 and later operations.
 - Never apply while builders run without telling ground-control-lead in #leads first, so it can pause the loop.
 - Batch changes for a quiet moment. Key changes through `/key/update` need no restart.
 
+<a id="lead-grafana"></a>
+
+### Every lead has Grafana and all logs
+2026-12-20, Rick: "leads need access to all logs in order to troubleshoot ... make sure that this is made known and available to existing leads and any new leads."
+- Each lead session has the `grafana` MCP tools (read-only Loki, Prometheus, dashboards) through LiteLLM with its own `<lead>-mcp` key. stacks/lead-channel/install.sh adds them wherever that key exists.
+- A new lead gets the tools when its key is named `<name>-lead-mcp`: run `stacks/litellm/grant-lead-mcp.sh`, then apply lead-channel and restart its session.
+- Grafana in a browser: https://grafana.lab.shirelto.com, no login (tailnet Viewer). Every lead's Slack instructions say so.
+- Test a new lead with one real log query before calling it done.
+
 <a id="engine-swaps"></a>
 
 ### Engine swaps need Rick's go
