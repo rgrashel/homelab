@@ -21,3 +21,12 @@ groups:
       users: shirelto-lead,ground-control-lead
       stored: 'no'
       expires: not stored yet
+  - record: homelab:lead_key_info
+    expr: vector(1)
+    labels:
+      key: ca.key
+      kind: secret
+      owner: shirelto-lead
+      users: shirelto-lead
+      stored: 'no'
+      expires: never
