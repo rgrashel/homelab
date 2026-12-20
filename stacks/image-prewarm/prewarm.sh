@@ -10,11 +10,16 @@ S=${STATE_DIRECTORY:-/var/lib/image-prewarm}
 exec 9>"$S/lock"; flock -n 9 || exit 0
 
 tags() { curl -fsS --max-time 10 "http://$REG/v2/$1/tags/list" | python3 -c 'import json,sys; print("\n".join(sorted(json.load(sys.stdin).get("tags") or [])))'; }
+# digest REPO TAG: the registry's digest for a tag (empty if unknown).
+digest() { curl -fsS -I --max-time 10 -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+  "http://$REG/v2/$1/manifests/$2" | tr -d '\r' | awk 'tolower($1)=="docker-content-digest:"{print $2}'; }
+# pull REPO TAG [DIGEST]: with DIGEST, copy even if the tag is already local (the tag was republished) and record it.
 pull() {
-  local ref=$REG/$1:$2
-  docker image inspect "$ref" >/dev/null 2>&1 && { echo "$ref" >>"$S/pulled.$1"; return 0; }
+  local ref=$REG/$1:$2 want=${3:-}
+  [ -z "$want" ] && docker image inspect "$ref" >/dev/null 2>&1 && { echo "$ref" >>"$S/pulled.$1"; return 0; }
   if skopeo copy -q --src-tls-verify=false "docker://$ref" "docker-daemon:$ref" >/dev/null; then
-    echo "pulled $ref"; echo "$ref" >>"$S/pulled.$1"
+    echo "pulled $ref${want:+ ($want)}"; echo "$ref" >>"$S/pulled.$1"
+    [ -z "$want" ] || echo "$2 $want" >"$S/digest.$1"
   else echo "pull failed: $ref"; fi
 }
 
@@ -23,7 +28,11 @@ for r in "${REPOS[@]}"; do
   seen=$S/seen.$r
   if [ "$r" = shirelto-mysql-warm ]; then
     top=$(grep -E '^mysql-8\.0\.42-v[0-9]+$' <<<"$now" | sort -t v -k2 -n | tail -1 || true)
-    [ -n "$top" ] && ! grep -qxF "$REG/$r:$top" "$S/pulled.$r" 2>/dev/null && pull "$r" "$top"
+    # Re-pull when the newest tag is republished with new content (2026-12-20: v254 replaced after a V253 fix).
+    if [ -n "$top" ]; then
+      d=$(digest "$r" "$top" || true)
+      [ -n "$d" ] && [ "$top $d" != "$(cat "$S/digest.$r" 2>/dev/null || true)" ] && pull "$r" "$top" "$d"
+    fi
   elif [ -f "$seen" ]; then
     comm -13 "$seen" <(printf '%s\n' "$now") | while read -r t; do [ -n "$t" ] && pull "$r" "$t"; done
   fi
