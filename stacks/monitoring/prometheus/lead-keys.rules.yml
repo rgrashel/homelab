@@ -10,8 +10,13 @@ groups:
       kind: secret
       owner: shirelto-lead
       users: shirelto-lead,ground-control-lead
-      stored: 'no'
-      expires: when lead.pem is stored
+      stored: 'yes'
+      expires: 2027-12-20 (with lead.pem)
+  - record: homelab:lead_key_expiry_timestamp_seconds
+    expr: vector(1829319884)
+    labels:
+      key: lead.key
+      owner: shirelto-lead
   - record: homelab:lead_key_info
     expr: vector(1)
     labels:
@@ -19,8 +24,13 @@ groups:
       kind: cert
       owner: shirelto-lead
       users: shirelto-lead,ground-control-lead
-      stored: 'no'
-      expires: not stored yet
+      stored: 'yes'
+      expires: '2027-12-20'
+  - record: homelab:lead_key_expiry_timestamp_seconds
+    expr: vector(1829319884)
+    labels:
+      key: lead.pem
+      owner: shirelto-lead
   - record: homelab:lead_key_info
     expr: vector(1)
     labels:
@@ -28,8 +38,13 @@ groups:
       kind: secret
       owner: shirelto-lead
       users: shirelto-lead
-      stored: 'no'
-      expires: when ca.pem is stored
+      stored: 'yes'
+      expires: 2036-12-17 (with ca.pem)
+  - record: homelab:lead_key_expiry_timestamp_seconds
+    expr: vector(2113143884)
+    labels:
+      key: ca.key
+      owner: shirelto-lead
   - record: homelab:lead_key_info
     expr: vector(1)
     labels:
@@ -37,5 +52,10 @@ groups:
       kind: cert
       owner: shirelto-lead
       users: shirelto-lead
-      stored: 'no'
-      expires: not stored yet
+      stored: 'yes'
+      expires: '2036-12-17'
+  - record: homelab:lead_key_expiry_timestamp_seconds
+    expr: vector(2113143884)
+    labels:
+      key: ca.pem
+      owner: shirelto-lead
