@@ -6,6 +6,7 @@ for the v1 -> v2 cutover (dev-lead's pre-cutover list in #leads). Apply: `./appl
 
 | What | Where (what v2 sets in its sandbox) |
 |---|---|
+| actionlint 1.7.12 (= runners' pin, SHA-256 checked), added 2026-12-20: v2's workflow check passed silently without it | `/home/ground-control/.local/bin/actionlint`, ON v2's PATH. No shellcheck yet (waits on a clean v2 run with it) |
 | terraform 1.16.4 (= ci-runner pin, SHA-256 checked) | `/home/ground-control/.local/opt/terraform/terraform`, deliberately OFF v2's PATH since 2026-12-14 (option a: v2 skips its terraform checks, CI runs them) |
 | Terraform provider cache (empty dir, filled by runs) | `TF_PLUGIN_CACHE_DIR=/home/ground-control/.terraform.d/plugin-cache` |
 

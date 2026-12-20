@@ -3,6 +3,8 @@
 set -uo pipefail
 fail=0
 check() { local name=$1; shift; local out; if out=$("$@" 2>&1); then echo "PASS $name: $out"; else echo "FAIL $name: $out"; fail=1; fi; }
+check actionlint "$HOME/.local/bin/actionlint" -version
+check actionlint-on-path env PATH=/home/ground-control/.local/bin:/usr/bin:/bin sh -c 'command -v actionlint'
 check terraform "$HOME/.local/opt/terraform/terraform" version
 check terraform-off-path test ! -e "$HOME/.local/bin/terraform"
 check tf-plugin-cache test -d "$HOME/.terraform.d/plugin-cache" -a -w "$HOME/.terraform.d/plugin-cache"

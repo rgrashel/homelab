@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Runs as ground-control (homelab-gc-check-tools.service). Provides terraform, kept OFF v2's PATH (see below), and
-# removes what this stack no longer provides.
+# Runs as ground-control (homelab-gc-check-tools.service). Provides actionlint on v2's PATH, terraform kept OFF v2's
+# PATH (see below), and removes what this stack no longer provides.
 set -euo pipefail
 TF=1.16.4   # = stacks/ci-runner/Dockerfile TERRAFORM_VERSION (the runners' pin); SHA-256 from the same file
 TF_SHA256=dc94af0eef1147718ad7c8daea792ed199e3e0492eec180d0adafa2a65a879df
+AL=1.7.12   # = stacks/loop-tools ACTIONLINT (the runners' pin); actionlint_1.7.12_linux_amd64.tar.gz
+AL_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 export PATH=/usr/bin:/bin
 
 # Removed on Rick's yes 2026-12-14 ~15:55Z: the rootless Docker engine and the Playwright browsers. Nothing used them
@@ -28,4 +30,17 @@ if [ "$("$TFBIN" version -json 2>/dev/null | sed -n 's/.*"terraform_version": *"
   unzip -q -o "$t/tf.zip" terraform -d "$t"
   install -m 0755 "$t/terraform" "$TFBIN.new" && mv -f "$TFBIN.new" "$TFBIN"
 fi
+# actionlint on v2's PATH (2026-12-20, ground-control-lead + shirelto-lead in #leads): v2's github-actionlint check
+# passed silently without it (CheckRule: `command -v actionlint || exit 0`). Both mains measured clean with 1.7.12
+# (-shellcheck= -pyflakes=) before install. shellcheck is not provided yet: it waits on a clean v2 run with it.
+ALBIN=$HOME/.local/bin/actionlint
+if [ "$("$ALBIN" -version 2>/dev/null | head -1)" != "$AL" ]; then
+  a=$(mktemp -d)
+  curl -fsSL -o "$a/al.tgz" "https://github.com/rhysd/actionlint/releases/download/v$AL/actionlint_${AL}_linux_amd64.tar.gz"
+  echo "$AL_SHA256  $a/al.tgz" | sha256sum -c --quiet
+  tar -xzf "$a/al.tgz" -C "$a" actionlint
+  install -d "${ALBIN%/*}"; install -m 0755 "$a/actionlint" "$ALBIN.new" && mv -f "$ALBIN.new" "$ALBIN"
+  rm -rf "$a"
+fi
+echo "check-tools: actionlint $("$ALBIN" -version | head -1) (on PATH)"
 echo "check-tools: terraform $("$TFBIN" version | head -1) (off PATH); no docker, no playwright browsers"
