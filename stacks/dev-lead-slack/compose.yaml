@@ -9,7 +9,8 @@ services:
   mcp:
     container_name: dev-lead-slack
     image: node@sha256:be8204d4bd327363357f532187b752ff62759c31bedf98e9e18fc08c9cbd605c   # node 24.22.1 slim (as lead-channel)
-    restart: unless-stopped
+    restart: "no"
+    profiles: [parked]      # stopped 2026-12-20 on Rick's yes: shirelto-lead is his Claude Code session with the lead-channel bridge; files kept
     network_mode: host          # sees the caller's real tailnet address
     user: "2000:2000"           # lab-lead
     command: ["node", "/app/server.mjs"]
