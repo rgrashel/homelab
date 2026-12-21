@@ -114,7 +114,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+     "expr": "sum by (instance) (rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -179,7 +179,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (vllm:num_requests_running)",
+     "expr": "sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -232,7 +232,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (vllm:num_requests_waiting)",
+     "expr": "sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -293,7 +293,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max by (instance) (vllm:kv_cache_usage_perc)",
+     "expr": "max by (instance) (vllm:kv_cache_usage_perc) or max by (instance) (1 - flare_free_kv_pages / flare_total_kv_pages)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -537,7 +537,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+     "expr": "sum by (instance) (rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -546,7 +546,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:generation_tokens_total[1m]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -663,7 +663,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "1 / histogram_quantile(0.5, sum by (instance, le) (rate(vllm:request_time_per_output_token_seconds_bucket[2m])))",
+     "expr": "(1 / histogram_quantile(0.5, sum by (instance, le) (rate(vllm:request_time_per_output_token_seconds_bucket[2m])))) or (sum by (instance) (rate(flare_generated_tokens_total[2m])) / (sum by (instance) (avg_over_time(flare_active_requests[2m])) > 0))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -744,7 +744,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "histogram_quantile(0.5, sum by (instance, le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))",
+     "expr": "histogram_quantile(0.5, sum by (instance, le) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) or max by (instance) (flare_first_response_median_seconds)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -946,7 +946,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (vllm:num_requests_running)",
+     "expr": "sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -955,7 +955,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum by (instance) (vllm:num_requests_waiting)",
+     "expr": "sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1041,7 +1041,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max by (instance) (vllm:kv_cache_usage_perc)",
+     "expr": "max by (instance) (vllm:kv_cache_usage_perc) or max by (instance) (1 - flare_free_kv_pages / flare_total_kv_pages)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1108,7 +1108,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m]))",
+     "expr": "(sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m]))) or (sum by (instance) (rate(flare_cache_reused_tokens_total[5m])) / (sum by (instance) (rate(flare_cache_reused_tokens_total[5m])) + sum by (instance) (rate(flare_prefill_tokens_total[5m]))))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1175,7 +1175,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (rate(vllm:prompt_tokens_total[1m]))",
+     "expr": "sum by (instance) (rate(vllm:prompt_tokens_total[1m])) or sum by (instance) (rate(flare_prefill_tokens_total[1m]) + rate(flare_cache_reused_tokens_total[1m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -1418,7 +1418,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (instance) (increase(vllm:num_preemptions_total[5m]))",
+     "expr": "sum by (instance) (increase(vllm:num_preemptions_total[5m])) or sum by (instance) (increase(flare_preemptions_total[5m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"

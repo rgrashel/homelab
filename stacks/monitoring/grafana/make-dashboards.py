@@ -150,7 +150,7 @@ WALL = ("Wall Voltage / Draw", targets(("ups_input_volts{%s}" % I, "voltage"), (
             byname("draw", unit="watt", decimals=0, thresholds=thr(("green", None), ("orange", 1200), ("red", 1400)))],
             options=VSTAT))
 ENGINE = ("Engine", targets(('max(up{job=~"engine|sglang",%s})' % I, "status"),
-                            ('sum(rate(vllm:generation_tokens_total{%s}[20s]))' % I, "speed")),
+                            ('sum(rate({__name__=~"vllm:generation_tokens_total|flare_generated_tokens_total",%s}[20s]))' % I, "speed")),
           dict(defaults={"noValue": "no engine"}, overrides=[
               byname("status", mappings=UPDOWN),
               byname("speed", unit="suffix: tok/s", decimals=0, thresholds=NEUTRAL,
@@ -188,19 +188,23 @@ UPTIME = ("Uptime", targets('max(time() - node_boot_time_seconds{%s})' % I),
           dict(unit="s", defaults={"thresholds": NEUTRAL}, options={"graphMode": "none"}))
 
 TOKENS = ("Tokens per second", targets(
-    ("sum(rate(vllm:generation_tokens_total{%s}[20s]))" % I, "whole engine"),
-    ("1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{%s}[1m])))" % I,
+    ("sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",%s}[20s]))" % I, "whole engine"),
+    ("(1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{%s}[1m]))))"
+     " or (sum(rate(flare_generated_tokens_total{%s}[1m])) / (sum(avg_over_time(flare_active_requests{%s}[1m])) > 0))" % (I, I, I),
      "one stream (typical)")), dict(unit="none", defaults=soft(0)))
 TTFT = ("Time to first token", targets(
-    ("histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{%s}[1m])))" % I, "typical"),
+    ("histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{%s}[1m])))"
+     " or max(flare_first_response_median_seconds{%s})" % (I, I), "typical"),
     ("histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{%s}[1m])))" % I, "slowest 5%")),
     dict(unit="s"))
 REQUESTS = ("Requests running and waiting", targets(
-    ("sum(vllm:num_requests_running{%s})" % I, "running"), ("sum(vllm:num_requests_waiting{%s})" % I, "waiting")),
+    ("sum(vllm:num_requests_running{%s}) or sum(flare_active_requests{%s})" % (I, I), "running"),
+    ("sum(vllm:num_requests_waiting{%s}) or sum(flare_pending_requests{%s})" % (I, I), "waiting")),
     dict(unit="none"))
 CACHE = ("Cache", targets(
-    ("max(vllm:kv_cache_usage_perc{%s})" % I, "KV cache used"),
-    ("sum(rate(vllm:prefix_cache_hits_total{%s}[1m])) / sum(rate(vllm:prefix_cache_queries_total{%s}[1m]))" % (I, I),
+    ("max(vllm:kv_cache_usage_perc{%s}) or max(1 - flare_free_kv_pages{%s} / flare_total_kv_pages{%s})" % (I, I, I), "KV cache used"),
+    ("(sum(rate(vllm:prefix_cache_hits_total{%s}[1m])) / sum(rate(vllm:prefix_cache_queries_total{%s}[1m])))"
+     " or (sum(rate(flare_cache_reused_tokens_total{%s}[1m])) / (sum(rate(flare_cache_reused_tokens_total{%s}[1m])) + sum(rate(flare_prefill_tokens_total{%s}[1m]))))" % (I, I, I, I, I),
      "prompt reuse")), dict(unit="percentunit", defaults={"min": 0, "max": 1}))
 GPU_POWER = ("GPU power (cap $gpu_cap W)", targets(
     ("max by (gpu) (DCGM_FI_DEV_POWER_USAGE{%s})" % I, "card {{gpu}}"), ("max(homelab:gpu_power_cap_watts{%s})" % I, "cap")),
@@ -327,14 +331,20 @@ def now(title, expr, unit=None, decimals=0, thresholds=None, mappings=None, desc
     return (title, targets((expr, "{{instance}}")), dict(unit=unit, defaults=d, options=NOW_OPTS, desc=desc))
 
 
+# 2026-12-21: australia serves Flare (stack flare-engine), which exports flare_* not vllm:*. Each engine query reads
+# either; Flare has no per-request histograms, so one-stream speed = engine tok/s / average running requests, time to
+# first token = Flare's rolling server-side median (no slowest-5%), and end-to-end request time stays vLLM-only.
+GEN = '{__name__=~"vllm:generation_tokens_total|flare_generated_tokens_total"}'
+FLARE_KV = "max by (instance) (1 - flare_free_kv_pages / flare_total_kv_pages)"
+
 POOL_NOW = [
     (now("Engine", 'max by (instance) (up%s)' % ENGINE_SRV, mappings=UPDOWN), 3),
-    (now("Tokens / s now", "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+    (now("Tokens / s now", "sum by (instance) (rate(%s[1m]))" % GEN,
          mappings=[{"type": "range", "options": {"from": 0, "to": 0.5, "result": {"text": "idle"}}}]), 3),
-    (now("Requests running", "sum by (instance) (vllm:num_requests_running)"), 3),
-    (now("Waiting", "sum by (instance) (vllm:num_requests_waiting)",
+    (now("Requests running", "sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)"), 3),
+    (now("Waiting", "sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)",
          thresholds=thr(("green", None), ("orange", 1), ("red", 4))), 3),
-    (now("KV cache used", "max by (instance) (vllm:kv_cache_usage_perc)", unit="percentunit",
+    (now("KV cache used", "max by (instance) (vllm:kv_cache_usage_perc) or %s" % FLARE_KV, unit="percentunit",
          thresholds=thr(("green", None), ("orange", 0.8), ("red", 0.95))), 3),
     (now("Hottest GPU", "max by (instance) (DCGM_FI_DEV_GPU_TEMP)", unit="celsius",
          thresholds=thr(("green", None), ("orange", 80), ("red", 85))), 3),
@@ -345,8 +355,8 @@ POOL_NOW = [
 ]
 
 POOL = ("Tokens per second (whole engine)", targets(
-    q("sum by (instance) (rate(vllm:generation_tokens_total[1m]))", "{{instance}}"),
-    q("sum(rate(vllm:generation_tokens_total[1m]))", "pool total"),
+    q("sum by (instance) (rate(%s[1m]))" % GEN, "{{instance}}"),
+    q("sum(rate(%s[1m]))" % GEN, "pool total"),
     q('sum(rate(litellm_output_tokens_metric_total{model="deepseek-v4.1-flash"}[5m]))', "LiteLLM pool (5 min avg)")),
     dict(unit="none", defaults=soft(0), overrides=per_server([
         byname("pool total", color={"mode": "fixed", "fixedColor": "green"}),
@@ -354,11 +364,13 @@ POOL = ("Tokens per second (whole engine)", targets(
          desc="Every token each engine generates, summed over its streams. The LiteLLM line counts a request's tokens "
               "when it finishes, so it is averaged over 5 minutes."))
 STREAM = ("Tokens per second (one stream, typical)", targets(
-    q("1 / %s" % pq("vllm:request_time_per_output_token_seconds_bucket", 0.5, "2m"), "{{instance}}")),
+    q("(1 / %s) or (sum by (instance) (rate(flare_generated_tokens_total[2m])) / (sum by (instance) (avg_over_time(flare_active_requests[2m])) > 0))"
+      % pq("vllm:request_time_per_output_token_seconds_bucket", 0.5, "2m"), "{{instance}}")),
     dict(unit="none", defaults=soft(0), overrides=per_server(),
          desc="What one request sees: the median speed of a single stream. Falls as more streams share the engine."))
 TTFT2 = ("Time to first token", targets(
-    q(pq("vllm:time_to_first_token_seconds_bucket", 0.5, "5m"), "{{instance}} typical"),
+    q("%s or max by (instance) (flare_first_response_median_seconds)" % pq("vllm:time_to_first_token_seconds_bucket", 0.5, "5m"),
+      "{{instance}} typical"),
     q(pq("vllm:time_to_first_token_seconds_bucket", 0.95, "5m"), "{{instance}} slowest 5%")),
     dict(unit="s", defaults=soft(0), overrides=per_server([SLOW_DASHED]),
          desc="Wait before the first token: queueing plus reading the prompt. Long prompts without cache reuse are slow."))
@@ -367,18 +379,20 @@ E2E2 = ("Request time (end to end)", targets(
     q(pq("vllm:e2e_request_latency_seconds_bucket", 0.95, "5m"), "{{instance}} slowest 5%")),
     dict(unit="s", defaults=soft(0), overrides=per_server([SLOW_DASHED])))
 REQ2 = ("Requests running and waiting", targets(
-    q("sum by (instance) (vllm:num_requests_running)", "{{instance}} running"),
-    q("sum by (instance) (vllm:num_requests_waiting)", "{{instance}} waiting")),
+    q("sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)", "{{instance}} running"),
+    q("sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)", "{{instance}} waiting")),
     dict(unit="none", defaults=soft(0), overrides=per_server([byregex(".* waiting$", line=DASHED)]),
          desc="Each engine runs up to 8 requests at once; more wait in its queue (dashed)."))
-KV2 = ("KV cache used", targets(q("max by (instance) (vllm:kv_cache_usage_perc)", "{{instance}}")),
+KV2 = ("KV cache used", targets(q("max by (instance) (vllm:kv_cache_usage_perc) or %s" % FLARE_KV, "{{instance}}")),
        dict(unit="percentunit", defaults={"min": 0, "max": 1}, overrides=per_server(),
             desc="Share of the engine's context memory in use. Near 100% the engine starts pausing requests (preemptions)."))
 REUSE2 = ("Prompt reuse (prefix cache)", targets(q(
-    "sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m]))",
+    "(sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m])))"
+    " or (sum by (instance) (rate(flare_cache_reused_tokens_total[5m])) / (sum by (instance) (rate(flare_cache_reused_tokens_total[5m]))"
+    " + sum by (instance) (rate(flare_prefill_tokens_total[5m]))))",
     "{{instance}}")), dict(unit="percentunit", defaults={"min": 0, "max": 1}, overrides=per_server(),
                            desc="Share of prompt tokens the engine did not have to read again. Higher = faster first token."))
-PROMPT2 = ("Prompt tokens per second", targets(q("sum by (instance) (rate(vllm:prompt_tokens_total[1m]))", "{{instance}}")),
+PROMPT2 = ("Prompt tokens per second", targets(q("sum by (instance) (rate(vllm:prompt_tokens_total[1m])) or sum by (instance) (rate(flare_prefill_tokens_total[1m]) + rate(flare_cache_reused_tokens_total[1m]))", "{{instance}}")),
            dict(unit="none", defaults=soft(0), overrides=per_server()))
 DEPLOY = 'model_id=~"deepseek-.*"'
 ROUTED = ("Requests by LiteLLM route (per 5 min)", targets(
@@ -396,7 +410,7 @@ FAILS = ("Failures and cooldowns (per 5 min)", targets(
         byregex("^deepseek-greenland.*", color={"mode": "fixed", "fixedColor": "orange"}),
         byregex(".*cooled down$", line=DASHED)],
          desc="Errors LiteLLM got back from each deployment, and times it benched one for repeated errors (dashed). Flat zero is normal."))
-PREEMPT = ("Preemptions (per 5 min)", targets(q("sum by (instance) (increase(vllm:num_preemptions_total[5m]))", "{{instance}}")),
+PREEMPT = ("Preemptions (per 5 min)", targets(q("sum by (instance) (increase(vllm:num_preemptions_total[5m])) or sum by (instance) (increase(flare_preemptions_total[5m]))", "{{instance}}")),
            dict(unit="none", defaults=soft(0), overrides=per_server(),
                 desc="Requests the engine paused because its KV cache was full. Should be zero."))
 GPU_TEMP2 = ("GPU temperature", targets(q("max by (instance, gpu) (DCGM_FI_DEV_GPU_TEMP)", "{{instance}} card {{gpu}}")),

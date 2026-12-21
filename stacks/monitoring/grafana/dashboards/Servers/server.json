@@ -275,7 +275,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",instance=\"$host\"}[20s]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -722,7 +722,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",instance=\"$host\"}[20s]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -731,7 +731,7 @@
     },
     {
      "refId": "B",
-     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "expr": "(1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"$host\"}[1m])))) or (sum(rate(flare_generated_tokens_total{instance=\"$host\"}[1m])) / (sum(avg_over_time(flare_active_requests{instance=\"$host\"}[1m])) > 0))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -767,7 +767,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m]))) or max(flare_first_response_median_seconds{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -809,7 +809,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(vllm:num_requests_running{instance=\"$host\"})",
+     "expr": "sum(vllm:num_requests_running{instance=\"$host\"}) or sum(flare_active_requests{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -818,7 +818,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(vllm:num_requests_waiting{instance=\"$host\"})",
+     "expr": "sum(vllm:num_requests_waiting{instance=\"$host\"}) or sum(flare_pending_requests{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -851,7 +851,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "max(vllm:kv_cache_usage_perc{instance=\"$host\"})",
+     "expr": "max(vllm:kv_cache_usage_perc{instance=\"$host\"}) or max(1 - flare_free_kv_pages{instance=\"$host\"} / flare_total_kv_pages{instance=\"$host\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -860,7 +860,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:prefix_cache_hits_total{instance=\"$host\"}[1m])) / sum(rate(vllm:prefix_cache_queries_total{instance=\"$host\"}[1m]))",
+     "expr": "(sum(rate(vllm:prefix_cache_hits_total{instance=\"$host\"}[1m])) / sum(rate(vllm:prefix_cache_queries_total{instance=\"$host\"}[1m]))) or (sum(rate(flare_cache_reused_tokens_total{instance=\"$host\"}[1m])) / (sum(rate(flare_cache_reused_tokens_total{instance=\"$host\"}[1m])) + sum(rate(flare_prefill_tokens_total{instance=\"$host\"}[1m]))))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"

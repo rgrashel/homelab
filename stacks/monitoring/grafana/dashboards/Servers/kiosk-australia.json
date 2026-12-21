@@ -230,7 +230,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"australia\"}[20s]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",instance=\"australia\"}[20s]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -584,7 +584,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"australia\"}[20s]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",instance=\"australia\"}[20s]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -593,7 +593,7 @@
     },
     {
      "refId": "B",
-     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"australia\"}[1m])))",
+     "expr": "(1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"australia\"}[1m])))) or (sum(rate(flare_generated_tokens_total{instance=\"australia\"}[1m])) / (sum(avg_over_time(flare_active_requests{instance=\"australia\"}[1m])) > 0))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -629,7 +629,7 @@
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(vllm:num_requests_running{instance=\"australia\"})",
+     "expr": "sum(vllm:num_requests_running{instance=\"australia\"}) or sum(flare_active_requests{instance=\"australia\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
@@ -638,7 +638,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(vllm:num_requests_waiting{instance=\"australia\"})",
+     "expr": "sum(vllm:num_requests_waiting{instance=\"australia\"}) or sum(flare_pending_requests{instance=\"australia\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
