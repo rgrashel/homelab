@@ -21,7 +21,7 @@ model_list:
   # greenland BACK in the pool 2026-12-18 (Rick in #leads: "I'd like you to bring greenland into the DeepSeek pool for the
   # loop so we can increase code builder throughput", then "I want the deploy to happen to tasmania with the new routing").
   # Listed SECOND so idle ties go to australia (full-size model, 4 cards). NOT the same model: diffbot's 1214 EXL3 3bpw
-  # pack, stock (not abliterated), vLLM TP2 on 2 cards, max-model-len 1048576 (measured in its engine log 2026-12-15).
+  # pack, stock (not abliterated), vLLM TP2 on 2 cards, max-model-len 524288 since 2026-12-21 (1048576 before).
   # Affinity needs the builder's x-litellm-session-id: dsh sent none before ground-control-v2#133 (0 of 3,180, 2026-12-18).
   - model_name: deepseek-v4.1-flash
     litellm_params:
@@ -32,7 +32,7 @@ model_list:
       timeout: 1800
     model_info:
       id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
-      max_input_tokens: 1048576
+      max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21 (Rick: both should match); was 1048576
       supports_vision: true
   # australia: DeepSeek V4.1 Flash 1017 (vLLM, 2x RTX PRO 6000), through australia's socket forwarder (allowlisted)
   # Provider "deepseek/" so the harness's `thinking: {type: enabled|disabled}` reaches the engine (openai/ rejects it,
@@ -107,7 +107,7 @@ model_list:
       timeout: 1800
     model_info:
       id: deepseek-greenland-direct        # fixed deployment id: Prometheus model_id label
-      max_input_tokens: 1048576
+      max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21; was 1048576
       supports_vision: true
   # DeepSeek on the Anthropic /v1/messages route, for Claude Code (ground-control-lead 2026-11-26: model-only A/B against
   # Opus in the identical harness). hosted_vllm/, not anthropic/: LiteLLM forwards a client's Claude login token
