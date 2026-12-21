@@ -23,17 +23,18 @@ model_list:
   # Listed SECOND so idle ties go to australia (full-size model, 4 cards). NOT the same model: diffbot's 1214 EXL3 3bpw
   # pack, stock (not abliterated), vLLM TP2 on 2 cards, max-model-len 524288 since 2026-12-21 (1048576 before).
   # Affinity needs the builder's x-litellm-session-id: dsh sent none before ground-control-v2#133 (0 of 3,180, 2026-12-18).
-  - model_name: deepseek-v4.1-flash
-    litellm_params:
-      model: deepseek/deepseek-v4.1-flash
-      api_base: http://100.105.211.44:30000/v1   # greenland (2x RTX PRO 6000, stack ds41-greenland)
-      api_key: os.environ/DEEPSEEK_ENGINE_KEY
-      allowed_openai_params: ["reasoning_effort"]
-      timeout: 1800
-    model_info:
-      id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
-      max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21 (Rick: both should match); was 1048576
-      supports_vision: true
+  # greenland OUT of the pool 2026-12-21 for the engine restart to 524288 context (temporary; reverted when it serves).
+  # - model_name: deepseek-v4.1-flash
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4.1-flash
+  #     api_base: http://100.105.211.44:30000/v1   # greenland (2x RTX PRO 6000, stack ds41-greenland)
+  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
+  #     allowed_openai_params: ["reasoning_effort"]
+  #     timeout: 1800
+  #   model_info:
+  #     id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
+  #     max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21 (Rick: both should match); was 1048576
+  #     supports_vision: true
   # australia: DeepSeek V4.1 Flash 1017 (vLLM, 2x RTX PRO 6000), through australia's socket forwarder (allowlisted)
   # Provider "deepseek/" so the harness's `thinking: {type: enabled|disabled}` reaches the engine (openai/ rejects it,
   # hosted_vllm/ drops it); reasoning_effort (low|high|max) must be allowed explicitly or deepseek/ drops it.
