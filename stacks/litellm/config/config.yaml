@@ -7,19 +7,17 @@ model_list:
   # greenland: the same DeepSeek pack and recipe (2x Max-Q, 2026-11-13), through greenland's engine-proxy stack. Same
   # model_name = one group of two deployments; router_settings.optional_pre_call_checks session_affinity keeps one
   # builder attempt (x-litellm-session-id, ground-control #2061) on one engine so its KV prefix cache stays warm.
-  # australia OUT of the pool 2026-12-21 ~12:55Z for the switch to Flare (Rick: "Yes, go ahead and switch australia to Flare";
-  # stack flare-engine). Back in after its end-to-end checks pass.
-  # - model_name: deepseek-v4.1-flash
-  #   litellm_params:
-  #     model: deepseek/deepseek-v4.1-flash
-  #     api_base: http://100.86.175.2:30000/v1   # australia (4 Max-Q, 1214 abliterated) since 2026-12-15
-  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
-  #     allowed_openai_params: ["reasoning_effort"]
-  #     timeout: 1800
-  #   model_info:
-  #     id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
-  #     max_input_tokens: 524288     # australia engine --max-model-len 524288 (measured 2026-12-15); was 1048576
-  #     supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: deepseek/deepseek-v4.1-flash
+      api_base: http://100.86.175.2:30000/v1   # australia (4 Max-Q, 1214 abliterated) since 2026-12-15
+      api_key: os.environ/DEEPSEEK_ENGINE_KEY
+      allowed_openai_params: ["reasoning_effort"]
+      timeout: 1800
+    model_info:
+      id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
+      max_input_tokens: 524288     # australia engine --max-model-len 524288 (measured 2026-12-15); was 1048576
+      supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
   # greenland BACK in the pool 2026-12-18 (Rick in #leads: "I'd like you to bring greenland into the DeepSeek pool for the
   # loop so we can increase code builder throughput", then "I want the deploy to happen to tasmania with the new routing").
   # Listed SECOND so idle ties go to australia (full-size model, 4 cards). NOT the same model: diffbot's 1214 EXL3 3bpw
