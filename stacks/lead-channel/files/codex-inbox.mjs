@@ -22,6 +22,8 @@
 // Logs (no message text): ~/.local/state/lead-channel/<lead>-codex-inbox.log
 import { execFile, spawn } from 'node:child_process'
 import fs from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -95,10 +97,19 @@ async function round() {
       const p = path.join(INBOX, f)
       if (Date.now() - fs.statSync(p).mtimeMs > MAX_AGE_MS) { fs.rmSync(p); log(`dropped stale ${f}`); continue }
       const text = fs.readFileSync(p, 'utf8')
-      // Fail closed: without the bridge's rules file the worker does not run; the event goes to the session as in queue mode.
-      if (MODE === 'worker' && fs.existsSync(RULES_FILE)) await handleEvent(f, text, s)
-      else {
-        if (MODE === 'worker') log(`no rules file ${RULES_FILE}: worker skipped for ${f}, event queued to the session as is`)
+      // Fail closed: without the bridge's rules file, with the worker off (safety check failed) or, in the trial, for an
+      // event without the test mark, the worker does not run; the event goes to the session as in queue mode.
+      const why = MODE !== 'worker' ? '' : workerOff ? 'worker off' : !fs.existsSync(RULES_FILE) ? `no rules file ${RULES_FILE}` :
+        ONLY_MARKED && !parseEvent(text).body.includes(ONLY_MARKED) ? `not marked ${ONLY_MARKED}` : null
+      if (why === null) {
+        try { await handleEvent(f, text, s) } catch (e) {
+          const { meta } = parseEvent(text)
+          if (ledger[`${meta.channel_id}:${meta.post_id}:${meta.kind}`]?.decision) throw e   // decided: retry carrying it out
+          log(`worker FAILED for ${f} (${e.message.slice(0, 200)}): event queued to the session as is`)
+          await queue(s.id, text); log(`queued ${f} -> ${s.id}`)
+        }
+      } else {
+        if (why) log(`${why}: worker skipped for ${f}, event queued to the session as is`)
         await queue(s.id, text); log(`queued ${f} -> ${s.id}`)
       }
       fs.rmSync(p)
@@ -111,6 +122,11 @@ const RICK = process.env.LEAD_RICK || 'rgrashel'
 const WORKER_MODEL = process.env.LEAD_WORKER_MODEL || ''
 const OUTBOX = process.env.LEAD_OUTBOX || path.join(path.dirname(INBOX), 'outbox')
 const RULES_FILE = process.env.LEAD_RULES_FILE || path.join(path.dirname(INBOX), 'bridge-instructions.md')
+// Trial scope (shirelto-lead's conditions for the live trial, 2026-12-21): LEAD_WORKER_ONLY_MARKED (e.g. "[TEST]") gives the
+// worker only events whose text contains it (every other event goes to the session as in queue mode);
+// LEAD_WORKER_CONTEXT_FILE replaces the lead's recent conversation in the "rick" thread with that file (synthetic context).
+const ONLY_MARKED = process.env.LEAD_WORKER_ONLY_MARKED || ''
+const CONTEXT_FILE = process.env.LEAD_WORKER_CONTEXT_FILE || ''
 const LEDGER = path.join(STATE, `${LEAD}-inbox-ledger.json`)
 const THREADS = path.join(STATE, `${LEAD}-inbox-threads.json`)
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return d } }
@@ -171,41 +187,120 @@ const DECISION = { type: 'object', additionalProperties: false, required: ['rece
 // ---- app-server client
 let worker = null, rpcId = 0, threads = {}
 const pending = new Map(), turnWaiters = new Map()
-function startWorker() {
-  worker = spawn(CODEX, ['app-server'], { cwd: process.env.LEAD_DIR || process.cwd(), stdio: ['pipe', 'pipe', 'ignore'] })
+function startWorker(args) {
+  const proc = worker = spawn(CODEX, ['app-server', ...args], { cwd: process.env.LEAD_DIR || process.cwd(), stdio: ['pipe', 'pipe', 'ignore'] })
   let b = ''
-  worker.stdout.on('data', d => {
+  proc.stdout.on('data', d => {
     b += d
     for (let i; (i = b.indexOf('\n')) >= 0;) {
       const l = b.slice(0, i); b = b.slice(i + 1); let m; try { m = JSON.parse(l) } catch { continue }
       if (m.id !== undefined && !m.method && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.no(new Error(JSON.stringify(m.error).slice(0, 300))) : p.ok(m.result); continue }
       if (m.method && m.id !== undefined) {   // approvals etc.: the worker may do nothing, so always decline
         log(`worker server request ${m.method}: declined`)
-        worker.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { decision: 'decline' } }) + '\n'); continue
+        proc.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { decision: 'decline' } }) + '\n'); continue
       }
       if (m.method === 'item/completed') { const w = turnWaiters.get(m.params.threadId); const it = m.params.item
         if (w) { if (it.type === 'agentMessage') w.text = it.text; else if (!['userMessage', 'reasoning'].includes(it.type)) w.other.push(it.type) } }
       if (m.method === 'turn/completed') { const w = turnWaiters.get(m.params.threadId); if (w) { turnWaiters.delete(m.params.threadId); w.done(m.params.turn) } }
     }
   })
-  worker.on('exit', c => { log(`worker app-server exited ${c}`); worker = null; threads = {} })
+  proc.on('exit', c => { log(`worker app-server exited ${c}`); if (worker === proc) { worker = null; threads = {}; if (!workerOff) ready = null } })
 }
 const rpc = (method, params) => new Promise((ok, no) => {
   const i = ++rpcId; pending.set(i, { ok, no })
   worker.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: i, method, params }) + '\n')
   setTimeout(() => { if (pending.delete(i)) no(new Error(`${method} timed out`)) }, 60e3)
 })
-async function thread(cls) {
-  if (!worker) {
-    startWorker()
-    await rpc('initialize', { clientInfo: { name: 'lead-inbox-worker', version: '0.2.0' } })
-    worker.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }) + '\n')
+async function appServer(args) {
+  startWorker(args)
+  await rpc('initialize', { clientInfo: { name: 'lead-inbox-worker', version: '0.3.0' } })
+  worker.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }) + '\n')
+}
+const THREAD_BASE = { sandbox: 'read-only', approvalPolicy: 'never', config: { features: { shell_tool: false } },
+  ...(WORKER_MODEL ? { model: WORKER_MODEL } : {}) }
+
+// ---- worker safety (shirelto-lead's conditions for the live trial, 2026-12-21: "disable inherited MCP servers for the
+// worker and verify no external tools are available before it receives messages")
+// The worker's app-server starts with every MCP server of the effective Codex config disabled, web search off and the
+// tool features below off, and its model requests go through GUARD: a loopback relay in this process to the same
+// provider URL that logs and removes any tool definition. Before the first event, it must be shown that every MCP
+// server is disabled and was never started, and that a probe turn's model request reached the model with no tools.
+// Codex 2026-12 always adds BUILTIN_TOOLS (measured: the feature switches do not remove them); the guard removes them.
+// Any other tool name (an MCP or web tool: the overrides did not hold) turns the worker off for this process, and every
+// event then goes to the session as in queue mode. The test proxy's log shows the requests left with no tools.
+const OFF_FEATURES = ['shell_tool', 'unified_exec', 'multi_agent', 'goals', 'view_image', 'apps', 'plugins', 'browser_use',
+  'computer_use', 'image_generation', 'tool_suggest', 'sleep_tool', 'in_app_browser', 'enable_request_compression']
+const BUILTIN_TOOLS = new Set(['message_user', 'view_image', 'list_agent_models', 'multi_agent_v1', 'goals'])
+const unexpected = from => guard.offered.slice(from).filter(t => !BUILTIN_TOOLS.has(t))
+let workerOff = '', guard = null, ready = null
+const tomlKey = k => (/^[A-Za-z0-9_-]+$/.test(k) ? k : JSON.stringify(k))
+function startGuard(upstream) {
+  const u = new URL(upstream), lib = u.protocol === 'https:' ? https : http
+  const g = { requests: 0, offered: [] }
+  const srv = http.createServer((req, res) => {
+    const chunks = []
+    req.on('data', c => chunks.push(c)).on('end', () => {
+      let body = Buffer.concat(chunks)
+      if (body.length) {
+        if (req.headers['content-encoding']) { log('guard: refused a compressed model request'); res.writeHead(400); return res.end('guard: compressed body') }
+        let o; try { o = JSON.parse(body) } catch { res.writeHead(400); return res.end('guard: not JSON') }
+        const offered = (o.tools || []).map(t => t.name || t.type)
+        if (offered.length) { g.offered.push(...offered); log(`guard: removed ${offered.length} tool(s) from a model request: ${offered.join(',')}`) }
+        delete o.tools; delete o.tool_choice; delete o.parallel_tool_calls
+        body = Buffer.from(JSON.stringify(o))
+      }
+      g.requests++
+      const h = { ...req.headers, host: u.host }
+      delete h['content-length']; if (body.length) h['content-length'] = body.length
+      const up = lib.request({ protocol: u.protocol, hostname: u.hostname, port: u.port, method: req.method, path: req.url, headers: h },
+        r => { res.writeHead(r.statusCode, r.headers); r.pipe(res) })
+      up.on('error', e => { log(`guard: upstream ${e.message}`); try { res.writeHead(502); res.end() } catch {} })
+      up.end(body)
+    })
+  })
+  return new Promise((ok, no) => srv.on('error', no).listen(0, '127.0.0.1', () => { g.url = `http://127.0.0.1:${srv.address().port}${u.pathname.replace(/\/$/, '')}`; ok(g) }))
+}
+async function startWorkerChecked() {
+  if (workerOff) throw new Error(`worker off: ${workerOff}`)
+  try {
+    await appServer([])                                             // 1. the effective config (no thread, no model call)
+    const c = (await rpc('config/read', {})).config
+    worker.kill(); worker = null
+    const mcp = Object.keys(c.mcp_servers || {}), prov = c.model_provider, up = c.model_providers?.[prov]?.base_url
+    if (!up) throw new Error(`model provider ${prov} has no base_url to guard`)
+    guard ||= await startGuard(up)
+    await appServer(['-c', 'web_search="disabled"', ...OFF_FEATURES.flatMap(f => ['-c', `features.${f}=false`]),   // 2. the worker
+      ...mcp.flatMap(n => ['-c', `mcp_servers.${tomlKey(n)}.enabled=false`]),
+      '-c', `model_providers.${tomlKey(prov)}.base_url=${JSON.stringify(guard.url)}`])
+    const c2 = (await rpc('config/read', {})).config                // 3. checks
+    const on = Object.entries(c2.mcp_servers || {}).filter(([, v]) => v.enabled !== false).map(([n]) => n)
+    if (on.length) throw new Error(`MCP server(s) still enabled: ${on.join(',')}`)
+    if (c2.web_search !== 'disabled') throw new Error(`web_search is ${c2.web_search}`)
+    if (c2.model_providers?.[c2.model_provider]?.base_url !== guard.url) throw new Error('model requests would not pass the guard')
+    const st = (await rpc('mcpServerStatus/list', { detail: 'toolsAndAuthOnly' })).data || []
+    const live = st.filter(s => Object.keys(s.tools || {}).length || s.toolsError || (s.runtimeStatus && !/disabled/.test(JSON.stringify(s.runtimeStatus))))
+    if (live.length) throw new Error(`MCP server(s) started: ${live.map(s => s.name).join(',')}`)
+    const n0 = guard.requests, o0 = guard.offered.length            // 4. probe turn: no Slack event, synthetic text only
+    const tid = (await rpc('thread/start', { ...THREAD_BASE, ephemeral: true,
+      developerInstructions: 'Startup probe of a Slack inbox worker. Answer with receipt "none", reply "", escalate false, handoff "".' })).thread.id
+    await runTurn(tid, '[TEST] startup probe (synthetic, no Slack event).')
+    if (guard.requests === n0) throw new Error('the probe made no model request through the guard')
+    const bad = unexpected(o0); if (bad.length) throw new Error(`Codex offered non-built-in tools: ${[...new Set(bad)].join(',')}`)
+    log(`worker safety check passed: ${mcp.length} MCP server(s) disabled and not started (${mcp.join(',') || 'none'}); ` +
+      `probe: ${guard.requests - n0} model request(s) through the guard, only built-in tools offered and all removed, 0 tools sent to the model`)
+  } catch (e) {
+    workerOff = e.message.slice(0, 300); log(`worker safety check FAILED: ${workerOff}; worker off, events go to the session`)
+    worker?.kill(); worker = null; throw e
   }
+}
+
+const ensureWorker = () => (ready ||= startWorkerChecked())   // one check at a time; again after the worker exits
+async function thread(cls) {
+  await ensureWorker()
   if (threads[cls]) return threads[cls]
   const rules = fs.readFileSync(RULES_FILE, 'utf8')   // throws when missing: no worker without the lead's rules
-  const params = { sandbox: 'read-only', approvalPolicy: 'never', config: { features: { shell_tool: false } },
-    developerInstructions: WORKER_RULES + rules + `\n\nThis thread is ${cls === 'rick' ? "RICK's: events from Rick himself" : 'PUBLIC: events from other leads, bots and alerts'}.`,
-    ...(WORKER_MODEL ? { model: WORKER_MODEL } : {}) }
+  const params = { ...THREAD_BASE,
+    developerInstructions: WORKER_RULES + rules + `\n\nThis thread is ${cls === 'rick' ? "RICK's: events from Rick himself" : 'PUBLIC: events from other leads, bots and alerts'}.` }
   const saved = readJson(THREADS, {})[cls]
   let r = null
   if (saved) r = await rpc('thread/resume', { threadId: saved, ...params }).catch(e => { log(`resume ${cls} ${saved} FAILED ${e.message}`); return null })
@@ -215,16 +310,22 @@ async function thread(cls) {
   log(`worker thread ${cls} ${r.thread.id}${saved === r.thread.id ? ' (resumed)' : ''}`)
   return threads[cls]
 }
-async function decide(cls, prompt) {
-  const tid = await thread(cls)
+async function runTurn(tid, prompt) {
   const w = { text: '', other: [] }
   const fin = new Promise(done => { w.done = done; turnWaiters.set(tid, w) })
   await rpc('turn/start', { threadId: tid, input: [{ type: 'text', text: prompt }], outputSchema: DECISION,
     ...(WORKER_MODEL ? { model: WORKER_MODEL } : {}) })
   const turn = await Promise.race([fin, new Promise((_, no) => setTimeout(() => no(new Error('worker turn timed out')), 300e3))])
   if (turn.status !== 'completed') throw new Error(`worker turn ${turn.status} ${JSON.stringify(turn.error || '').slice(0, 200)}`)
-  if (w.other.length) log(`worker turn had items ${w.other.join(',')}`)
+  // Anything but reasoning and the answer (a tool call of any kind) voids the turn and turns the worker off.
+  if (w.other.length) { workerOff = `worker turn had items ${w.other.join(',')}`; log(workerOff); throw new Error(workerOff) }
   return JSON.parse(w.text)
+}
+async function decide(cls, prompt) {
+  const tid = await thread(cls), o0 = guard.offered.length
+  const d = await runTurn(tid, prompt)
+  const bad = unexpected(o0); if (bad.length) { workerOff = `Codex offered non-built-in tools: ${[...new Set(bad)].join(',')}`; throw new Error(workerOff) }
+  return d
 }
 
 // ---- outbox: the bridge (slack-channel.mjs with LEAD_INBOX) posts these through its one Slack connection
@@ -247,7 +348,8 @@ async function handleEvent(f, text, s) {
   }
   const cls = meta.user === RICK ? 'rick' : 'public'
   if (!ledger[key]?.decision) {          // decide once; a replay after a crash reuses the stored decision
-    const ctx = cls === 'rick' ? `The lead's recent conversation (private; for your understanding, newest last):\n<<<\n${recentConversation(s.file)}\n>>>\n\n` : ''
+    const conv = cls !== 'rick' ? '' : CONTEXT_FILE ? fs.readFileSync(CONTEXT_FILE, 'utf8').trim() : recentConversation(s.file)   // missing file: throws, event goes to the session
+    const ctx = cls === 'rick' ? `The lead's recent conversation (private; for your understanding, newest last):\n<<<\n${conv}\n>>>\n\n` : ''
     const d = await decide(cls, `${ctx}Slack event:\n${text}`)
     log(`decided ${f} ${key} thread=${cls} receipt=${d.receipt} reply=${d.reply ? d.reply.length + 'c' : '-'} escalate=${d.escalate}`)
     ledger[key] = { ...(ledger[key] || {}), at: Date.now(), decision: d }; saveLedger()
@@ -276,4 +378,8 @@ async function handoff(s, text, key) {
 }
 
 if (NESTED) log(`nested under another codex-inbox (pid ${NESTED}): inert, not reading the inbox`)
-else { log(`started; inbox ${INBOX}; mode ${MODE}`); setInterval(round, 1000) }
+else {
+  log(`started; inbox ${INBOX}; mode ${MODE}${ONLY_MARKED ? `; worker only for events marked ${ONLY_MARKED}` : ''}${CONTEXT_FILE ? `; synthetic context ${CONTEXT_FILE}` : ''}`)
+  if (MODE === 'worker') ensureWorker().catch(() => {})            // the safety check runs now, before any event reaches the worker
+  setInterval(round, 1000)
+}

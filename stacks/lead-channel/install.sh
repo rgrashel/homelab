@@ -90,19 +90,23 @@ PY
   # container through lead-bridge-codex, codex-inbox.mjs (events into the session via `codex queue`), and the lead's
   # LiteLLM MCP tools. Model: CODEX_MODEL_<lead>. The bridge and GitHub/Grafana tools are pre-approved; lead_tools asks.
   # QUIET_INBOX_<lead>=1: the quiet-inbox trial (worker answers routine events; LEAD_INBOX_MODE=worker for the bridge and
-  # codex-inbox.mjs, worker on the lead's own model). Remove the line and re-apply to go back.
+  # codex-inbox.mjs, worker on the lead's own model). Remove the line and re-apply to go back. Trial limits (shirelto-lead's
+  # conditions, 2026-12-21): the worker sees only events marked [TEST] (all others go to the session as before) and, for
+  # Rick's DMs, the synthetic context files/worker-test-context.md instead of the lead's real conversation.
   cx=CODEX_$k cm=CODEX_MODEL_$k qi=QUIET_INBOX_$k
   if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -d -m 700 "$HOME/.codex"
+    if [ "${!qi:-}" = 1 ]; then install -m 600 files/worker-test-context.md "$files/worker-test-context.md"; else rm -f "$files/worker-test-context.md"; fi
     ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "${!qi:-}" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
 lead, model, home, share, files, nodebin, mcpkey, quiet = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
-w = ", LEAD_INBOX_MODE = \"worker\"" + (f", LEAD_WORKER_MODEL = {q(model)}" if model else "") if quiet == "1" else ""
+w = (", LEAD_INBOX_MODE = \"worker\"" + (f", LEAD_WORKER_MODEL = {q(model)}" if model else "")
+     + f", LEAD_WORKER_ONLY_MARKED = \"[TEST]\", LEAD_WORKER_CONTEXT_FILE = {q(files + '/worker-test-context.md')}") if quiet == "1" else ""
 print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
       'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"' + ('\nenv = { LEAD_INBOX_MODE = "worker" }' if quiet == "1" else ""))
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
