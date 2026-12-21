@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs ON australia (apply.sh) as lab-lead: builds the image homelab/flare:0.7.4-nvidia from the verified release tarball.
 # Never starts or stops an engine now: start.sh / stop.sh do that (announce in #leads, take australia out of LiteLLM first).
-# Boot: installs and enables flare-engine-boot (start.sh at boot) and disables ds41-engine-boot (vLLM r39); only one may start.
+# Boot: installs flare-engine-boot but leaves it DISABLED (Flare parked 2026-12-21); FLARE_BOOT=1 enables it and disables ds41-engine-boot.
 set -euo pipefail
 cd "$(dirname "$0")"
 [ "${HOMELAB_HOST:?}" = australia ] || { echo "flare-engine: australia only"; exit 1; }
@@ -18,9 +18,15 @@ mkdir -p ~/.local/state/flare-engine/home ~/.local/state/flare-engine/logs
 mkdir -p ~/.config/systemd/user
 install -m 644 flare-engine-boot.service ~/.config/systemd/user/flare-engine-boot.service
 systemctl --user daemon-reload
-systemctl --user enable -q flare-engine-boot.service
-if systemctl --user is-enabled -q ds41-engine-boot.service 2>/dev/null; then
-  systemctl --user disable -q ds41-engine-boot.service; echo "flare-engine: disabled ds41-engine-boot (vLLM r39)"
+# 2026-12-21 Rick: "let's just bring the uncensored model back to the known good configuration": Flare is PARKED,
+# vLLM r39 + 1214 abliterated (stack ds41-engine) owns boot again. Set FLARE_BOOT=1 to give boot back to Flare.
+if [ "${FLARE_BOOT:-0}" = 1 ]; then
+  systemctl --user enable -q flare-engine-boot.service
+  if systemctl --user is-enabled -q ds41-engine-boot.service 2>/dev/null; then
+    systemctl --user disable -q ds41-engine-boot.service; echo "flare-engine: disabled ds41-engine-boot (vLLM r39)"
+  fi
+else
+  systemctl --user disable -q flare-engine-boot.service 2>/dev/null || true
 fi
 [ "$(loginctl show-user "$USER" -p Linger --value)" = yes ] || echo "flare-engine: WARNING linger is off, user units will not start at boot"
 echo "flare-engine: boot unit $(systemctl --user is-enabled flare-engine-boot.service)"
