@@ -712,7 +712,7 @@
   {
    "id": 11,
    "type": "timeseries",
-   "title": "GPU power (cap 300 W)",
+   "title": "GPU power (cap 500 W)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"

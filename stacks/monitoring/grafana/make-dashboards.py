@@ -264,7 +264,7 @@ def server(out):
             [HOST] + SIZE_VARS, LINKS)
 
 
-KIOSK_HOSTS = {"australia": 350, "greenland": 300}   # server -> GPU power cap W (as homelab:gpu_power_cap_watts)
+KIOSK_HOSTS = {"australia": 300, "greenland": 500}   # server -> GPU power cap W (as homelab:gpu_power_cap_watts)
 
 
 def kiosk(out):
