@@ -5,12 +5,12 @@ model_list:
   # greenland: out of the pool 2026-11-23 ~14:3xZ for the FLy fix (lossy speculative acceptance: broken grammar / word
   # salad); fixed the same day (REJ=standard), BACK in the pool 2026-11-25 (Rick: "Put it in. It's fine."). The Qwen entry stays off.
   # greenland: the same DeepSeek pack and recipe (2x Max-Q, 2026-11-13), through greenland's engine-proxy stack. Same
-  # model_name = one group of two deployments; router_settings.optional_pre_call_checks session_affinity keeps one
+  # model_name = one group of deployments (australia only since 2026-12-21); router_settings.optional_pre_call_checks session_affinity keeps one
   # builder attempt (x-litellm-session-id, ground-control #2061) on one engine so its KV prefix cache stays warm.
   - model_name: deepseek-v4.1-flash
     litellm_params:
       model: deepseek/deepseek-v4.1-flash
-      api_base: http://100.86.175.2:30000/v1   # australia (4 Max-Q, 1214 abliterated) since 2026-12-15
+      api_base: http://100.86.175.2:30000/v1   # australia (4 Max-Q): Flare 0.7.4, stock 1214, since 2026-12-21 22:13Z (vLLM abliterated before)
       api_key: os.environ/DEEPSEEK_ENGINE_KEY
       allowed_openai_params: ["reasoning_effort"]
       timeout: 1800
@@ -18,22 +18,24 @@ model_list:
       id: deepseek-australia               # fixed deployment id: Prometheus model_id label (the board), affinity key
       max_input_tokens: 524288     # australia engine --max-model-len 524288 (measured 2026-12-15); was 1048576
       supports_vision: true                # the pack loads its vision encoder; without this, deepseek/ strips image blocks (2026-11-19)
+  # greenland OUT of the pool 2026-12-21 ~22:3xZ (Rick: "I'd like to take greenland out of the DeepSeek pool now. We'll
+  # probably mess around with that for awhile."). australia (Flare) serves the pool alone. Undo: uncomment this entry.
   # greenland BACK in the pool 2026-12-18 (Rick in #leads: "I'd like you to bring greenland into the DeepSeek pool for the
   # loop so we can increase code builder throughput", then "I want the deploy to happen to tasmania with the new routing").
   # Listed SECOND so idle ties go to australia (full-size model, 4 cards). NOT the same model: diffbot's 1214 EXL3 3bpw
   # pack, stock (not abliterated), vLLM TP2 on 2 cards, max-model-len 524288 since 2026-12-21 (1048576 before).
   # Affinity needs the builder's x-litellm-session-id: dsh sent none before ground-control-v2#133 (0 of 3,180, 2026-12-18).
-  - model_name: deepseek-v4.1-flash
-    litellm_params:
-      model: deepseek/deepseek-v4.1-flash
-      api_base: http://100.105.211.44:30000/v1   # greenland (2x RTX PRO 6000, stack ds41-greenland)
-      api_key: os.environ/DEEPSEEK_ENGINE_KEY
-      allowed_openai_params: ["reasoning_effort"]
-      timeout: 1800
-    model_info:
-      id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
-      max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21 (Rick: both should match); was 1048576
-      supports_vision: true
+  # - model_name: deepseek-v4.1-flash
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4.1-flash
+  #     api_base: http://100.105.211.44:30000/v1   # greenland (2x RTX PRO 6000, stack ds41-greenland)
+  #     api_key: os.environ/DEEPSEEK_ENGINE_KEY
+  #     allowed_openai_params: ["reasoning_effort"]
+  #     timeout: 1800
+  #   model_info:
+  #     id: deepseek-greenland               # fixed deployment id: Prometheus model_id label (the board), affinity key
+  #     max_input_tokens: 524288     # greenland engine --max-model-len 524288 since 2026-12-21 (Rick: both should match); was 1048576
+  #     supports_vision: true
   # australia: DeepSeek V4.1 Flash 1017 (vLLM, 2x RTX PRO 6000), through australia's socket forwarder (allowlisted)
   # Provider "deepseek/" so the harness's `thinking: {type: enabled|disabled}` reaches the engine (openai/ rejects it,
   # hosted_vllm/ drops it); reasoning_effort (low|high|max) must be allowed explicitly or deepseek/ drops it.
