@@ -15,8 +15,10 @@ case $MODE in identity|auto) ;; *) echo "usage: reload.sh identity|auto"; exit 1
 GPUS=($(lspci -D -d 10de: | awk '/VGA|3D/{print $1}'))   # every NVIDIA GPU (australia 4, greenland 2 since 2026-12-15)
 USER_UNITS=()   # lab-lead user units that hold the driver
 case $(hostname -s) in
-  australia)   # power-lights is a lab-lead user unit there; OpenLinkHub drives the case fans from GPU temperature
-    STOP_UNITS=(kiosk-console-keeper display-manager nvidia-persistenced)
+  australia)   # power-lights is a lab-lead user unit there. OpenLinkHub drives the case fans from GPU temperature and
+    # runs nvidia-smi every second, which loads the driver again at once (2026-12-21 21:42Z the IOMMU write was refused
+    # for that): it stops for the reload window too (GPUs idle then; the fans hold for under a minute).
+    STOP_UNITS=(kiosk-console-keeper display-manager OpenLinkHub nvidia-persistenced)
     START_UNITS=(nvidia-persistenced homelab-gpu-power OpenLinkHub display-manager kiosk-console-keeper)
     USER_UNITS=(power-lights) ;;
   *)
