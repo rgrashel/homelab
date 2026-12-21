@@ -89,21 +89,24 @@ PY
   # base config only when -p names it, so other Codex windows and Orca's bots are unchanged) loads the same bridge
   # container through lead-bridge-codex, codex-inbox.mjs (events into the session via `codex queue`), and the lead's
   # LiteLLM MCP tools. Model: CODEX_MODEL_<lead>. The bridge and GitHub/Grafana tools are pre-approved; lead_tools asks.
-  cx=CODEX_$k cm=CODEX_MODEL_$k
+  # QUIET_INBOX_<lead>=1: the quiet-inbox trial (worker answers routine events; LEAD_INBOX_MODE=worker for the bridge and
+  # codex-inbox.mjs, worker on the lead's own model). Remove the line and re-apply to go back.
+  cx=CODEX_$k cm=CODEX_MODEL_$k qi=QUIET_INBOX_$k
   if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -d -m 700 "$HOME/.codex"
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "${!qi:-}" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, quiet = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
+w = ", LEAD_INBOX_MODE = \"worker\"" + (f", LEAD_WORKER_MODEL = {q(model)}" if model else "") if quiet == "1" else ""
 print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
-      'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
+      'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"' + ('\nenv = { LEAD_INBOX_MODE = "worker" }' if quiet == "1" else ""))
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
-      f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')} }}")
+      f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')}{w} }}")
 if os.path.exists(mcpkey):
     h = "{ " + q("x-litellm-api-key") + " = " + q("Bearer " + open(mcpkey).read().strip()) + " }"
     for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):

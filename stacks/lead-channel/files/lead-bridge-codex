@@ -17,4 +17,6 @@ if running:
     sys.exit(1)
 files = next(a.split("=", 1)[1] for a in args if a.startswith("LEAD_FILES_DIR="))
 args[1:1] = ["-e", f"LEAD_INBOX={files}/inbox"]   # right after "run"; same mount as LEAD_FILES_DIR
+if os.environ.get("LEAD_INBOX_MODE") == "worker":   # quiet-inbox trial (QUIET_INBOX_<lead>=1 in the stack .env)
+    args[1:1] = ["-e", "LEAD_INBOX_MODE=worker"]
 os.execvp(srv["command"], [srv["command"]] + args)

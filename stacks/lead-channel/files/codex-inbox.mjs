@@ -95,8 +95,12 @@ async function round() {
       const p = path.join(INBOX, f)
       if (Date.now() - fs.statSync(p).mtimeMs > MAX_AGE_MS) { fs.rmSync(p); log(`dropped stale ${f}`); continue }
       const text = fs.readFileSync(p, 'utf8')
-      if (MODE === 'worker') await handleEvent(f, text, s)
-      else { await queue(s.id, text); log(`queued ${f} -> ${s.id}`) }
+      // Fail closed: without the bridge's rules file the worker does not run; the event goes to the session as in queue mode.
+      if (MODE === 'worker' && fs.existsSync(RULES_FILE)) await handleEvent(f, text, s)
+      else {
+        if (MODE === 'worker') log(`no rules file ${RULES_FILE}: worker skipped for ${f}, event queued to the session as is`)
+        await queue(s.id, text); log(`queued ${f} -> ${s.id}`)
+      }
       fs.rmSync(p)
     }
   } catch (e) { log(`round FAILED: ${e.message}`) } finally { busy = false }
@@ -198,7 +202,7 @@ async function thread(cls) {
     worker.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'initialized' }) + '\n')
   }
   if (threads[cls]) return threads[cls]
-  let rules = ''; try { rules = fs.readFileSync(RULES_FILE, 'utf8') } catch { rules = '(the bridge has not written its rules file)' }
+  const rules = fs.readFileSync(RULES_FILE, 'utf8')   // throws when missing: no worker without the lead's rules
   const params = { sandbox: 'read-only', approvalPolicy: 'never', config: { features: { shell_tool: false } },
     developerInstructions: WORKER_RULES + rules + `\n\nThis thread is ${cls === 'rick' ? "RICK's: events from Rick himself" : 'PUBLIC: events from other leads, bots and alerts'}.`,
     ...(WORKER_MODEL ? { model: WORKER_MODEL } : {}) }

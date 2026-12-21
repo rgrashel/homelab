@@ -300,6 +300,44 @@ function toInbox({ content, meta = {} }) {
   const f = path.join(INBOX, `${Date.now()}-${String(++inboxN).padStart(6, '0')}`)
   fs.writeFileSync(f + '.tmp', text, { mode: 0o600 }); fs.renameSync(f + '.tmp', f + '.msg')
 }
+// Quiet-inbox trial (LEAD_INBOX_MODE=worker; only a Codex profile with QUIET_INBOX_<lead>=1 sets it; shirelto-lead's ask
+// 2026-12-21, Rick authorized a live trial): codex-inbox.mjs's worker answers routine events itself. It reads the lead's
+// rules from bridge-instructions.md and leaves its receipts and replies in <files>/outbox; this one Slack connection posts
+// them. Each file is posted at most once (deleted before posting; a failure is logged, never retried). Unset: unchanged.
+const WORKER = !!INBOX && process.env.LEAD_INBOX_MODE === 'worker'
+if (WORKER) {
+  const dir = path.dirname(INBOX), OUT = path.join(dir, 'outbox')
+  fs.writeFileSync(path.join(dir, 'bridge-instructions.md'), INSTRUCTIONS, { mode: 0o600 })
+  fs.mkdirSync(OUT, { recursive: true, mode: 0o700 })
+  let busy = false
+  setInterval(async () => {
+    if (busy) return
+    busy = true
+    try {
+      await loggedIn
+      for (const f of fs.readdirSync(OUT).filter(x => x.endsWith('.json')).sort()) {
+        const p = path.join(OUT, f); let a
+        try { a = JSON.parse(fs.readFileSync(p, 'utf8')) } catch { log(`outbox unreadable ${f}`); fs.renameSync(p, p + '.bad'); continue }
+        fs.rmSync(p)
+        const { channel_id, post_id, emoji, text } = a.args || {}
+        try {
+          if (a.op === 'react' && channel_id && post_id) {
+            await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji || 'eyes').replace(/:/g, '') })
+              .catch(e => { if (!/already_reacted/.test(e.message)) throw e })
+            unanswered.delete(`${channel_id}:${post_id}`)
+            log(`worker react ${emoji} ${channel_id} post=${post_id}`)
+          } else if (a.op === 'reply' && channel_id && text) {   // same bookkeeping as the reply tool (channel level, no files)
+            const r = await post(channel_id, text)
+            for (const k of [...unanswered.keys()]) if (k.startsWith(`${channel_id}:`)) unanswered.delete(k)
+            for (const key of [...inflight.keys()].filter(k => k.startsWith(`${channel_id}:`))) {
+              const t = inflight.get(key); inflight.delete(key); react(channel_id, t, 'eyes', true); react(channel_id, t, 'white_check_mark') }
+            log(`worker reply ${channel_id} chars=${text.length} post=${r?.ts}`)
+          } else log(`outbox ignored ${f} op=${a.op}`)
+        } catch (e) { log(`worker ${a.op} FAILED ${channel_id}: ${e.message}`) }
+      }
+    } catch (e) { log(`outbox FAILED ${e.message}`) } finally { busy = false }
+  }, 500)
+}
 const notify = (method, params) => {
   if (INBOX) {
     if (method === 'notifications/claude/channel') try { toInbox(params) } catch (e) { log(`inbox write FAILED ${e.message}`) }
