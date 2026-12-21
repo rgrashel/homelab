@@ -4,7 +4,7 @@
   Home lab/overview.json  every server side by side (one repeated row per server)
   Servers/server.json     one server in detail, picked with the "server" drop-down
   Servers/kiosk.json      the big-panel screen for a monitor next to a server (?var-host=australia)
-  Details/engine.json     vLLM engine detail for one server
+  Details/engine.json     DeepSeek pool: both engine servers side by side (title "DeepSeek pool", uid engine)
 
 Every query is filtered by instance="$host", so australia and greenland get the same panels by construction.
 Sections a server has no data for (no GPUs, no engine, no UPS) are hidden by repeating their row over a variable
@@ -286,36 +286,150 @@ def kiosk(out):
                     ["homelab", "kiosk"], [])
 
 
-POOL = ("DeepSeek pool: tokens per second, all engines", targets(
-    ("sum(rate(vllm:generation_tokens_total[1m]))", "pool total (engines)"),
-    ("sum by (instance) (rate(vllm:generation_tokens_total[1m]))", "{{instance}}"),
-    ('sum(rate(litellm_output_tokens_metric_total{model="deepseek-v4.1-flash"}[5m]))', "LiteLLM endpoint (5 min avg)")),
-    dict(unit="none", defaults=soft(0),
-         desc="Not filtered by the host picker (an exception to this file's rule): the whole LiteLLM "
-              "deepseek-v4.1-flash pool. Engine lines count tokens as they are generated; the LiteLLM line counts a "
-              "request's tokens when it finishes, so it is averaged over 5 minutes."))
+# ---------- DeepSeek pool: both engines side by side (Rick 2026-12-21: "I just want a meaningful dashboard") ----------
+# Not filtered by a host picker (an exception to this file's rule): every chart draws one line per engine server, in a
+# fixed colour per server, so australia and greenland can be compared at a glance.
+SERVER_COLOURS = {"australia": "blue", "greenland": "orange"}
+DASHED = {"fill": "dash", "dash": [6, 6]}
+
+
+def byregex(rx, **props):
+    o = byname(rx, **props)
+    o["matcher"] = {"id": "byRegexp", "options": rx}
+    return o
+
+
+def per_server(extra=()):
+    """Overrides: australia blue, greenland orange (any legend starting with the server name); extra on top."""
+    return [byregex("^%s.*" % h, color={"mode": "fixed", "fixedColor": c}) for h, c in SERVER_COLOURS.items()] + list(extra)
+
+
+def q(expr, legend):
+    return (expr, legend)
+
+
+def pq(metric, quant, window, by="instance"):
+    return "histogram_quantile(%s, sum by (%s, le) (rate(%s[%s])))" % (quant, by, metric, window)
+
+
+SLOW_DASHED = byregex(".*slowest 5%$", line=DASHED)
+ENGINE_SRV = '{job=~"engine|sglang"}'
+
+NOW_TEXT = {"titleSize": 13, "valueSize": 20}
+NOW_OPTS = {"colorMode": "value", "graphMode": "none", "textMode": "value_and_name", "orientation": "vertical",
+            "justifyMode": "center"}
+
+
+def now(title, expr, unit=None, decimals=0, thresholds=None, mappings=None, desc=None):
+    d = {"decimals": decimals, "noValue": "no data", "thresholds": thresholds or NEUTRAL}
+    if mappings:
+        d["mappings"] = mappings
+    return (title, targets((expr, "{{instance}}")), dict(unit=unit, defaults=d, options=NOW_OPTS, desc=desc))
+
+
+POOL_NOW = [
+    (now("Engine", 'max by (instance) (up%s)' % ENGINE_SRV, mappings=UPDOWN), 3),
+    (now("Tokens / s now", "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+         mappings=[{"type": "range", "options": {"from": 0, "to": 0.5, "result": {"text": "idle"}}}]), 3),
+    (now("Requests running", "sum by (instance) (vllm:num_requests_running)"), 3),
+    (now("Waiting", "sum by (instance) (vllm:num_requests_waiting)",
+         thresholds=thr(("green", None), ("orange", 1), ("red", 4))), 3),
+    (now("KV cache used", "max by (instance) (vllm:kv_cache_usage_perc)", unit="percentunit",
+         thresholds=thr(("green", None), ("orange", 0.8), ("red", 0.95))), 3),
+    (now("Hottest GPU", "max by (instance) (DCGM_FI_DEV_GPU_TEMP)", unit="celsius",
+         thresholds=thr(("green", None), ("orange", 80), ("red", 85))), 3),
+    (now("GPU power", "sum by (instance) (DCGM_FI_DEV_POWER_USAGE)", unit="watt"), 3),
+    (now("Served, last hour", 'sum by (instance) (label_replace(increase(litellm_deployment_success_responses_total'
+         '{model_id=~"deepseek-(australia|greenland)"}[1h]), "instance", "$1", "model_id", "deepseek-(.*)"))',
+         desc="Successful requests LiteLLM's DeepSeek pool sent to each server in the last hour."), 3),
+]
+
+POOL = ("Tokens per second (whole engine)", targets(
+    q("sum by (instance) (rate(vllm:generation_tokens_total[1m]))", "{{instance}}"),
+    q("sum(rate(vllm:generation_tokens_total[1m]))", "pool total"),
+    q('sum(rate(litellm_output_tokens_metric_total{model="deepseek-v4.1-flash"}[5m]))', "LiteLLM pool (5 min avg)")),
+    dict(unit="none", defaults=soft(0), overrides=per_server([
+        byname("pool total", color={"mode": "fixed", "fixedColor": "green"}),
+        byname("LiteLLM pool (5 min avg)", color={"mode": "fixed", "fixedColor": "text"}, line=DASHED)]),
+         desc="Every token each engine generates, summed over its streams. The LiteLLM line counts a request's tokens "
+              "when it finishes, so it is averaged over 5 minutes."))
+STREAM = ("Tokens per second (one stream, typical)", targets(
+    q("1 / %s" % pq("vllm:request_time_per_output_token_seconds_bucket", 0.5, "2m"), "{{instance}}")),
+    dict(unit="none", defaults=soft(0), overrides=per_server(),
+         desc="What one request sees: the median speed of a single stream. Falls as more streams share the engine."))
+TTFT2 = ("Time to first token", targets(
+    q(pq("vllm:time_to_first_token_seconds_bucket", 0.5, "5m"), "{{instance}} typical"),
+    q(pq("vllm:time_to_first_token_seconds_bucket", 0.95, "5m"), "{{instance}} slowest 5%")),
+    dict(unit="s", defaults=soft(0), overrides=per_server([SLOW_DASHED]),
+         desc="Wait before the first token: queueing plus reading the prompt. Long prompts without cache reuse are slow."))
+E2E2 = ("Request time (end to end)", targets(
+    q(pq("vllm:e2e_request_latency_seconds_bucket", 0.5, "5m"), "{{instance}} typical"),
+    q(pq("vllm:e2e_request_latency_seconds_bucket", 0.95, "5m"), "{{instance}} slowest 5%")),
+    dict(unit="s", defaults=soft(0), overrides=per_server([SLOW_DASHED])))
+REQ2 = ("Requests running and waiting", targets(
+    q("sum by (instance) (vllm:num_requests_running)", "{{instance}} running"),
+    q("sum by (instance) (vllm:num_requests_waiting)", "{{instance}} waiting")),
+    dict(unit="none", defaults=soft(0), overrides=per_server([byregex(".* waiting$", line=DASHED)]),
+         desc="Each engine runs up to 8 requests at once; more wait in its queue (dashed)."))
+KV2 = ("KV cache used", targets(q("max by (instance) (vllm:kv_cache_usage_perc)", "{{instance}}")),
+       dict(unit="percentunit", defaults={"min": 0, "max": 1}, overrides=per_server(),
+            desc="Share of the engine's context memory in use. Near 100% the engine starts pausing requests (preemptions)."))
+REUSE2 = ("Prompt reuse (prefix cache)", targets(q(
+    "sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m]))",
+    "{{instance}}")), dict(unit="percentunit", defaults={"min": 0, "max": 1}, overrides=per_server(),
+                           desc="Share of prompt tokens the engine did not have to read again. Higher = faster first token."))
+PROMPT2 = ("Prompt tokens per second", targets(q("sum by (instance) (rate(vllm:prompt_tokens_total[1m]))", "{{instance}}")),
+           dict(unit="none", defaults=soft(0), overrides=per_server()))
+DEPLOY = 'model_id=~"deepseek-.*"'
+ROUTED = ("Requests by LiteLLM route (per 5 min)", targets(
+    q('sum by (model_id) (increase(litellm_deployment_success_responses_total{%s}[5m]))' % DEPLOY, "{{model_id}}")),
+    dict(unit="none", defaults=soft(0), overrides=[
+        byregex("^deepseek-australia.*", color={"mode": "fixed", "fixedColor": "blue"}),
+        byregex("^deepseek-greenland.*", color={"mode": "fixed", "fixedColor": "orange"})],
+         desc="Successful requests LiteLLM sent to each deployment: the pool (deepseek-australia, deepseek-greenland), "
+              "the direct routes (-direct) and the Claude Code route (-messages)."))
+FAILS = ("Failures and cooldowns (per 5 min)", targets(
+    q('sum by (model_id) (increase(litellm_deployment_failure_responses_total{%s}[5m]))' % DEPLOY, "{{model_id}} failed"),
+    q('sum by (model_id) (increase(litellm_deployment_cooled_down_total{%s}[5m]))' % DEPLOY, "{{model_id}} cooled down")),
+    dict(unit="none", defaults=soft(0), overrides=[
+        byregex("^deepseek-australia.*", color={"mode": "fixed", "fixedColor": "blue"}),
+        byregex("^deepseek-greenland.*", color={"mode": "fixed", "fixedColor": "orange"}),
+        byregex(".*cooled down$", line=DASHED)],
+         desc="Errors LiteLLM got back from each deployment, and times it benched one for repeated errors (dashed). Flat zero is normal."))
+PREEMPT = ("Preemptions (per 5 min)", targets(q("sum by (instance) (increase(vllm:num_preemptions_total[5m]))", "{{instance}}")),
+           dict(unit="none", defaults=soft(0), overrides=per_server(),
+                desc="Requests the engine paused because its KV cache was full. Should be zero."))
+GPU_TEMP2 = ("GPU temperature", targets(q("max by (instance, gpu) (DCGM_FI_DEV_GPU_TEMP)", "{{instance}} card {{gpu}}")),
+             dict(unit="celsius", defaults=capline(85), overrides=per_server()))
+GPU_POWER2 = ("GPU power (all cards)", targets(
+    q("sum by (instance) (DCGM_FI_DEV_POWER_USAGE)", "{{instance}}")),
+    dict(unit="watt", defaults=soft(0), overrides=per_server()))
+CPU_TEMP2 = ("CPU temperature", targets(q(
+    'max by (instance) (node_hwmon_temp_celsius{instance=~"australia|greenland",sensor="temp1"} * on (instance, chip) group_left '
+    'max by (instance, chip) (node_hwmon_chip_names{chip_name=~"k10temp|coretemp"}))', "{{instance}}")),
+    dict(unit="celsius", defaults=capline(95), overrides=per_server(),
+         desc="AMD Tctl. The host matters on greenland, where CPU experts run on the processor."))
+FANS2 = ("Case and CPU fans", targets(q(
+    'max by (instance, sensor) (bmc_fan_rpm{instance=~"australia|greenland",sensor=~"CPU_FAN|CPU_OPT|CHA_FAN.*"}) > 0',
+    "{{instance}} {{sensor}}")), dict(unit="rpm", defaults=soft(0), overrides=per_server(),
+                                      desc="Board fan headers with a fan on them, from the BMC. GPU fans are not measured yet."))
 
 
 def engine(out):
     d = Dash()
-    d.row("DeepSeek pool (all engines)")
-    d.charts(POOL, h=8)
-    d.row("One engine: $host")
-    d.charts(TOKENS, TTFT, h=8)
-    d.charts(REQUESTS, CACHE, h=8)
-    d.charts(("Prompt tokens per second", targets(("sum(rate(vllm:prompt_tokens_total{%s}[1m]))" % I, "prompt")),
-              dict(unit="none", defaults=soft(0))),
-             ("Request time (end to end)", targets(
-                 ("histogram_quantile(0.5, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{%s}[5m])))" % I, "typical"),
-                 ("histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{%s}[5m])))" % I, "slowest 5%")),
-              dict(unit="s")),
-             ("Requests finished", targets(("sum by (finished_reason) (increase(vllm:request_success_total{%s}[5m]))" % I,
-                                            "{{finished_reason}}")), dict(unit="none", desc="Per 5 minutes, by how they ended.")),
-             h=8)
-    host = copy.deepcopy(HOST)
-    host["query"] = {"query": "label_values(vllm:num_requests_running, instance)", "refId": "v"}
-    host["definition"] = host["query"]["query"]
-    d.write(out + "/Details/engine.json", "engine", "vLLM engine", "10s", "now-3h", ["homelab"], [host], LINKS)
+    d.row("Right now (blue australia, orange greenland)")
+    d.stats(POOL_NOW, 4, NOW_TEXT)
+    d.row("Speed")
+    d.charts(POOL, STREAM, h=8)
+    d.row("Wait times")
+    d.charts(TTFT2, E2E2, h=8)
+    d.row("Load")
+    d.charts(REQ2, KV2, REUSE2, PROMPT2, h=7)
+    d.row("Routing (LiteLLM)")
+    d.charts(ROUTED, FAILS, PREEMPT, h=7)
+    d.row("Hardware")
+    d.charts(GPU_TEMP2, GPU_POWER2, CPU_TEMP2, FANS2, h=7)
+    d.write(out + "/Details/engine.json", "engine", "DeepSeek pool", "10s", "now-3h", ["homelab"], [], LINKS)
 
 
 def overview(out):
