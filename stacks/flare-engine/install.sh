@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs ON australia (apply.sh) as lab-lead: builds the image homelab/flare:0.7.4-nvidia from the verified release tarball.
+# Build only: never starts or stops an engine. start.sh / stop.sh do that (announce in #leads, take australia out of LiteLLM first).
+set -euo pipefail
+cd "$(dirname "$0")"
+[ "${HOMELAB_HOST:?}" = australia ] || { echo "flare-engine: australia only"; exit 1; }
+[ "$(id -un)" = lab-lead ] || { echo "flare-engine: apply as lab-lead"; exit 1; }
+TGZ=/srv/vm-images/model-dl/flare-nvidia-v0.7.4/flare-linux-amd64.tgz
+SHA=b43ec68a8725e850eac0d61d04bd5d400d027bf78679e0f7c3796b0aa25f9887   # = the GitHub release asset digest (2026-12-21)
+IMG=homelab/flare:0.7.4-nvidia
+echo "$SHA  $TGZ" | sha256sum -c --quiet
+ctx=$(mktemp -d); trap 'rm -r -- "$ctx"' EXIT
+tar -xzf "$TGZ" -C "$ctx" flare/flare && mv "$ctx/flare/flare" "$ctx/flare.bin" && rmdir "$ctx/flare" && mv "$ctx/flare.bin" "$ctx/flare"
+cp Dockerfile "$ctx/"
+docker build -q -t "$IMG" "$ctx"
+mkdir -p ~/.local/state/flare-engine/home ~/.local/state/flare-engine/logs
+echo "flare-engine: built $IMG $(docker image inspect -f '{{.Id}}' $IMG | cut -c1-19); engine $(docker inspect -f '{{.State.Status}}' flare-ds41 2>/dev/null || echo absent)"
