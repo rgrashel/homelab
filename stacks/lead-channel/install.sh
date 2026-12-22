@@ -96,13 +96,20 @@ PY
     }
   fi
   if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
+    org=GIT_READ_ORG_$k
+    if [ -n "${!org:-}" ]; then
+      test -s "secrets/$l.app-ids" && test -r "$HOME/.config/github-apps/ground-control-app.pem" || {
+        echo "Missing GitHub App configuration for $l"; exit 1
+      }
+      install -m 755 files/git-credential-lead-read "$share/git-credential-lead-read"
+    fi
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" "${!org:-}" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey, searx, instr = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, searx, instr, org = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
@@ -112,6 +119,30 @@ if os.path.exists(instr): print(f"developer_instructions = {q(open(instr).read()
 # Per-lead defaults go before the generated MCP tables. Codex 0.179.0 refuses --add-dir on resume.
 defaults = f"files/codex-instructions/{lead}.toml"
 if os.path.isfile(defaults): print(open(defaults).read())
+# Session-only settings. The user’s Git config, personal gh login and working tree are unchanged.
+env = {}
+caches = f"secrets/{lead}.caches"
+if os.path.isfile(caches):
+    for line in open(caches):
+        key, _, value = line.strip().partition("=")
+        if key in {"npm_config_registry", "MVNW_REPOURL", "IMAGE_CACHE_DOCKERHUB", "IMAGE_CACHE_MCR", "RIE_CACHE"}:
+            env[key] = value
+    if not env.get("npm_config_registry"): sys.exit("Missing lab npm cache")
+if org:
+    import shlex
+    app, installation = open(f"secrets/{lead}.app-ids").read().split()
+    helper = shlex.join([share + "/git-credential-lead-read", org, app, installation])
+    env.update(GIT_CONFIG_GLOBAL="/dev/null", GIT_TERMINAL_PROMPT="0",
+               GH_CONFIG_DIR=home + "/.config/lead-channel/gh/" + lead,
+               GIT_CONFIG_COUNT="3",
+               GIT_CONFIG_KEY_0="credential.https://github.com.helper", GIT_CONFIG_VALUE_0="",
+               GIT_CONFIG_KEY_1="credential.https://github.com.useHttpPath", GIT_CONFIG_VALUE_1="true",
+               GIT_CONFIG_KEY_2="credential.https://github.com.helper", GIT_CONFIG_VALUE_2=helper)
+    print('\n[shell_environment_policy]\nexclude = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]')
+if env:
+    print("\n[shell_environment_policy.set]")
+    for key, value in env.items(): print(f"{key} = {q(value)}")
+
 print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
       'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"

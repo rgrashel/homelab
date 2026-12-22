@@ -33,15 +33,8 @@ fi
 # lab-managed file, the same values the CI runners get (stacks/ci-runner, package-proxy). shirelto-lead 2026-11-26: a
 # builder without npm_config_registry spent ~40 of 128 commands hunting for the npm cache. Source it; don't copy the values.
 install -d -m 755 "$HOME/.config/homelab"
-cat > "$HOME/.config/homelab/caches.env.tmp" <<'ENV'
-# Written by homelab stack dev-tools. Australia's package caches (stack package-proxy), tailnet only.
-npm_config_registry=http://100.86.175.2:4873/
-MVNW_REPOURL=http://100.86.175.2:5007/central
-IMAGE_CACHE_DOCKERHUB=australia.tail6fa71e.ts.net:5006
-IMAGE_CACHE_MCR=australia.tail6fa71e.ts.net:5008
-RIE_CACHE=australia.tail6fa71e.ts.net:5010
-ENV
-mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env"; chmod 644 "$HOME/.config/homelab/caches.env"
+install -m 644 caches.env "$HOME/.config/homelab/caches.env.tmp"
+mv -f "$HOME/.config/homelab/caches.env.tmp" "$HOME/.config/homelab/caches.env"
 
 # shellcheck, pinned (2026-11-26, ground-control-lead for check-pipeline.sh / shirelto #1277): the official release
 # binary into ~/.local/bin (on the roles' PATH, next to actionlint), checked by sha256. The CI runners get the same version.
