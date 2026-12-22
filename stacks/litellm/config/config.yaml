@@ -199,17 +199,21 @@ litellm_settings:
 # GitHub MCP pilot (Rick 2026-11-11): the official GitHub MCP server, signed in as the ground-control GitHub App
 # (app 5088658, installation 169638460 = org shirelto; it renews its own 1-hour tokens). Leads reach it at
 # /github/mcp with their own LiteLLM key; a key reaches it only when granted (object_permission.mcp_servers).
-# Pilot: READ-ONLY and four toolsets; lab-lead's key only.
+# Every lead key gets it (grant-lead-mcp.sh). Read AND write since 2026-12-22 (Rick: "This is a lead responsibility and
+# all existing leads need it", so leads do code work as the app, not with Rick's gh login): four toolsets minus the
+# tools no lead uses: merging (the loop merges), deleting files, new repos and forks, running workflows, and new
+# issues (briefs go through lead_tools check_brief/open_brief). Measured offline: 36 tools, 11 of them write.
 mcp_servers:
   github:
     transport: stdio
     command: /opt/mcp/github-mcp-server
-    args: ["stdio", "--read-only", "--toolsets", "repos,issues,pull_requests,actions"]
+    args: ["stdio", "--toolsets", "repos,issues,pull_requests,actions",
+           "--exclude-tools", "merge_pull_request,delete_file,create_repository,fork_repository,actions_run_trigger,issue_write,sub_issue_write"]
     env:
       GITHUB_APP_ID: "5088658"
       GITHUB_APP_INSTALLATION_ID: "169638460"
       GITHUB_APP_PRIVATE_KEY_PATH: /run/secrets/github-app.pem
-    description: "GitHub (shirelto org) as ground-control-app, read-only pilot"
+    description: "GitHub (shirelto org) as ground-control-app: read, plus branches, pushes, PRs, comments and reviews"
   # The loop's lead-tools MCP server: ground-control v2 on tasmania (stack ground-control-v2, /mcp), since the v2 cutover
   # 2026-12-14 (Rick: stop v1, v2 handles the shirelto issues). LiteLLM is its only caller, with v2's lead-tools bearer
   # token (lead_tools_token in stack ground-control-v2). Was v1's server on australia-dev :8391 (ground-control #1954).
