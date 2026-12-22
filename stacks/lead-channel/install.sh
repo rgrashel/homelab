@@ -121,8 +121,15 @@ if os.path.exists(mcpkey):
     for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):
         print(f"\n[mcp_servers.{name}]\nurl = {q('https://llm.lab.shirelto.com/' + p + '/mcp')}\nhttp_headers = {h}"
               + ('\ndefault_tools_approval_mode = "approve"' if approve else ""))
-# SEARXNG_<lead>=1: the same SearXNG search tool the lead's Claude session has (on the host's node, pre-approved).
-if searx and nodebin:
+# Codex merges profile tables with the user's base config. Inherit an existing SearXNG
+# server (rick-dev uses HTTP) instead of layering a stdio command over a URL.
+import tomllib
+base = os.path.join(home, ".codex", "config.toml")
+base_servers = {}
+if os.path.isfile(base):
+    with open(base, "rb") as f:
+        base_servers = tomllib.load(f).get("mcp_servers", {})
+if searx and nodebin and "searxng" not in base_servers:
     print(f"\n[mcp_servers.searxng]\ncommand = {q(nodebin)}\nargs = [{q(searx)}]\n"
           'env = { SEARXNG_URL = "https://searxng.tail6fa71e.ts.net" }\ndefault_tools_approval_mode = "approve"')
 PY
