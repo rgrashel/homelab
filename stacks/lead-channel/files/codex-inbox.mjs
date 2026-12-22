@@ -41,27 +41,23 @@ process.stdin.on('data', d => {
 process.stdin.on('end', () => { log('stdio closed; exiting'); process.exit(0) })
 
 // ---------------------------------------------------------------- which session are we in ---------------
-const ROLLOUT = /\/sessions\/.*rollout-.*-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/
-function threadId() {
-  for (let pid = process.ppid, n = 0; pid > 1 && n < 6; n++) {
-    let fds = []; try { fds = fs.readdirSync(`/proc/${pid}/fd`) } catch {}
-    for (const fd of fds) { let t = ''; try { t = fs.readlinkSync(`/proc/${pid}/fd/${fd}`) } catch {}; const m = ROLLOUT.exec(t); if (m) return m[1] }
-    try { pid = +fs.readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /, '').split(' ')[1] } catch { break }
-  }
-  return null
-}
+// The main thread (never a subagent) and the one copy of this script that reads the inbox: see codex-session.mjs.
+import { mainSession, inboxReader } from './codex-session.mjs'
 
 // ---------------------------------------------------------------- deliver ---------------------------------
-let busy = false, lastTid = null, waitingLogged = false
+let busy = false, lastTid = null, waitingLogged = false, lastReader = process.pid, retryAt = 0, fails = 0, lastErr = '', errLoggedAt = 0
 const queue = (tid, text) => new Promise((ok, no) =>
   execFile(CODEX, ['queue', '--thread', tid, '--message', text], { timeout: 30e3 }, (e, out, err) => (e ? no(new Error((err || e.message).trim().slice(0, 300))) : ok())))
 async function round() {
-  if (busy) return
+  if (busy || Date.now() < retryAt) return
   busy = true
   try {
     const files = fs.readdirSync(INBOX).filter(f => f.endsWith('.msg')).sort()
     if (!files.length) return
-    const tid = threadId()
+    const reader = inboxReader()
+    if (reader !== lastReader) { log(reader === process.pid ? 'reading the inbox (no older copy left)' : `standby: pid ${reader} reads the inbox`); lastReader = reader }
+    if (reader !== process.pid) return
+    const tid = mainSession()?.id
     if (!tid) { if (!waitingLogged) log(`${files.length} event(s) waiting: no session file yet (send the session a first message)`); waitingLogged = true; return }
     waitingLogged = false
     if (tid !== lastTid) { log(`session ${tid}`); lastTid = tid }
@@ -72,7 +68,12 @@ async function round() {
       fs.rmSync(p)
       log(`queued ${f} -> ${tid}`)
     }
-  } catch (e) { log(`round FAILED: ${e.message}`) } finally { busy = false }
+    fails = 0
+  } catch (e) {
+    // Back off (2 s doubling to 60 s) and log a repeated error at most once a minute (12,510 lines in 49 min on 2026-12-22).
+    fails++; retryAt = Date.now() + Math.min(60e3, 1e3 * 2 ** Math.min(fails, 6))
+    if (e.message !== lastErr || Date.now() - errLoggedAt > 60e3) { log(`round FAILED (${fails} in a row): ${e.message}`); lastErr = e.message; errLoggedAt = Date.now() }
+  } finally { busy = false }
 }
-log(`started; inbox ${INBOX}`)
+log(`started; pid ${process.pid}; inbox ${INBOX}`)
 setInterval(round, 1000)

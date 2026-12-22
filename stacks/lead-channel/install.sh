@@ -93,6 +93,7 @@ PY
   if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
+    install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
     ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
