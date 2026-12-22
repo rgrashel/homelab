@@ -19,3 +19,5 @@ libxcomposite1
 libxdamage1
 libxfixes3
 libxrandr2
+# lead-channel (Rick 2026-12-22, Codex as lab-lead): the Codex lead's inbox reader (codex-inbox.mjs) and SearXNG tool run on the host's node
+nodejs

@@ -95,12 +95,15 @@ PY
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, searx, instr = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
+# files/codex-instructions/<lead>.md (lab-lead since 2026-12-22): the lead's standing instructions (who it is, where its
+# memory and rules live), what Claude Code gets from its memory index. Developer instructions, so Codex's own stay.
+if os.path.exists(instr): print(f"developer_instructions = {q(open(instr).read())}")
 print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
       'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
@@ -110,6 +113,10 @@ if os.path.exists(mcpkey):
     for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):
         print(f"\n[mcp_servers.{name}]\nurl = {q('https://llm.lab.shirelto.com/' + p + '/mcp')}\nhttp_headers = {h}"
               + ('\ndefault_tools_approval_mode = "approve"' if approve else ""))
+# SEARXNG_<lead>=1: the same SearXNG search tool the lead's Claude session has (on the host's node, pre-approved).
+if searx and nodebin:
+    print(f"\n[mcp_servers.searxng]\ncommand = {q(nodebin)}\nargs = [{q(searx)}]\n"
+          'env = { SEARXNG_URL = "https://searxng.tail6fa71e.ts.net" }\ndefault_tools_approval_mode = "approve"')
 PY
     chmod 600 "$HOME/.codex/$l.config.toml.tmp"; mv "$HOME/.codex/$l.config.toml.tmp" "$HOME/.codex/$l.config.toml"
     # ~/.local/bin/<lead>: one short command to (re)start that Codex session (Rick 2026-12-20, Orca mobile could not
