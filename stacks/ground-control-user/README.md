@@ -1,7 +1,7 @@
 # ground-control-user
 
-Creates the `ground-control` account (UID/GID 2001) on tasmania that runs ground-control-v2 (stack `ground-control-v2`).
-Applied by Rick once (needs root); lab-lead cannot create users.
+Creates the dedicated `ground-control` account (UID/GID 2001) on the [listed hosts](HOSTS) using sudo.
+[Ground Control v2](../ground-control-v2/README.md) runs on Greenland. The account on Tasmania remains from the previous deployment.
 
 - Locked password, no ssh keys, no supplementary groups (no `docker`, no `lab-lead`), home 0750.
 - One sudo rule: `systemctl restart homelab-ground-control-v2.service`, for the self-updater's restart and rollback.

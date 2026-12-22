@@ -1,30 +1,55 @@
-# homelab
+# Homelab
 
-Configuration for the home lab servers (australia, greenland, tasmania). Every host change is a file here,
-committed, then applied by a script. No hand edits on the hosts.
+Three physical servers and two development VMs run the lab. **Tasmania** controls deployments, routes requests and holds backups. **Australia** hosts both VMs, CI, local deployments and the default inference engine. **Greenland** runs Ground Control v2 and a separately addressable inference engine.
 
-| Path | What |
+| Start here | What you’ll find |
 |---|---|
-| `apply.sh <stack> [host]` | validate and apply a stack to the hosts in `stacks/<stack>/HOSTS` (refuses uncommitted changes). Run on tasmania |
-| `stacks/monitoring/` | Prometheus + Grafana + node-exporter + Loki on tasmania; scrapes all three hosts over Tailscale |
-| `stacks/alloy/` | Alloy log shipper on every host, to Loki on tasmania |
-| `hosts/tasmania/ssh_config`, `known_hosts` | how tasmania (control node) reaches australia and greenland; key ~/.ssh/id_ed25519_homelab |
-| `tools/browser/browse` | headless browser for the lab lead (Playwright Chromium, run per use): screenshots, page text, click-through checks |
-| `hosts/tasmania/install-docker.sh` | Docker Engine from Docker's apt repo |
-| `hosts/tasmania/install-tools.sh` | age + sops (pinned, checksum-verified) |
-| `stacks/monitoring/restore.sh` | restore from the old greenland copies (the per-stack nightly backups were retired 2026-12-13; Kopia, stacks/backup-agent, backs up this machine) |
+| [Condition report · 2026-12-22](docs/review-2026-12-22.md) | Measured capacity, backup gaps, failed units and proposed fixes in priority order |
+| [Stack directory](docs/stacks.md) | Every stack by function, with its targets, purpose, cautions and links to code |
+| [Operations and recovery](docs/operations.md) | Who owns each system, how to trace requests, how changes ship and what can be recovered |
+| [Lab standards](STANDARDS.md) | Rick’s operating rules, permissions and exceptions |
 
-Secrets are in git only encrypted with sops + age (`*.sops.yaml`, `*.sops`). The age private key is in
-`~/.config/sops/age/keys.txt` on the control node and in Rick's password manager; apply.sh decrypts into
-`stacks/*/secrets/` (git-ignored, mode 600).
+## How the lab fits together
 
-## Moving the monitoring stack to another machine
-1. On the new machine: `hosts/tasmania/install-docker.sh`, `hosts/tasmania/install-tools.sh`, Tailscale, then clone
-   this repo to ~/homelab and put the age key in ~/.config/sops/age/keys.txt.
-2. `sops decrypt --input-type binary --output-type binary hosts/tasmania/deploy-key.sops > ~/.ssh/id_ed25519_homelab` (mode 600).
-3. On the old machine: `cd stacks/monitoring && docker compose down` (frees the "monitoring" tailnet identity).
-4. On the new machine: `sudo stacks/monitoring/restore.sh` (lists nights), `sudo stacks/monitoring/restore.sh <night>`,
-   then `./apply.sh monitoring`.
-The stack comes back as monitoring.tail6fa71e.ts.net with its history; nothing on the other hosts changes.
+```mermaid
+flowchart TD
+    User["Tailnet clients"] --> Edge["Tasmania · DNS and Caddy"]
+    Edge --> GW["Tasmania · LiteLLM and MCP"]
+    Edge --> Obs["Tasmania · Grafana, Prometheus and Loki"]
+    Edge --> GC["Greenland · Ground Control v2"]
+    GW -->|default DeepSeek| AU["Australia · Flare"]
+    GW -->|direct model| GL["Greenland · EXL3"]
+    GW -->|lead_tools| GC
+    GC -->|model requests| GW
+    subgraph Host["Australia · VM host and build infrastructure"]
+        Dev["rick-dev · Orca and project leads"]
+        Old["australia-dev · development and earlier loop tools"]
+        CI["CI and deployment runners"] --> Local["Local registry and rootless Docker"]
+        Cache["Package caches"]
+    end
+    Dev --> GW
+    Dev --> Cache
+    CI --> Cache
+    Lead["Tasmania · lab-lead in Orca"] --> GW
+    All["Five backup agents"] --> Kopia["Tasmania · Kopia on separate storage"]
+    Kopia --> Mirror["Backblaze B2"]
+```
 
-Started 2026-11-09 by australia-lead at Rick's request. History before that: australia's ~/monitoring.
+The arrows show dependencies. Australia hosts both development VMs, so VM separation does not protect them from a host outage. Losing Tasmania affects name resolution, routing, monitoring and backup access together. A running engine on Greenland does not automatically take over the default route.
+
+## Where to look
+
+| Need | Live view on the tailnet | Configuration |
+|---|---|---|
+| Find an application | [Home](https://home.lab.shirelto.com/) | [Portal](stacks/lab/site/index.html) · [HTTPS routes](stacks/lab/caddy/Caddyfile) |
+| Check machines and logs | [Overview](https://grafana.lab.shirelto.com/d/overview) · [Systems](https://grafana.lab.shirelto.com/d/systems) · [Explore](https://grafana.lab.shirelto.com/explore) | [Collection](stacks/monitoring/prometheus/prometheus.yml) · [Dashboards](stacks/monitoring/grafana/make-dashboards.py) |
+| Trace a model or MCP request | [Gateway](https://llm.lab.shirelto.com/ui) · [Engine dashboard](https://grafana.lab.shirelto.com/d/engine) | [Routes](stacks/litellm/config/config.yaml) |
+| Check automation | [Ground Control](https://gc2.lab.shirelto.com/) | [Worker settings](stacks/ground-control-v2/config/env) · [Runners](stacks/ci-runner/README.md) |
+| Check recovery or key expiry | [Kopia](https://backup.lab.shirelto.com/) · [Lead keys](https://grafana.lab.shirelto.com/d/lead-keys) | [Backup paths](stacks/backup-agent/env/) · [Key inventory](stacks/lead-keys/keys.yaml) |
+| Search or chat | [Search](https://search.lab.shirelto.com/) · [Hermes](https://hermes.lab.shirelto.com/) | [SearXNG](stacks/searxng/) · [Hermes](stacks/hermes/) |
+
+## Maintaining the guide
+
+The canonical repository is `/srv/homelab.git` on Tasmania. Lab-lead works in `~/homelab`. The [private GitHub mirror](https://github.com/rgrashel/homelab) is for browsing. [Apply](apply.sh) deploys committed configuration. Read [the change procedure](docs/operations.md#changing-the-lab) before using it.
+
+Keep the directory and the relevant service notes in the same change as a new stack, target or ownership change. After staging new files, run the [documentation check](tools/check-docs.py) from the repository on Tasmania as lab-lead with Python 3. It checks the catalog against tracked stack files and validates local links. Keep dated measurements in reports so older observations remain distinguishable from current configuration.

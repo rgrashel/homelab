@@ -21,4 +21,7 @@ lead-tools 2026-12-14 so lead-tools can be handed to a lead and revoked alone). 
 its repo when CI is green (dev-lead's release path, with drain and rollback). The stack pins the updater script, the
 settings and the secrets; code releases are the repo's. `GC_TARGET_SHA` in `config/env` pins a SHA (first deploy).
 
-Worker on since 2026-12-14 for the dogfood test, on `shirelto/ground-control-v2` only; `shirelto/shirelto` stays on v1 (australia-dev) until the cutover with ground-control-lead.
+The [worker configuration](config/env) enables both `shirelto/ground-control-v2` and `shirelto/shirelto` on v2.
+The active host is Greenland. Tasmania remains in [HOSTS](HOSTS) so the [installer](install.sh) can disable the
+old daemon and updater there. Keep one updater active. LiteLLM routes `lead_tools` to Greenland.
+See the [lab operations guide](../../docs/operations.md) for the service dependencies and backup path.
