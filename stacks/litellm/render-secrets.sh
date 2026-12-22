@@ -16,6 +16,7 @@ printf 'POSTGRES_PASSWORD=%s\n' "$pg" > secrets/postgres.env
   printf 'LEAD_TOOLS_TOKEN=%s\n' "$(sops decrypt --extract '["lead_tools_token"]' ../ground-control-v2/secrets.sops.yaml)"   # stack ground-control-v2 (v2 cutover 2026-12-14; was stack lead-tools = v1)
   # OpenAI's public API with shirelto's own API key (Rick 2026-12-03), for the openai-api/* route; optional until Rick adds it.
   if k=$(get openai_api_key 2>/dev/null); then printf 'OPENAI_API_KEY=%s\n' "$k"; fi
+  if k=$(get openrouter_api_key 2>/dev/null); then printf 'OPENROUTER_API_KEY=%s\n' "$k"; fi   # Rick 2026-12-22, set by Rick (set-secret.sh)
 } > secrets/litellm.env
 # GitHub MCP pilot (Rick 2026-11-11): the ground-control GitHub App's private key, for the GitHub MCP server that
 # LiteLLM runs (mcp_servers.github in config.yaml). Only on this host, mounted read-only into the container.
