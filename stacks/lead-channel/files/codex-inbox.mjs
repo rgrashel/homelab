@@ -64,7 +64,14 @@ async function round() {
     for (const f of files) {
       const p = path.join(INBOX, f)
       if (Date.now() - fs.statSync(p).mtimeMs > MAX_AGE_MS) { fs.rmSync(p); log(`dropped stale ${f}`); continue }
-      await queue(tid, fs.readFileSync(p, 'utf8'))
+      const text = fs.readFileSync(p, 'utf8')
+      // A pre-upgrade spool can contain reminders whose receipts are already
+      // settled. Only the bridge tracks outstanding posts. Never replay its
+      // bookkeeping as user input. Match the envelope, never quoted text.
+      if (/^<channel source="slack" [^>\n]* user="bridge" kind="reminder">/.test(text)) {
+        fs.rmSync(p); log(`skipped legacy bridge reminder ${f}`); continue
+      }
+      await queue(tid, text)
       fs.rmSync(p)
       log(`queued ${f} -> ${tid}`)
     }

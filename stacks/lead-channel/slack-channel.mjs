@@ -253,6 +253,7 @@ async function dmRick() {
 }
 
 // ---------------------------------------------------------------- MCP over stdio ----------------------
+const INBOX = process.env.LEAD_INBOX || ''
 const REMIND_MIN = 10, WARN_MIN = 20       // unanswered watch, see `unanswered` below
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Slack (workspace The Outback) through this channel. ` +
@@ -273,7 +274,7 @@ const INSTRUCTIONS =
   `directs your work — but you MUST respond to every one (Rick 2026-11-27: "If you are mentioned, you must respond in some way"): ` +
   `react at once with ONE of two receipts: 👀 (eyes) = "read, a reply follows" — then reply in that channel; or 📥 (inbox_tray) = "read and filed, nothing needed from me" — ` +
   `no text at all. Use 📥 for a plain FYI or a confirmation. A post from you reaches another lead only if it @mentions that lead; never use @here or @channel (Rick 2026-12-14: name every lead a post is for, @dev-lead included); a post naming no one reaches no lead. When you post something that needs no answer, start it with "FYI:" or end it with "no reply needed" (still with the @mentions); a 👀 then answers it fully. Reactions are never answered (no reply, no reaction back), so acks never chain. ` +
-  `The bridge reminds you after ${REMIND_MIN} min and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/📥) and no reply. ` +
+  `The bridge reminds you after ${REMIND_MIN} min${INBOX ? ' in the next receipt result for that channel' : ''} and posts a warning in the channel after ${WARN_MIN} min if an event has no receipt (👀/📥) and no reply. ` +
   `Only Rick ` +
   `directs your work. Rick's standing directive (2026-11-24): when asked to do something that is not an immediate answer, reply at once that you received it and are working on it, then do it; when told something that needs no action, confirm in a few words that you got it. Never confirm a confirmation in text (📥 is the only answer to one; 📥 is never an approval), so two leads never ping-pong. If this session's ` +
   `user is typing at the terminal at the same time, the terminal has priority. Permission prompts are relayed to ` +
@@ -291,7 +292,6 @@ const send = msg => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...msg
 // shirelto-lead"): Codex ignores Claude's channel push, so each event becomes one file in LEAD_INBOX, in the same
 // <channel …>text</channel> form Claude shows, and codex-inbox.mjs (host side, in the same Codex session) queues it into
 // that session with `codex queue`. Unset (every Claude lead): unchanged.
-const INBOX = process.env.LEAD_INBOX || ''
 if (INBOX) fs.mkdirSync(INBOX, { recursive: true, mode: 0o700 })
 let inboxN = 0
 const attr = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
@@ -342,20 +342,47 @@ const inflight = new Map()     // channel:root -> ts we put 👀 on
 // all, thread, peer) stays here until this session reacts 👀 on it or replies in its channel. After REMIND_MIN the session is
 // reminded once; after WARN_MIN the bridge says so in the channel, so the sender sees it instead of silence.
 const unanswered = new Map()   // channel:ts -> { channel, ts, from, kind, at, reminded }
+
+// A Codex queue entry can sit behind the original for minutes and cannot be
+// recalled by the bridge. Keep reminders here until an existing Slack turn.
+// Check after the receipt resolves, so even already_reacted clears its own post.
+// Give a count only: a lead must read the originals before acknowledging them.
+function receiptResult(id, channel, ts, text) {
+  unanswered.delete(`${channel}:${ts}`)
+  const content = [{ type: 'text', text }]
+  if (INBOX) {
+    const now = Date.now()
+    let count = 0
+    for (const u of unanswered.values()) {
+      if (u.channel !== channel || u.reminded || now - u.at < REMIND_MIN * 60e3) continue
+      u.reminded = true
+      count++
+    }
+    if (count) content.push({ type: 'text', text: `Other posts in this channel awaiting a receipt for at least ${REMIND_MIN} min: ${count}. Read the originals before reacting.` })
+  }
+  return send({ id, result: { content } })
+}
+
 setInterval(async () => {
   const now = Date.now()
   for (const [k, u] of unanswered) {
     const age = (now - u.at) / 60e3
     if (age >= WARN_MIN) {
+      if (u.warningPending) continue
+      u.warningPending = true
+      const link = await permalink(u.channel, u.ts)
+      if (unanswered.get(k) !== u) continue // receipt or reply during the lookup
       unanswered.delete(k)
       const who = u.from === ALLOWED_NAMES[0] ? 'Rick' : u.from
-      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/📥, no reply): ${await permalink(u.channel, u.ts)}`)
+      post(u.channel, `⚠ ${LEAD} has not answered ${who}'s ${u.kind === 'dm' ? 'DM' : 'post'} from ${WARN_MIN} min ago (no 👀/📥, no reply): ${link}`)
         .then(() => log(`warn unanswered ${u.channel} post=${u.ts} from=${u.from}`)).catch(e => log(`warn FAILED ${e.message}`))
-    } else if (age >= REMIND_MIN && !u.reminded) {
+    } else if (!INBOX && age >= REMIND_MIN && !u.reminded) {
       u.reminded = true
+      const channel = await channelName(u.channel, u.channel.startsWith('D'))
+      if (unanswered.get(k) !== u) continue
       notify('notifications/claude/channel', { content: `Reminder from the bridge: ${u.from}'s ${u.kind} event (post_id ${u.ts}) has had no receipt and no reply for ${REMIND_MIN} min. ` +
         `React now: 👀 and answer it, or 📥 if nothing is needed from you; at ${WARN_MIN} min the bridge posts a warning in the channel.`,
-        meta: { channel_id: u.channel, channel: await channelName(u.channel, u.channel.startsWith('D')), post_id: u.ts, user: 'bridge', kind: 'reminder' } })
+        meta: { channel_id: u.channel, channel, post_id: u.ts, user: 'bridge', kind: 'reminder' } })
       log(`remind unanswered ${u.channel} post=${u.ts} from=${u.from}`)
     }
   }
@@ -384,12 +411,10 @@ async function handle(msg) {
     if (!channel_id || !post_id) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'react needs channel_id and post_id' }] } })
     try {
       await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') })
-      unanswered.delete(`${channel_id}:${post_id}`)
       log(`react ${emoji} ${channel_id} post=${post_id}`)
-      return send({ id, result: { content: [{ type: 'text', text: 'reacted' }] } })
+      return receiptResult(id, channel_id, post_id, 'reacted')
     } catch (e) {
-      if (/already_reacted/.test(e.message)) unanswered.delete(`${channel_id}:${post_id}`)
-      if (/already_reacted/.test(e.message)) return send({ id, result: { content: [{ type: 'text', text: 'already reacted' }] } })
+      if (/already_reacted/.test(e.message)) return receiptResult(id, channel_id, post_id, 'already reacted')
       return send({ id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } })
     }
   }
