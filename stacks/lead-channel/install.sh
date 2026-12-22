@@ -32,15 +32,6 @@ export CONTAINER_USER
 share=$HOME/.local/share/lead-channel conf=$HOME/.config/lead-channel state=$HOME/.local/state/lead-channel
 install -d -m 755 "$share" "$HOME/.local/bin" "$state"; install -d -m 700 "$conf" "$conf/mcp"
 CHAT=slack
-# Local git_clone/git_fetch/git_push complement the GitHub API tools served by LiteLLM.
-lead_git=""
-if [ "${LEAD_GIT_MCP:-}" = 1 ]; then
-  [ -x "$HOME/.config/ground-control-lead/bin/gh-app-token" ] && [ -r "$HOME/.config/github-apps/ground-control-app.pem" ] || {
-    echo "lead-git requires the GitHub App installation from lead-as-rick"; exit 1
-  }
-  lead_git=$share/lead-git.py
-  install -m 644 files/lead-git.py "$lead_git"
-fi
 install -m 644 slack-channel.mjs "$share/"; rm -f "$share/mattermost-channel.mjs"
 install -m 755 bin/lead-session "$HOME/.local/bin/lead-session"
 install -m 755 bin/lead-session-orca "$HOME/.local/bin/lead-session-orca"   # LEAD_UI=orca: the session in an Orca terminal
@@ -60,9 +51,9 @@ for l in $LEADS; do
   if [ -n "$searx" ] && [ ! -e "$searx" ]; then install -d -m 755 "$(dirname "$searx")"; install -m 644 files/searxng-search.mjs "$searx"; fi
   nodebin=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -V | tail -1 || true)
   [ -n "$nodebin" ] || nodebin=$(command -v node || true)   # no nvm (rick on rick-dev: /usr/local/bin/node)
-  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" "$searx" "$nodebin" "$lead_git" > "$conf/mcp/$l.json" <<'PY'
+  python3 - "$l" "$IMG" "$share" "$conf" "$state" "$CONTAINER_USER" "$CHAT" "secrets/$l.mcp-key" "$files" "$searx" "$nodebin" > "$conf/mcp/$l.json" <<'PY'
 import json, sys
-lead, img, share, conf, state, ug, chat, mcpkey, files, searx, nodebin, lead_git = sys.argv[1:]
+lead, img, share, conf, state, ug, chat, mcpkey, files, searx, nodebin = sys.argv[1:]
 args = ["run", "-i", "--rm", "--network", "host", "--user", ug, "--read-only", "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges", "--memory", "256m", "--label", f"lead-channel={lead}",
         "-e", f"LEAD_NAME={lead}", "-e", "LEAD_ENV_FILE=/run/lead.env", "-e", f"LEAD_LOG=/logs/{lead}.log",
@@ -73,8 +64,6 @@ servers = {chat: {"command": "docker", "args": args}}
 # GitHub as ground-control-app, through LiteLLM's MCP gateway, with this lead's own key (only where one exists).
 import os
 if os.path.exists(mcpkey):
-    if lead_git:
-        servers["lead-git"] = {"command": "/usr/bin/python3", "args": ["-I", lead_git, lead]}
     servers["github"] = {"type": "http", "url": "https://llm.lab.shirelto.com/github/mcp",
                          "headers": {"x-litellm-api-key": "Bearer " + open(mcpkey).read().strip()}}
     # The loop's four checked GitHub actions (ground-control #1954), same key, its own LiteLLM path.
@@ -111,9 +100,9 @@ PY
     install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
     if [ "${!qi:-}" = 1 ]; then install -m 600 files/worker-test-context.md "$files/worker-test-context.md"; else rm -f "$files/worker-test-context.md"; fi
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "${!qi:-}" "$lead_git" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "${!qi:-}" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey, quiet, lead_git = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, quiet = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
@@ -124,8 +113,6 @@ print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-code
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
       f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')}{w} }}")
 if os.path.exists(mcpkey):
-    if lead_git:
-        print(f'\n[mcp_servers.lead-git]\ncommand = "/usr/bin/python3"\nargs = ["-I", {q(lead_git)}, {q(lead)}]\ntool_timeout_sec = 240')
     h = "{ " + q("x-litellm-api-key") + " = " + q("Bearer " + open(mcpkey).read().strip()) + " }"
     for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):
         print(f"\n[mcp_servers.{name}]\nurl = {q('https://llm.lab.shirelto.com/' + p + '/mcp')}\nhttp_headers = {h}"
