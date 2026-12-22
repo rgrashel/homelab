@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Runs ON greenland (apply.sh): installs the NVIDIA driver options Flare needs for PCIe TP>1 into /etc/modprobe.d.
+# Runs ON greenland and australia (apply.sh): installs the NVIDIA driver options Flare needs for PCIe TP>1 into
+# /etc/modprobe.d. A host-specific homelab-nvidia-p2p.<host>.conf wins over homelab-nvidia-p2p.conf (greenland's).
+# australia: Rick's yes 2026-12-21 ("apply the settings except relaxed ordering"), same options minus relaxed ordering.
 # Rick's yes 2026-12-12 ~06:20Z (terminal), after the sourced findings in stacks/gpu-p2p/pcie-p2p-findings.md.
 # Installing does NOT change the running driver: the options apply at the next driver load, which reload.sh does
 # (by hand, it stops the desktop session) or the next boot. The nvidia modules are not in the initramfs (checked
@@ -10,8 +12,10 @@
 # Undo: git rm homelab-iommu.cfg, commit, apply (removes it and reruns update-grub).
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ -f homelab-nvidia-p2p.conf ]; then
-  sudo install -m 644 homelab-nvidia-p2p.conf /etc/modprobe.d/homelab-nvidia-p2p.conf
+CONF=homelab-nvidia-p2p.conf
+[ -f "homelab-nvidia-p2p.$(hostname -s).conf" ] && CONF="homelab-nvidia-p2p.$(hostname -s).conf"
+if [ -f "$CONF" ]; then
+  sudo install -m 644 "$CONF" /etc/modprobe.d/homelab-nvidia-p2p.conf
 else
   sudo rm -f /etc/modprobe.d/homelab-nvidia-p2p.conf
 fi

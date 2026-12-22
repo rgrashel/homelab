@@ -1,6 +1,6 @@
 {
  "uid": "engine",
- "title": "vLLM engine",
+ "title": "DeepSeek pool",
  "tags": [
   "homelab"
  ],
@@ -13,39 +13,13 @@
  "schemaVersion": 39,
  "editable": false,
  "templating": {
-  "list": [
-   {
-    "name": "host",
-    "type": "query",
-    "datasource": {
-     "type": "prometheus",
-     "uid": "ddyfngn31dg5cf"
-    },
-    "query": {
-     "query": "label_values(vllm:num_requests_running, instance)",
-     "refId": "v"
-    },
-    "definition": "label_values(vllm:num_requests_running, instance)",
-    "refresh": 2,
-    "hide": 0,
-    "multi": false,
-    "includeAll": false,
-    "regex": "",
-    "sort": 1,
-    "options": [],
-    "label": "server",
-    "current": {
-     "text": "australia",
-     "value": "australia"
-    }
-   }
-  ]
+  "list": []
  },
  "panels": [
   {
    "id": 1,
    "type": "row",
-   "title": "DeepSeek pool (all engines)",
+   "title": "Right now (blue australia, orange greenland)",
    "collapsed": false,
    "gridPos": {
     "x": 0,
@@ -57,8 +31,8 @@
   },
   {
    "id": 2,
-   "type": "timeseries",
-   "title": "DeepSeek pool: tokens per second, all engines",
+   "type": "stat",
+   "title": "Engine",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
@@ -66,27 +40,518 @@
    "gridPos": {
     "x": 0,
     "y": 1,
-    "w": 24,
-    "h": 8
+    "w": 3,
+    "h": 4
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:generation_tokens_total[1m]))",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "ddyfngn31dg5cf"
-     },
-     "legendFormat": "pool total (engines)"
-    },
-    {
-     "refId": "B",
-     "expr": "sum by (instance) (rate(vllm:generation_tokens_total[1m]))",
+     "expr": "max by (instance) (up{job=~\"engine|sglang\"})",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
      "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "DOWN",
+         "color": "red"
+        },
+        "1": {
+         "text": "Up",
+         "color": "green"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Tokens / s now",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 3,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     },
+     "mappings": [
+      {
+       "type": "range",
+       "options": {
+        "from": 0,
+        "to": 0.5,
+        "result": {
+         "text": "idle"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Requests running",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Waiting",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 9,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       },
+       {
+        "color": "red",
+        "value": 4
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "KV cache used",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (instance) (vllm:kv_cache_usage_perc) or max by (instance) (1 - flare_free_kv_pages / flare_total_kv_pages)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 0.8
+       },
+       {
+        "color": "red",
+        "value": 0.95
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "stat",
+   "title": "Hottest GPU",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 15,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (instance) (DCGM_FI_DEV_GPU_TEMP)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 80
+       },
+       {
+        "color": "red",
+        "value": 85
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "stat",
+   "title": "GPU power",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (DCGM_FI_DEV_POWER_USAGE)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt",
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "stat",
+   "title": "Served, last hour",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 21,
+    "y": 1,
+    "w": 3,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (label_replace(increase(litellm_deployment_success_responses_total{model_id=~\"deepseek-(australia|greenland)\"}[1h]), \"instance\", \"$1\", \"model_id\", \"deepseek-(.*)\"))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "no data",
+     "decimals": 0,
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "textMode": "value_and_name",
+    "orientation": "vertical",
+    "justifyMode": "center",
+    "text": {
+     "titleSize": 13,
+     "valueSize": 20
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "row",
+   "title": "Speed",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 11,
+   "type": "timeseries",
+   "title": "Tokens per second (whole engine)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    },
+    {
+     "refId": "B",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\"}[1m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "pool total"
     },
     {
      "refId": "C",
@@ -95,7 +560,7 @@
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "LiteLLM endpoint (5 min avg)"
+     "legendFormat": "LiteLLM pool (5 min avg)"
     }
    ],
    "fieldConfig": {
@@ -106,55 +571,104 @@
       "axisSoftMin": 0
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "pool total"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "green"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "LiteLLM pool (5 min avg)"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "text"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          6
+         ]
+        }
+       }
+      ]
+     }
+    ]
    },
-   "description": "Not filtered by the host picker (an exception to this file's rule): the whole LiteLLM deepseek-v4.1-flash pool. Engine lines count tokens as they are generated; the LiteLLM line counts a request's tokens when it finishes, so it is averaged over 5 minutes."
+   "description": "Every token each engine generates, summed over its streams. The LiteLLM line counts a request's tokens when it finishes, so it is averaged over 5 minutes."
   },
   {
-   "id": 3,
-   "type": "row",
-   "title": "One engine: $host",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 9,
-    "w": 24,
-    "h": 1
-   },
-   "panels": []
-  },
-  {
-   "id": 4,
+   "id": 12,
    "type": "timeseries",
-   "title": "Tokens per second",
+   "title": "Tokens per second (one stream, typical)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 0,
-    "y": 10,
+    "x": 12,
+    "y": 6,
     "w": 12,
     "h": 8
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$host\"}[20s]))",
+     "expr": "(1 / histogram_quantile(0.5, sum by (instance, le) (rate(vllm:request_time_per_output_token_seconds_bucket[2m])))) or (sum by (instance) (rate(flare_generated_tokens_total[2m])) / (sum by (instance) (avg_over_time(flare_active_requests[2m])) > 0))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "whole engine"
-    },
-    {
-     "refId": "B",
-     "expr": "1 / histogram_quantile(0.5, sum by (le) (rate(vllm:request_time_per_output_token_seconds_bucket{instance=\"$host\"}[1m])))",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "ddyfngn31dg5cf"
-     },
-     "legendFormat": "one stream (typical)"
+     "legendFormat": "{{instance}}"
     }
    ],
    "fieldConfig": {
@@ -165,11 +679,56 @@
       "axisSoftMin": 0
      }
     },
-    "overrides": []
-   }
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "What one request sees: the median speed of a single stream. Falls as more streams share the engine."
   },
   {
-   "id": 5,
+   "id": 13,
+   "type": "row",
+   "title": "Wait times",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 14,
    "type": "timeseries",
    "title": "Time to first token",
    "datasource": {
@@ -177,41 +736,201 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 12,
-    "y": 10,
+    "x": 0,
+    "y": 15,
     "w": 12,
     "h": 8
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "expr": "histogram_quantile(0.5, sum by (instance, le) (rate(vllm:time_to_first_token_seconds_bucket[5m]))) or max by (instance) (flare_first_response_median_seconds)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "typical"
+     "legendFormat": "{{instance}} typical"
     },
     {
      "refId": "B",
-     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:time_to_first_token_seconds_bucket{instance=\"$host\"}[1m])))",
+     "expr": "histogram_quantile(0.95, sum by (instance, le) (rate(vllm:time_to_first_token_seconds_bucket[5m])))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "slowest 5%"
+     "legendFormat": "{{instance}} slowest 5%"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "s",
-     "noValue": "not measured on this server"
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": ".*slowest 5%$"
+      },
+      "properties": [
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          6
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Wait before the first token: queueing plus reading the prompt. Long prompts without cache reuse are slow."
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Request time (end to end)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 15,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "histogram_quantile(0.5, sum by (instance, le) (rate(vllm:e2e_request_latency_seconds_bucket[5m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}} typical"
+    },
+    {
+     "refId": "B",
+     "expr": "histogram_quantile(0.95, sum by (instance, le) (rate(vllm:e2e_request_latency_seconds_bucket[5m])))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}} slowest 5%"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "s",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": ".*slowest 5%$"
+      },
+      "properties": [
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          6
+         ]
+        }
+       }
+      ]
+     }
+    ]
    }
   },
   {
-   "id": 6,
+   "id": 16,
+   "type": "row",
+   "title": "Load",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 17,
    "type": "timeseries",
    "title": "Requests running and waiting",
    "datasource": {
@@ -220,70 +939,114 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 18,
-    "w": 12,
-    "h": 8
+    "y": 24,
+    "w": 6,
+    "h": 7
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(vllm:num_requests_running{instance=\"$host\"})",
+     "expr": "sum by (instance) (vllm:num_requests_running) or sum by (instance) (flare_active_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "running"
+     "legendFormat": "{{instance}} running"
     },
     {
      "refId": "B",
-     "expr": "sum(vllm:num_requests_waiting{instance=\"$host\"})",
+     "expr": "sum by (instance) (vllm:num_requests_waiting) or sum by (instance) (flare_pending_requests)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "waiting"
+     "legendFormat": "{{instance}} waiting"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "none",
-     "noValue": "not measured on this server"
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
     },
-    "overrides": []
-   }
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": ".* waiting$"
+      },
+      "properties": [
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          6
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Each engine runs up to 8 requests at once; more wait in its queue (dashed)."
   },
   {
-   "id": 7,
+   "id": 18,
    "type": "timeseries",
-   "title": "Cache",
+   "title": "KV cache used",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 12,
-    "y": 18,
-    "w": 12,
-    "h": 8
+    "x": 6,
+    "y": 24,
+    "w": 6,
+    "h": 7
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "max(vllm:kv_cache_usage_perc{instance=\"$host\"})",
+     "expr": "max by (instance) (vllm:kv_cache_usage_perc) or max by (instance) (1 - flare_free_kv_pages / flare_total_kv_pages)",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "KV cache used"
-    },
-    {
-     "refId": "B",
-     "expr": "sum(rate(vllm:prefix_cache_hits_total{instance=\"$host\"}[1m])) / sum(rate(vllm:prefix_cache_queries_total{instance=\"$host\"}[1m]))",
-     "datasource": {
-      "type": "prometheus",
-      "uid": "ddyfngn31dg5cf"
-     },
-     "legendFormat": "prompt reuse"
+     "legendFormat": "{{instance}}"
     }
    ],
    "fieldConfig": {
@@ -293,11 +1056,110 @@
      "min": 0,
      "max": 1
     },
-    "overrides": []
-   }
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Share of the engine's context memory in use. Near 100% the engine starts pausing requests (preemptions)."
   },
   {
-   "id": 8,
+   "id": 19,
+   "type": "timeseries",
+   "title": "Prompt reuse (prefix cache)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 24,
+    "w": 6,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "(sum by (instance) (rate(vllm:prefix_cache_hits_total[5m])) / sum by (instance) (rate(vllm:prefix_cache_queries_total[5m]))) or (sum by (instance) (rate(flare_cache_reused_tokens_total[5m])) / (sum by (instance) (rate(flare_cache_reused_tokens_total[5m])) + sum by (instance) (rate(flare_prefill_tokens_total[5m]))))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percentunit",
+     "noValue": "not measured on this server",
+     "min": 0,
+     "max": 1
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Share of prompt tokens the engine did not have to read again. Higher = faster first token."
+  },
+  {
+   "id": 20,
    "type": "timeseries",
    "title": "Prompt tokens per second",
    "datasource": {
@@ -305,20 +1167,20 @@
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
-    "x": 0,
-    "y": 26,
-    "w": 8,
-    "h": 8
+    "x": 18,
+    "y": 24,
+    "w": 6,
+    "h": 7
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum(rate(vllm:prompt_tokens_total{instance=\"$host\"}[1m]))",
+     "expr": "sum by (instance) (rate(vllm:prompt_tokens_total[1m])) or sum by (instance) (rate(flare_prefill_tokens_total[1m]) + rate(flare_cache_reused_tokens_total[1m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "prompt"
+     "legendFormat": "{{instance}}"
     }
    ],
    "fieldConfig": {
@@ -329,84 +1191,596 @@
       "axisSoftMin": 0
      }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
    }
   },
   {
-   "id": 9,
+   "id": 21,
+   "type": "row",
+   "title": "Routing (LiteLLM)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 22,
    "type": "timeseries",
-   "title": "Request time (end to end)",
+   "title": "Requests by LiteLLM route (per 5 min)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 32,
+    "w": 8,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (model_id) (increase(litellm_deployment_success_responses_total{model_id=~\"deepseek-.*\"}[5m]))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{model_id}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^deepseek-australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^deepseek-greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Successful requests LiteLLM sent to each deployment: the pool (deepseek-australia, deepseek-greenland), the direct routes (-direct) and the Claude Code route (-messages)."
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "Failures and cooldowns (per 5 min)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
     "x": 8,
-    "y": 26,
+    "y": 32,
     "w": 8,
-    "h": 8
+    "h": 7
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "histogram_quantile(0.5, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{instance=\"$host\"}[5m])))",
+     "expr": "sum by (model_id) (increase(litellm_deployment_failure_responses_total{model_id=~\"deepseek-.*\"}[5m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "typical"
+     "legendFormat": "{{model_id}} failed"
     },
     {
      "refId": "B",
-     "expr": "histogram_quantile(0.95, sum by (le) (rate(vllm:e2e_request_latency_seconds_bucket{instance=\"$host\"}[5m])))",
+     "expr": "sum by (model_id) (increase(litellm_deployment_cooled_down_total{model_id=~\"deepseek-.*\"}[5m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "slowest 5%"
+     "legendFormat": "{{model_id}} cooled down"
     }
    ],
    "fieldConfig": {
     "defaults": {
-     "unit": "s",
-     "noValue": "not measured on this server"
+     "unit": "none",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
     },
-    "overrides": []
-   }
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^deepseek-australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^deepseek-greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": ".*cooled down$"
+      },
+      "properties": [
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          6,
+          6
+         ]
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Errors LiteLLM got back from each deployment, and times it benched one for repeated errors (dashed). Flat zero is normal."
   },
   {
-   "id": 10,
+   "id": 24,
    "type": "timeseries",
-   "title": "Requests finished",
+   "title": "Preemptions (per 5 min)",
    "datasource": {
     "type": "prometheus",
     "uid": "ddyfngn31dg5cf"
    },
    "gridPos": {
     "x": 16,
-    "y": 26,
+    "y": 32,
     "w": 8,
-    "h": 8
+    "h": 7
    },
    "targets": [
     {
      "refId": "A",
-     "expr": "sum by (finished_reason) (increase(vllm:request_success_total{instance=\"$host\"}[5m]))",
+     "expr": "sum by (instance) (increase(vllm:num_preemptions_total[5m])) or sum by (instance) (increase(flare_preemptions_total[5m]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"
      },
-     "legendFormat": "{{finished_reason}}"
+     "legendFormat": "{{instance}}"
     }
    ],
    "fieldConfig": {
     "defaults": {
      "unit": "none",
-     "noValue": "not measured on this server"
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
     },
-    "overrides": []
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
    },
-   "description": "Per 5 minutes, by how they ended."
+   "description": "Requests the engine paused because its KV cache was full. Should be zero."
+  },
+  {
+   "id": 25,
+   "type": "row",
+   "title": "Hardware",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 26,
+   "type": "timeseries",
+   "title": "GPU temperature",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (instance, gpu) (DCGM_FI_DEV_GPU_TEMP)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}} card {{gpu}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "noValue": "not measured on this server",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 85
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 27,
+   "type": "timeseries",
+   "title": "GPU power (all cards)",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 6,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "sum by (instance) (DCGM_FI_DEV_POWER_USAGE)",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "watt",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": 28,
+   "type": "timeseries",
+   "title": "CPU temperature",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (instance) (node_hwmon_temp_celsius{instance=~\"australia|greenland\",sensor=\"temp1\"} * on (instance, chip) group_left max by (instance, chip) (node_hwmon_chip_names{chip_name=~\"k10temp|coretemp\"}))",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "celsius",
+     "noValue": "not measured on this server",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 95
+       }
+      ]
+     },
+     "custom": {
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "AMD Tctl. The host matters on greenland, where CPU experts run on the processor."
+  },
+  {
+   "id": 29,
+   "type": "timeseries",
+   "title": "Case and CPU fans",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "ddyfngn31dg5cf"
+   },
+   "gridPos": {
+    "x": 18,
+    "y": 40,
+    "w": 6,
+    "h": 7
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "expr": "max by (instance, sensor) (bmc_fan_rpm{instance=~\"australia|greenland\",sensor=~\"CPU_FAN|CPU_OPT|CHA_FAN.*\"}) > 0",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "ddyfngn31dg5cf"
+     },
+     "legendFormat": "{{instance}} {{sensor}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "rpm",
+     "noValue": "not measured on this server",
+     "custom": {
+      "axisSoftMin": 0
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^australia.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "blue"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byRegexp",
+       "options": "^greenland.*"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Board fan headers with a fan on them, from the BMC. GPU fans are not measured yet."
   }
  ],
  "links": [

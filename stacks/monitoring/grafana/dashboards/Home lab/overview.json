@@ -139,7 +139,7 @@
     },
     {
      "refId": "B",
-     "expr": "sum(rate(vllm:generation_tokens_total{instance=\"$h\"}[20s]))",
+     "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|flare_generated_tokens_total\",instance=\"$h\"}[20s]))",
      "datasource": {
       "type": "prometheus",
       "uid": "ddyfngn31dg5cf"

@@ -1,0 +1,15 @@
+# Managed by homelab stacks/flare-engine. Starts australia's Flare engine (flare-ds41) at boot as the lab-lead user
+# (linger on), through this stack's start.sh with all its preflights (no other engine, GPUs free, enough host RAM).
+# Replaces ds41-engine-boot (vLLM r39) on australia since 2026-12-21 (Rick: "Yes, go ahead and switch australia to Flare").
+[Unit]
+Description=Start the Flare DeepSeek engine (flare-ds41) at boot (homelab flare-engine)
+
+[Service]
+Type=oneshot
+# Docker and the GPU driver come up as system services: wait for both (up to 5 min).
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 150); do docker info >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1 && exit 0; sleep 2; done; echo "docker or GPUs not ready"; exit 1'
+ExecStart=%h/.homelab/stacks/flare-engine/start.sh
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

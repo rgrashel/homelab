@@ -12,7 +12,13 @@ case "${HOMELAB_HOST:?}" in greenland|australia) ;; *) echo "ds41-engine: greenl
 mkdir -p ~/.config/systemd/user ~/.local/state/ds41-engine/logs
 install -m 644 ds41-engine-boot.service ~/.config/systemd/user/ds41-engine-boot.service
 systemctl --user daemon-reload
-systemctl --user enable ds41-engine-boot.service
+# australia (2026-12-21): Flare (stack flare-engine) owns boot there; do not re-enable vLLM while flare-engine-boot is on.
+if [ "$HOMELAB_HOST" = australia ] && systemctl --user is-enabled -q flare-engine-boot.service 2>/dev/null; then
+  systemctl --user disable -q ds41-engine-boot.service 2>/dev/null || true
+  echo "ds41-engine: flare-engine-boot is enabled on australia, leaving ds41-engine-boot disabled"
+else
+  systemctl --user enable ds41-engine-boot.service
+fi
 # australia (2026-12-15): this engine replaces stack ds41-australia's 2-card EXL3 engine at boot; only one may start.
 if [ "$HOMELAB_HOST" = australia ] && systemctl --user is-enabled -q ds41-australia-boot.service 2>/dev/null; then
   systemctl --user disable ds41-australia-boot.service; echo "ds41-engine: disabled ds41-australia-boot (EXL3 engine)"

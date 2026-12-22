@@ -11,7 +11,7 @@ H=$(cd "$(dirname "$0")" && pwd)
 . "$H/engine.env"
 R=$RECIPE
 LOGS=${XDG_STATE_HOME:-$HOME/.local/state}/ds41-greenland/logs; mkdir -p "$LOGS"
-export PACK MODELS_DIR
+export PACK MODELS_DIR MAX_MODEL_LEN
 export PORT=${PORT:-30000} CPU_EXPERTS=${CPU_EXPERTS:-1} CACHE_DIR=${CACHE_DIR:-$HOME/llm/cache-1214}
 export EXTRA_ARGS=${EXTRA_ARGS:-'--default-chat-template-kwargs {"thinking":true,"reasoning_effort":"max"}'}
 export API_KEY=local
@@ -28,7 +28,7 @@ avail=$(awk '/MemAvailable/ {print int($2/1048576)}' /proc/meminfo)
 echo "START $(date -u +%FT%TZ) port=$PORT avail=${avail}GiB cpu_experts=$CPU_EXPERTS" >> "$LOGS/serve.log"
 systemctl --user reset-failed ds41-greenland ds41-greenland-guard 2>/dev/null
 systemd-run --user --unit=ds41-greenland --collect -p WorkingDirectory=$R \
-  -E PACK -E MODELS_DIR -E PORT -E API_KEY -E CPU_EXPERTS -E CACHE_DIR -E EXTRA_ARGS \
+  -E PACK -E MODELS_DIR -E MAX_MODEL_LEN -E PORT -E API_KEY -E CPU_EXPERTS -E CACHE_DIR -E EXTRA_ARGS \
   bash -c "bash serve/serve-greenland.sh >> $LOGS/serve.log 2>&1" || exit 1
 systemd-run --user --unit=ds41-greenland-guard --collect -E LOGS="$LOGS" bash "$H/guard.sh" >/dev/null
 echo "started units ds41-greenland and ds41-greenland-guard; log $LOGS/serve.log"
