@@ -70,6 +70,14 @@ if m: print("id:"+m[0]["worktreeId"])' "$dir" "$O"; }
     --command "$launch" --json \
     | grep -o 'term_[0-9a-f-]*' | head -1 > "$hf"
   [ -s "$hf" ] || { echo "orca terminal create for $lead returned no handle"; exit 1; }
+  # Orca returns a handle even when Codex immediately rejects its startup options.
+  if [ "${LEAD_ENGINE:-claude}" = codex ]; then
+    "$O" terminal wait --terminal "$(cat "$hf")" --for exit --timeout-ms 5000 --json >/dev/null 2>&1 || true
+    if [ -z "$(handle)" ]; then
+      echo "Codex exited during startup. Inspect with: orca terminal show --terminal $(cat "$hf") --json" >&2
+      exit 1
+    fi
+  fi
   echo "orca terminal $lead started: $(cat "$hf")"
   ;;
 accept)

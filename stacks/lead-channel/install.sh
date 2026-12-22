@@ -109,6 +109,9 @@ if model: print(f"model = {q(model)}")
 # files/codex-instructions/<lead>.md (lab-lead since 2026-12-22): the lead's standing instructions (who it is, where its
 # memory and rules live), what Claude Code gets from its memory index. Developer instructions, so Codex's own stay.
 if os.path.exists(instr): print(f"developer_instructions = {q(open(instr).read())}")
+# Per-lead defaults go before the generated MCP tables. Codex 0.179.0 refuses --add-dir on resume.
+defaults = f"files/codex-instructions/{lead}.toml"
+if os.path.isfile(defaults): print(open(defaults).read())
 print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
       'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
 print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
