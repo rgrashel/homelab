@@ -13,9 +13,9 @@
 # Bump: set VERSION and SHA256 from `gh api repos/openai/codex/releases/tags/rust-v<ver>` (asset
 # codex-package-x86_64-unknown-linux-musl.tar.gz, field digest), commit, apply.
 set -euo pipefail
-VERSION=0.173.0   # 2026-12-02: Codex had updated itself to 0.173.0; pinned there so an apply does not downgrade it
+VERSION=0.179.0   # 2026-12-22: the version rick-dev's leads run (was 0.173.0 since 2026-12-02)
 TARGET=x86_64-unknown-linux-musl
-SHA256=9ea3669c8878de6578d8ad86653362d9f06b2bc285247a15857a7f845ce13dec
+SHA256=415bdd1152999b6d54c36986fb8f0b6fcf0ed6dfd1fdeab6f3137273cf1eb3cf
 root="$HOME/.codex/packages/standalone"
 rel="$root/releases/$VERSION-$TARGET"
 bin="$HOME/.local/bin/codex"
@@ -42,6 +42,9 @@ prof=/etc/apparmor.d/codex-bwrap
 if ! sudo cmp -s apparmor/codex-bwrap "$prof"; then
   sudo install -m 644 apparmor/codex-bwrap "$prof" && sudo apparmor_parser -r "$prof" && echo "codex-cli: AppArmor profile codex-bwrap loaded"
 fi
+# lab-lead on tasmania (Rick 2026-12-22: "Install it for lab-lead"): the program only. The LiteLLM key and config.toml
+# settings below are Rick's (key alias rick-dev), so they go to rick alone; lab-lead's Codex sign-in is set up separately.
+if [ "$(id -un)" != rick ]; then echo "codex-cli: $("$bin" --version) -> $(readlink -f "$bin") (program only for $(id -un))"; exit 0; fi
 # rick-dev and tasmania: the LiteLLM key for Codex's `litellm` provider (Rick's own ~/.codex/config.toml, [model_providers.litellm],
 # auth = cat ~/.config/litellm/litellm.key). Until 2026-12-01 it lived in dsh's folder (~/.config/dsh-lab): repoint once.
 if [ -f secrets/litellm.key ]; then
