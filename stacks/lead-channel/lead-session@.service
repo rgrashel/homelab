@@ -1,14 +1,13 @@
-# One lead's Claude Code session (%i = the lead), kept in tmux session "%i" and reachable through Remote Control as
-# "%i". Installed by the lead-channel stack on every host in HOSTS (Rick 2026-11-11: systemd for the australia-dev
-# sessions too; replaces tasmania's lab-lead.service). Started at boot by the user manager (lingering on), no login
-# needed. Creates the tmux session only when none named %i exists, so it never starts a second copy.
+# One session per lead (%i). The user manager starts it at boot with lingering enabled.
+# The lead-channel stack installs this template on each host in HOSTS.
+# Orca uses a saved terminal handle. The tmux fallback checks for an existing session named %i.
 # `systemctl --user stop lead-session@%i` ends the session (daemon-reload or re-enable do not).
 # Per-lead settings (folder, claude flags incl. --resume, PATH) come from env/<host>.env via install.sh. Not the home
 # folder: Claude Code never saves folder trust there, so a start there always stops at the trust question.
 # LEAD_UI=orca (UI_<lead>=orca in env/<host>.env): the session runs in an Orca terminal titled %i instead of tmux
 # (bin/lead-session-orca; Rick 2026-12-16). Open it from the Orca app: the lead's project, workspace, tab %i.
 [Unit]
-Description=%i Claude Code session (tmux "%i", Remote Control "%i")
+Description=%i lead session
 After=network-online.target orca-server.service
 Wants=network-online.target
 

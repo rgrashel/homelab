@@ -85,11 +85,16 @@ print(json.dumps({"mcpServers": servers}, indent=2))
 PY
   chmod 600 "$conf/mcp/$l.json"
   # CODEX_<lead>=1 in .env (Rick 2026-12-20: "I want this to be able to use it as shirelto-lead"): the same lead in Codex,
-  # started by hand with `codex -p <lead>` in its folder. A Codex profile (~/.codex/<lead>.config.toml, layered on the
+  # launched manually or by Orca at boot. A Codex profile (~/.codex/<lead>.config.toml, layered on the
   # base config only when -p names it, so other Codex windows and Orca's bots are unchanged) loads the same bridge
   # container through lead-bridge-codex, codex-inbox.mjs (events into the session via `codex queue`), and the lead's
   # LiteLLM MCP tools. Model: CODEX_MODEL_<lead>. The bridge and GitHub/Grafana tools are pre-approved; lead_tools asks.
-  cx=CODEX_$k cm=CODEX_MODEL_$k
+  cx=CODEX_$k cm=CODEX_MODEL_$k e=ENGINE_$k u=UI_$k
+  if [ "${!e:-}" = codex ]; then
+    [ "${!u:-}" = orca ] && [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ] || {
+      echo "ENGINE_$k=codex requires UI_$k=orca, CODEX_$k=1 and an installed Codex CLI"; exit 1
+    }
+  fi
   if [ "${!cx:-}" = 1 ] && [ -x "$HOME/.local/bin/codex" ]; then
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
@@ -175,7 +180,7 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   fi
   # REPOS_<lead>="owner/repo ...": cloned to ~/repos/<repo> and added as Orca projects (Rick 2026-12-16).
   r=REPOS_$k; [ -n "${!r:-}" ] && printf 'LEAD_REPOS=%s\n' "${!r}" >> "$conf/session/$l.env"
-  # Engine per lead (ENGINE_<lead> in .env): claude (default) or agy (Antigravity, Gemini 4 Neon; Rick 2026-11-24 for
+  # Engine per lead (ENGINE_<lead> in .env): claude (default), codex (Orca) or agy (Antigravity; Rick 2026-11-24 for
   # shirelto-lead). Exactly one of the two units is enabled for boot (same Slack bot: never both). Apply never starts or
   # stops a session; switching a running lead is: stop the old unit, start the new one.
   m=AGY_MODEL_$k

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# A lead's Claude Code session in an Orca terminal instead of tmux (Rick 2026-12-16: "I don't want to run tmux inside
+# A lead's session in an Orca terminal instead of tmux (Rick 2026-12-16: "I don't want to run tmux inside
 # Orca"; "Yes, move your session, let's try it"). Used by lead-session@<lead>.service when the session env has
 # LEAD_UI=orca. Needs this user's Orca server (stack orca-server) on this host and the lead's folder added to it as a
 # project (orca-ide repo add --path <LEAD_DIR> --kind folder). Orca's terminal host outlives an Orca server restart
 # (measured 2026-12-16), so the session survives Orca updates; after a reboot the unit starts it again.
-#   lead-session-orca start <lead>    open terminal "<lead>" in LEAD_DIR running lead-session (no-op when it exists)
+#   lead-session-orca start <lead>    open terminal "<lead>" in LEAD_DIR running its launcher (no-op when it exists)
 #   lead-session-orca accept <lead>   press Enter on Claude Code's development-channel dialog (see accept-dev-channels.sh)
 #   lead-session-orca stop <lead>     close terminal "<lead>" (ends the session)
 set -euo pipefail
@@ -59,8 +59,15 @@ if m: print("id:"+m[0]["worktreeId"])' "$dir" "$O"; }
   [ -n "$wt" ] || wt="path:$dir"
   h=$(handle)
   [ -n "$h" ] && { echo "orca terminal $lead already running ($h)"; exit 0; }
+  if [ "${LEAD_ENGINE:-claude}" = codex ]; then
+    # Use the same profile, thread and permissions as a manual start. No Claude flags.
+    [ -x "$HOME/.local/bin/$lead" ] && [ -r "$HOME/.codex/$lead.config.toml" ] || { echo "missing Codex launcher or profile for $lead"; exit 1; }
+    printf -v launch 'exec env PATH=%q %q' "$PATH" "$HOME/.local/bin/$lead"
+  else
+    launch="exec env PATH='$PATH' $HOME/.local/bin/lead-session $lead ${LEAD_ARGS:-} --remote-control $lead"
+  fi
   "$O" terminal create --worktree "$wt" --title "$lead" \
-    --command "exec env PATH='$PATH' $HOME/.local/bin/lead-session $lead ${LEAD_ARGS:-} --remote-control $lead" --json \
+    --command "$launch" --json \
     | grep -o 'term_[0-9a-f-]*' | head -1 > "$hf"
   [ -s "$hf" ] || { echo "orca terminal create for $lead returned no handle"; exit 1; }
   echo "orca terminal $lead started: $(cat "$hf")"
