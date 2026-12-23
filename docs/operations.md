@@ -19,6 +19,22 @@ Use the stack files to establish intent. Check processes, units, routes and rece
 
 **Tools.** The [lead installer](../stacks/lead-channel/install.sh) builds client settings. LiteLLM provides the filtered official GitHub MCP server under the GitHub App, separate Ground Control `lead_tools`, and read-only Grafana access. Shirelto’s Git reads use the [repository-scoped App helper](../stacks/lead-channel/files/git-credential-lead-read) in the managed profile. Writes go through GitHub MCP. Normal shells outside the profile can have different credentials. Check the effective helper without requesting or printing a token. The [build settings](../stacks/dev-tools/caches.env) point to Australia’s shared caches.
 
+### Attaching files to a Ground Control brief
+
+In the managed Shirelto or Ground Control shell on rick-dev, pass the approved local files to [gc2-upload](../stacks/gc2-lead-token/gc2-upload). Quote paths containing spaces.
+
+```sh
+gc2-upload "desktop.png" "phone.png"
+```
+
+Check each returned filename and byte count. Pass the matching `uploads[].upload_id` values to Ground Control’s `open_brief` in `attachment_ids`. Uploading alone opens no issue. If delivery is uncertain, check for an existing upload before sending the same files again.
+
+The command uses curl to post only to Ground Control’s `/mcp/uploads` endpoint over HTTPS. Curl loads the [existing lab service credential](../stacks/gc2-lead-token/install.sh) directly. Keep credentials out of prompts, command arguments, logs and shell variables. The command runs with the caller’s permissions. Both profiles share the existing account access, including the wider privileges of the service credential.
+
+### Lab-lead Slack delivery
+
+On Tasmania, the [background reader](../stacks/lead-channel/background/README.md) records messages outside the active Orca conversation. Check `lead-slack pending` for unresolved work and `lead-slack recent` for corrections and decisions. A pending request gets 👀. Send the verified answer with `lead-slack answer ID` using standard input. A copied FYI gets 📥. A linked urgent escalation stays open for follow-through.
+
 ## Tracing a failure
 
 | Symptom | Follow these dependencies |

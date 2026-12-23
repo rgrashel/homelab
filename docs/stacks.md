@@ -113,7 +113,7 @@ An empty `HOSTS` file means **Parked**. A folder without a manifest is **Support
 | [lead-keys](../stacks/lead-keys/install.sh) | tasmania, rick-dev | Install approved shared keys on Rick’s VM and check expiry on Tasmania. |
 | [lead-github](../stacks/lead-github/install.sh) | australia-dev | Configure GitHub App access for older development VM roles. |
 | [lead-litellm-key](../stacks/lead-litellm-key/install.sh) | rick-dev | Provision a development model key in the selected account. Verify the current user first. |
-| [gc2-lead-token](../stacks/gc2-lead-token/install.sh) | rick-dev | Provide the v2 lead-tools credential for the development bridge. |
+| [gc2-lead-token](../stacks/gc2-lead-token/install.sh) | rick-dev | Manage the development bridge credential and install [gc2-upload](operations.md#attaching-files-to-a-ground-control-brief) for brief attachments. |
 | [dev-lead-role](../stacks/dev-lead-role/install.sh) | rick-dev | Install Antigravity role instructions and the v2 bridge. Check for overlap with managed profiles. |
 | [dev-lead-slack](../stacks/dev-lead-slack/compose.yaml) | tasmania | Parked Slack adapter behind a Compose profile. |
 | [codex-cli](../stacks/codex-cli/install.sh) | tasmania, rick-dev | Install Codex and its base configuration for the selected account. |
