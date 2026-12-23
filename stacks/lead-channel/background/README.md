@@ -2,6 +2,8 @@
 
 With `BACKGROUND_lab_lead=1`, a systemd user service owns the single Slack Socket Mode connection. Orca can close or change views. The managed profile uses the service's private Unix socket for outgoing Slack MCP calls. The reader never calls Codex queue. Other profiles keep their current bridge.
 
+An older Orca terminal may reconnect its original MCP command when the service restarts. The launcher reads the installed profile first and hands that request to the same local client even if the Docker container is down. Check this path with `python3 tests/reconnect.py` and count the receivers again after restarting.
+
 The existing bridge determines which events belong to lab-lead. It writes each one to a private spool. A local SQLite register deduplicates by channel and timestamp, with additional fields for reactions. Originals and archived spool files are private to the account. No automatic purge is configured. Keep message content, attachments, keys and the register out of Git and diagnostic output.
 
 The local DeepSeek reader uses a dedicated LiteLLM key. It can answer self-contained questions. The host clock supplies the current time, including the owner's Slack timezone in a DM when available. To handle follow-ups, the reader can see up to three answered exchanges from the same owner DM within 30 minutes. Channel posts receive no DM context. The bridge fixes the destination and recipient. Reader answers have no tools, cannot issue approvals and cannot include mentions or links.

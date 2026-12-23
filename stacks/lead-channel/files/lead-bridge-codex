@@ -7,6 +7,18 @@
 import json, os, subprocess, sys
 
 lead = sys.argv[1]
+# An Orca conversation opened before the switch can reconnect its old MCP
+# command while systemd is restarting the reader. Route by the installed
+# profile, even when no container exists yet. Only --background owns the socket.
+if lead == "lab-lead" and len(sys.argv) == 2:
+    import tomllib
+    client = os.path.expanduser("~/.local/bin/lead-slack")
+    with open(os.path.expanduser("~/.codex/lab-lead.config.toml"), "rb") as profile:
+        command = tomllib.load(profile)["mcp_servers"]["slack"]["command"]
+    if command == client:
+        os.execv(client, [client, "mcp"])
+    if command != os.path.expanduser("~/.local/bin/lead-bridge-codex"):
+        raise SystemExit("Unknown Slack command in the managed lab-lead profile")
 cfg = os.path.expanduser(f"~/.config/lead-channel/mcp/{lead}.json")
 srv = json.load(open(cfg))["mcpServers"]["slack"]
 args = list(srv["args"])
