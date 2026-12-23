@@ -12,18 +12,24 @@ for(let i=0;i<2;i++){
   const tools=run(['mcp'],'{"id":101,"method":"tools/list"}\n')
   assert.equal(tools.id,101)
   assert.deepEqual(tools.result.tools.map(t=>t.name),['reply','react','fetch_file'])
-  assert.equal(run(['recent']).length,9)
+  assert.equal(run(['recent']).length,12)
   if(!i){
-    assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/6.1','C2/3.1','D1/2.1','D1/5.1'])
+    assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/13.1','C1/15.1','C1/6.1','C2/3.1','D1/2.1','D1/5.1'])
     const before=fs.readFileSync('/tmp/trace','utf8').trim().split('\n').map(JSON.parse)
-    for(const id of ['6.1','2.1','5.1']){
+    for(const id of ['6.1','2.1','5.1','13.1','15.1']){
       const calls=before.filter(e=>e.args?.timestamp===id)
       assert.deepEqual(calls.map(e=>[e.method,e.args.name]),[['reactions.add','eyes']])
     }
+    // Before any operator answer, only two direct questions, a clock request
+    // and two urgent escalations should have generated text.
+    assert.equal(before.filter(e=>e.method==='chat.postMessage').length,5)
+    assert.equal(run(['read','C1/14.1']).posted,null)
+    assert.equal(run(['read','C1/13.1']).posted,null)
+    assert.equal(run(['read','C1/15.1']).posted,null)
     assert.ok(run(['answer','D1/5.1'],'@rgrashel Verified after the outage.').post)
     await delay(100)
   }
-  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/6.1','C2/3.1','D1/2.1'])
+  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/13.1','C1/15.1','C1/6.1','C2/3.1','D1/2.1'])
   assert.equal(run(['read','D1/5.1']).work,'done')
   for(const id of ['D1/10.1','D1/11.1','C1/12.1']){
     const item=run(['read',id])
@@ -32,9 +38,9 @@ for(let i=0;i<2;i++){
   }
   const trace=fs.readFileSync('/tmp/trace','utf8').trim().split('\n').map(JSON.parse)
   assert.equal(trace.filter(e=>e.socket).length,i+1)
-  assert.equal(trace.filter(e=>e.action).length,9)
+  assert.equal(trace.filter(e=>e.action).length,12)
   const posts=trace.filter(e=>e.method==='chat.postMessage').map(e=>e.args)
-  assert.deepEqual(posts.map(p=>p.channel).sort(),['C1','C1','C2','D1','D1','D1','D1','D1'])
+  assert.deepEqual(posts.map(p=>p.channel).sort(),['C1','C1','C2','D1','D1','D1'])
   assert.equal(posts.filter(p=>p.channel==='D1'&&p.markdown_text==='<@UR> A private answer.').length,1)
   assert.equal(posts.filter(p=>p.channel==='D1'&&/C[DS]T \(.* UTC\)/.test(p.markdown_text)).length,1)
   assert.equal(posts.filter(p=>p.channel==='C1'&&p.markdown_text==='FYI: <@UP> The result is 533.').length,1)
@@ -45,11 +51,12 @@ for(let i=0;i<2;i++){
   const alert=posts.find(p=>p.channel==='C2').markdown_text
   assert(alert.startsWith('<@UR> ')&&alert.endsWith('https://fixture.slack.com/C2/3.1'))
   assert(!posts.some(p=>p.thread_ts))
-  assert.equal(trace.filter(e=>e.method==='reactions.add'&&e.args.name==='inbox_tray').length,1)
+  assert.deepEqual(trace.filter(e=>e.method==='reactions.add'&&e.args.name==='inbox_tray')
+    .map(e=>e.args.timestamp).sort(),['1.1','14.1'])
   const reacted=(method,name)=>trace.filter(e=>e.method===method&&e.args.name===name)
     .map(e=>[e.args.channel,e.args.timestamp]).sort()
   const answered=[['C1','12.1'],['D1','10.1'],['D1','11.1'],['D1','5.1']]
-  assert.deepEqual(reacted('reactions.add','eyes'),[...answered,['C1','6.1'],['D1','2.1']].sort())
+  assert.deepEqual(reacted('reactions.add','eyes'),[...answered,['C1','6.1'],['C1','13.1'],['C1','15.1'],['D1','2.1']].sort())
   assert.deepEqual(reacted('reactions.add','white_check_mark'),answered)
   assert.deepEqual(reacted('reactions.remove','eyes'),answered)
   assert(!JSON.stringify(trace).includes('private canary'))

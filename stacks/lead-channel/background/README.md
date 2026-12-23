@@ -8,7 +8,9 @@ The existing bridge determines which events belong to lab-lead. It writes each o
 
 The local DeepSeek reader uses a dedicated LiteLLM key. It can answer self-contained questions. The host clock supplies the current time, including the owner's Slack timezone in a DM when available. To handle follow-ups, the reader can see up to three answered exchanges from the same owner DM within 30 minutes. Channel posts receive no DM context. The bridge fixes the destination and recipient. Reader answers have no tools, cannot issue approvals and cannot include mentions or links.
 
-Requests for lab checks, changes and other work remain open for lab-lead. An acknowledgment leaves 👀 in place. Only a confirmed answer settles the original receipt with ✅. Urgent lab alerts and urgent peer requests mention Rick in their original channel with a source link or timestamp. The reader cannot execute infrastructure work or start an Orca turn. The next operator prompt can receive a fixed reminder through a profile hook. Raw Slack content never enters the hook.
+Ordinary requests for lab checks and changes receive 👀 and stay open for lab-lead. The reader sends no holding post. Informational updates and questions directed to another lead for which lab-lead is copied get 📥. Broadcasts can assign work, but the reader never answers a broadcast automatically. An actual reply to the original request settles 👀 with ✅ after Slack confirms delivery. Urgent lab alerts and urgent peer requests mention Rick in their original channel with a source link or timestamp.
+
+The reader cannot execute infrastructure work or start an Orca turn. The next operator prompt can receive a fixed reminder through a profile hook. Raw Slack content never enters the hook. If no operator is active, requests stay pending. Read the original and check for later corrections or a resolution before acting.
 
 ## Operations
 

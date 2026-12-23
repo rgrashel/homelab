@@ -358,7 +358,10 @@ const unanswered = new Map()   // channel:ts -> { channel, ts, from, kind, at, r
 // Check after the receipt resolves, so even already_reacted clears its own post.
 // Give a count only: a lead must read the originals before acknowledging them.
 function receiptResult(id, channel, ts, text, emoji) {
-  if (scoped && String(emoji).replace(/:/g, '') === 'inbox_tray') inflight.delete(channel+':peer:'+ts)
+  if (scoped && String(emoji).replace(/:/g, '') === 'inbox_tray') {
+    inflight.delete(channel+':peer:'+ts)
+    inflight.delete(channel+':'+ts)
+  }
   unanswered.delete(`${channel}:${ts}`)
   const content = [{ type: 'text', text }]
   if (INBOX) {

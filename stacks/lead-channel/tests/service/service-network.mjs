@@ -14,6 +14,9 @@ globalThis.WebSocket=class {
         {...peer,ts:'11.1',user:'UR',text:'question',channel:'D1',channel_type:'im'},
         {...peer,ts:'11.1',user:'UR',text:'question',channel:'D1',channel_type:'im'},
         {...peer,ts:'12.1',text:'<@UB> arithmetic'},
+        {...peer,ts:'13.1',text:'<@UB> Please upload these screenshots.'},
+        {...peer,ts:'14.1',user:'UR',text:'<@UP> Can you attach screenshots? FYI <!here>'},
+        {...peer,ts:'15.1',user:'UR',text:'<@UB> Verify that upload from your side.'},
         {...peer,ts:'6.1',text:'<@UB> urgent outage'},
         {...peer,ts:'2.1',user:'UR',text:'private canary',channel:'D1',channel_type:'im'},
         {...peer,ts:'3.1',user:'UA',text:'urgent outage',channel:'C2'},
@@ -48,7 +51,7 @@ globalThis.fetch=async (url,opts)=>{
     const channel=new URL(url).searchParams.get('channel')
     // Simulate a request missed during an outage. Only history supplies it.
     if(channel==='D1')return res({messages:[{ts:'5.1',user:'UR',text:'recovered DM'}]})
-    return res({messages:channel==='C1'?[peer]:[]})
+    return res({messages:channel==='C1'?[peer,{...peer,ts:'13.1',text:'<@UB> Please upload these screenshots.'}]:[]})
   }
   if(method==='conversations.info')return res({channel:{name:'leads'}})
   if(method==='chat.getPermalink'){
