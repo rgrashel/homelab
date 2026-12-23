@@ -103,13 +103,24 @@ PY
       }
       install -m 755 files/git-credential-lead-read "$share/git-credential-lead-read"
     fi
+    bg=0
+    if [ "$l" = lab-lead ] && [ "${BACKGROUND_lab_lead:-0}" = 1 ]; then
+      bg=1
+      test -s "secrets/$l.litellm-key"
+      /usr/bin/node --no-warnings -e 'require("node:sqlite")'
+      install -d -m 700 "$share/background" "$HOME/.config/systemd/user"
+      install -m 600 "secrets/$l.litellm-key" "$conf/$l.litellm-key"
+      install -m 644 background/*.mjs "$share/background/"
+      install -m 644 lead-slack-lab-lead.service "$HOME/.config/systemd/user/"
+      install -m 755 bin/lead-slack "$HOME/.local/bin/"
+    fi
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" "${!org:-}" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" "${!org:-}" "$bg" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey, searx, instr, org = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, searx, instr, org, bg = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
@@ -143,10 +154,26 @@ if env:
     print("\n[shell_environment_policy.set]")
     for key, value in env.items(): print(f"{key} = {q(value)}")
 
-print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
-      'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
-print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
-      f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')} }}")
+if bg == "1":
+    print(f"""
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = "/usr/bin/node --no-warnings /home/lab-lead/.local/share/lead-channel/background/pending.mjs"
+timeout = 3
+[hooks.state."{home}/.codex/{lead}.config.toml:user_prompt_submit:0:0"]
+trusted_hash = "sha256:5623df6c48bbac02e75ea5788b0c2bcaaa51050fb794d116a1e6ea5c9a520ff4"
+[mcp_servers.slack]
+command = {q(home + '/.local/bin/lead-slack')}
+args = ["mcp"]
+startup_timeout_sec = 60
+default_tools_approval_mode = "approve"
+""")
+else:
+    print(f"\n[mcp_servers.slack]\ncommand = {q(home + '/.local/bin/lead-bridge-codex')}\nargs = [{q(lead)}]\n"
+          'startup_timeout_sec = 60\ndefault_tools_approval_mode = "approve"')
+    print(f"\n[mcp_servers.slack_inbox]\ncommand = {q(nodebin)}\nargs = [{q(share + '/codex-inbox.mjs')}]\n"
+          f"env = {{ LEAD_NAME = {q(lead)}, LEAD_INBOX = {q(files + '/inbox')} }}")
 if os.path.exists(mcpkey):
     h = "{ " + q("x-litellm-api-key") + " = " + q("Bearer " + open(mcpkey).read().strip()) + " }"
     for name, p, approve in (("github", "github", True), ("grafana", "grafana", True), ("lead_tools", "lead_tools", False)):
@@ -266,6 +293,14 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
     echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
   fi
 done
+if [[ " $LEADS " == *" lab-lead "* ]]; then
+  if [ "${BACKGROUND_lab_lead:-0}" = 1 ]; then
+    systemctl --user enable lead-slack-lab-lead.service
+    echo "Lead Slack service enabled. Start or restart after verifying exclusive bridge ownership."
+  elif systemctl --user is-enabled -q lead-slack-lab-lead.service 2>/dev/null; then
+    systemctl --user disable --now lead-slack-lab-lead.service
+  fi
+fi
 # tasmania's older lab-lead.service is replaced by lead-session@lab-lead: off at boot from now on (not stopped here,
 # it holds the running session; it ends at the next restart).
 if [ -f "$HOME/.config/systemd/user/lab-lead.service" ] && systemctl --user is-enabled -q lab-lead.service 2>/dev/null; then

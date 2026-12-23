@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/node --no-warnings "$HOME/.local/share/lead-channel/background/client.mjs" "$@"

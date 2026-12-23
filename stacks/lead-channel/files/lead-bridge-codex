@@ -10,11 +10,15 @@ lead = sys.argv[1]
 cfg = os.path.expanduser(f"~/.config/lead-channel/mcp/{lead}.json")
 srv = json.load(open(cfg))["mcpServers"]["slack"]
 args = list(srv["args"])
-running = subprocess.run(["docker", "ps", "-q", "--filter", f"label=lead-channel={lead}"], capture_output=True, text=True).stdout.split()
+running = subprocess.run(["docker", "ps", "-q", "--filter", f"label=lead-channel={lead}"], capture_output=True, text=True, check=True).stdout.split()
 if running:
     sys.stderr.write(f"lead-bridge-codex: a {lead} Slack bridge is already running (container {running[0]}): close that "
                      f"session (Claude or another Codex window) first, then restart this one.\n")
     sys.exit(1)
+if lead == "lab-lead" and sys.argv[2:] == ["--background"]:
+    args[1:1] = ["--name", "lead-slack-lab-lead", "-e", "LEAD_INBOX=/logs/lab-lead-inbox",
+                 "-e", "LEAD_SCOPED_REPLIES=1", "-e", "LEAD_GAP_CHANNELS=C0CGU2X9LAW,C0CGN1MKUD9"]
+    os.execvp(srv["command"], [srv["command"]] + args)
 files = next(a.split("=", 1)[1] for a in args if a.startswith("LEAD_FILES_DIR="))
 args[1:1] = ["-e", f"LEAD_INBOX={files}/inbox"]   # right after "run"; same mount as LEAD_FILES_DIR
 os.execvp(srv["command"], [srv["command"]] + args)

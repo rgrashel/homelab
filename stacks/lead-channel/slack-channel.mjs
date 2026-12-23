@@ -254,6 +254,9 @@ async function dmRick() {
 
 // ---------------------------------------------------------------- MCP over stdio ----------------------
 const INBOX = process.env.LEAD_INBOX || ''
+// The independent Slack dispatcher correlates replies server-side. Keep the
+// legacy channel-wide semantics for existing Claude and foreground sessions.
+const scoped = process.env.LEAD_SCOPED_REPLIES === '1'
 const REMIND_MIN = 10, WARN_MIN = 20       // unanswered watch, see `unanswered` below
 const INSTRUCTIONS =
   `You are the lead called "${LEAD}". Rick reaches you from Slack (workspace The Outback) through this channel. ` +
@@ -302,7 +305,10 @@ function toInbox({ content, meta = {} }) {
 }
 const notify = (method, params) => {
   if (INBOX) {
-    if (method === 'notifications/claude/channel') try { toInbox(params) } catch (e) { log(`inbox write FAILED ${e.message}`) }
+    if (method === 'notifications/claude/channel') try { toInbox(params) } catch (e) {
+      log(`inbox write FAILED ${e.message}`)
+      if (scoped) process.exit(1) // replay from the last successful history check
+    }
     return   // permission verdicts are Claude-only
   }
   return ready ? send({ method, params }) : queued.push({ method, params })
@@ -347,7 +353,8 @@ const unanswered = new Map()   // channel:ts -> { channel, ts, from, kind, at, r
 // recalled by the bridge. Keep reminders here until an existing Slack turn.
 // Check after the receipt resolves, so even already_reacted clears its own post.
 // Give a count only: a lead must read the originals before acknowledging them.
-function receiptResult(id, channel, ts, text) {
+function receiptResult(id, channel, ts, text, emoji) {
+  if (scoped && String(emoji).replace(/:/g, '') === 'inbox_tray') inflight.delete(channel+':peer:'+ts)
   unanswered.delete(`${channel}:${ts}`)
   const content = [{ type: 'text', text }]
   if (INBOX) {
@@ -399,7 +406,7 @@ async function handle(msg) {
       protocolVersion: params?.protocolVersion || '2025-06-18',
       capabilities: { experimental: { 'claude/channel': {}, 'claude/channel/permission': {} }, tools: {} },
       serverInfo: { name: 'slack', version: '0.1.0' },
-      instructions: INSTRUCTIONS,
+      instructions: scoped ? 'Background delivery is active. The service handles Slack receipts and initial replies. Check lead-slack pending for outstanding requests. Do not repeat receipts. ' + INSTRUCTIONS : INSTRUCTIONS,
     } })
   }
   if (method === 'notifications/initialized') { ready = true; while (queued.length) send(queued.shift()); return }
@@ -412,9 +419,9 @@ async function handle(msg) {
     try {
       await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') })
       log(`react ${emoji} ${channel_id} post=${post_id}`)
-      return receiptResult(id, channel_id, post_id, 'reacted')
+      return receiptResult(id, channel_id, post_id, 'reacted', emoji)
     } catch (e) {
-      if (/already_reacted/.test(e.message)) return receiptResult(id, channel_id, post_id, 'already reacted')
+      if (/already_reacted/.test(e.message)) return receiptResult(id, channel_id, post_id, 'already reacted', emoji)
       return send({ id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } })
     }
   }
@@ -429,16 +436,21 @@ async function handle(msg) {
     }
   }
   if (method === 'tools/call') {
-    const { channel_id, text, root_id, files = [] } = params?.arguments || {}
+    const { channel_id, text, root_id, source_post, files = [] } = params?.arguments || {}
     if (params?.name !== 'reply' || !channel_id || !text) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'reply needs channel_id and text' }] } })
     try {
       const r = await post(channel_id, text, root_id)
       const nfiles = files.length ? await upload(channel_id, files, root_id) : 0   // files sit with the message, never in a thread of their own
       if (root_id) myThreads.add(root_id)
-      for (const k of [...unanswered.keys()]) if (k.startsWith(`${channel_id}:`)) unanswered.delete(k)
-      // Rick's no-threads rule (2026-11-12): a channel-level reply answers his pending posts in that channel, so 👀 -> ✅ for them all.
-      const keys = root_id ? [`${channel_id}:${root_id}`] : [...inflight.keys()].filter(k => k.startsWith(`${channel_id}:`))
-      for (const key of keys) { const p = inflight.get(key); if (!p) continue; inflight.delete(key); react(channel_id, p, 'eyes', true); react(channel_id, p, 'white_check_mark') }
+      // In scoped mode an unrelated outbound message settles nothing.
+      const matches = (key, ts) => key.startsWith(channel_id+':') && (!scoped || ts === source_post)
+      for (const [key, msg] of unanswered) if (matches(key,msg.ts)) unanswered.delete(key)
+      for (const [key,p] of inflight) {
+        if (!matches(key,p) || (!scoped && root_id && key !== channel_id+':'+root_id)) continue
+        inflight.delete(key)
+        react(channel_id, p, 'eyes', true)
+        react(channel_id, p, 'white_check_mark')
+      }
       log(`reply ${channel_id} root=${root_id || '-'} chars=${text.length} files=${nfiles} post=${r?.ts}`)
       return send({ id, result: { content: [{ type: 'text', text: `sent (post ${r?.ts})` }] } })
     } catch (e) {
@@ -519,7 +531,7 @@ async function botUser(bot_id) {
 }
 
 const OK_SUBTYPES = new Set([undefined, 'file_share', 'bot_message', 'thread_broadcast', 'me_message'])
-async function inbound(ev) {
+async function inbound(ev, replay = false) {
   if (!OK_SUBTYPES.has(ev.subtype)) return                               // edits, deletes, joins, …
   const uid = ev.user || (ev.bot_id && await botUser(ev.bot_id))
   if (!uid || uid === BOT) return                                        // own posts
@@ -551,7 +563,7 @@ async function inbound(ev) {
   if (fromPeer && isDm) return                                           // leads talk in channels
   const kind = fromRick ? (isDm ? 'dm' : (mentioned ? 'mention' : (toAll ? 'all' : 'thread'))) : 'peer'
   if (!isDm) { const r = root || ev.ts; myThreads.add(r); notMine.delete(r) }
-  if (fromRick) {
+  if (fromRick && !scoped) {
     const m = PERMISSION_REPLY_RE.exec(text.replace(new RegExp(`@${esc(LEAD)}\\b\\s*`, 'g'), ''))
     if (m) {
       const allow = m[1].toLowerCase().startsWith('y')
@@ -565,16 +577,16 @@ async function inbound(ev) {
   if (!text) return
   const meta = { channel_id: ev.channel, channel: await channelName(ev.channel, isDm), post_id: ev.ts, user: fromRick ? ALLOWED.get(uid) : PEERS.get(uid), kind }
   if (root) meta.root_id = root
-  if (fromRick) {
+  if (fromRick && !replay) {
     lastPlace = { channel_id: ev.channel, root_id: root || (isDm ? undefined : ev.ts) }
-    inflight.set(`${ev.channel}:${root || ev.ts}`, ev.ts)
-  } else if (kind === 'peer') {
+    inflight.set(`${ev.channel}:${scoped ? ev.ts : (root || ev.ts)}`, ev.ts)
+  } else if (kind === 'peer' && !replay) {
     // Receipts on other leads' messages too (Rick 2026-11-24): ✅ when this lead replies in that channel. 👀 is the lead's
     // own read receipt (react tool), not added here (Rick 2026-11-25).
     inflight.set(`${ev.channel}:peer:${ev.ts}`, ev.ts)
   }
   notify('notifications/claude/channel', { content: text, meta })
-  unanswered.set(`${ev.channel}:${ev.ts}`, { channel: ev.channel, ts: ev.ts, from: meta.user, kind, at: Date.now(), reminded: false })
+  if (!replay) unanswered.set(`${ev.channel}:${ev.ts}`, { channel: ev.channel, ts: ev.ts, from: meta.user, kind, at: Date.now(), reminded: false })
   log(`in ${kind} ${meta.channel} post=${ev.ts} root=${root || '-'} chars=${text.length}`)
 }
 
@@ -597,7 +609,7 @@ async function reaction(ev, added) {
   }
   const snippet = (m.text || '').replace(/\s+/g, ' ').slice(0, 160)
   const meta = { channel_id: channel, channel: await channelName(channel, channel.startsWith('D')), post_id: ts, root_id: m.thread_ts || ts,
-                 user: who, kind: fromRick ? 'reaction' : 'peer-reaction', emoji: ev.reaction, action: added ? 'added' : 'removed' }
+                 user: who, kind: fromRick ? 'reaction' : 'peer-reaction', emoji: ev.reaction, ...(scoped && ev.event_ts ? {event_ts:ev.event_ts} : {}), action: added ? 'added' : 'removed' }
   notify('notifications/claude/channel', { content: `${who} ${added ? 'reacted' : 'removed reaction'} :${ev.reaction}: on your post: "${snippet}${(m.text || '').length > 160 ? '…' : ''}"`, meta })
   log(`in reaction ${added ? '+' : '-'}${ev.reaction} post=${ts}`)
 }
@@ -627,4 +639,40 @@ async function connect() {
   ws.onclose = () => again('close')
   ws.onerror = () => again('error')
 }
-loggedIn.then(connect)
+// Sweep only the lab channels and Rick's DM for top-level messages missed
+// during outages. The SQLite reader deduplicates replay across restarts.
+async function reconcile() {
+  const checkpoint = path.join(INBOX, 'history.cursor')
+  const latest = String(Date.now()/1000)
+  try {
+    if (!fs.existsSync(checkpoint)) fs.writeFileSync(checkpoint, latest, {mode:0o600})
+    const oldest = fs.readFileSync(checkpoint, 'utf8').trim()
+    if (!/^\d+(\.\d+)?$/.test(oldest)) throw Error('bad checkpoint')
+    const channels = list(process.env.LEAD_GAP_CHANNELS, '')
+    const ims = await apiGet('users.conversations', {types:'im',limit:200})
+    for (const c of ims.channels || []) if (ALLOWED.has(c.user)) channels.push(c.id)
+    let count=0
+    for (const channel of channels) {
+      const rows=[]
+      let cursor=''
+      do {
+        const h=await apiGet('conversations.history',{channel,oldest,latest,limit:100,cursor})
+        rows.push(...h.messages)
+        cursor=h.response_metadata?.next_cursor || ''
+        if (h.has_more && !cursor) throw Error('incomplete history')
+      } while(cursor)
+      for(const ev of rows.reverse()) {
+        await inbound({...ev,channel,channel_type:channel.startsWith('D')?'im':'channel'},true)
+        count++
+      }
+    }
+    fs.writeFileSync(checkpoint+'.next',latest,{mode:0o600})
+    fs.renameSync(checkpoint+'.next',checkpoint)
+    log(`history checked channels=${channels.length} messages=${count}`)
+  } catch { log('history check failed, retaining cursor') }
+  setTimeout(reconcile,60000)
+}
+loggedIn.then(()=>{
+  if (scoped && process.env.LEAD_GAP_CHANNELS) reconcile()
+  connect()
+})
