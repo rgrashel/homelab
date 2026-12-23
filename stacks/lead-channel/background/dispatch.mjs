@@ -55,7 +55,11 @@ export function inbox(filename,classify,slack) {
     // A timeout or crash after this point must not blindly resend a Slack post.
     const claimed=db.prepare("UPDATE events SET state='verify' WHERE id=? AND state='acknowledged'").run(id)
     if (!claimed.changes) return
-    const post=await slack('reply',{channel_id:m.channel_id,source_post:m.post_id,text:decision.reply})
+    // The receipt was acknowledged before this reply was claimed. A bridge
+    // restart or history recovery may leave no matching in-memory entry.
+    const post=await slack('reply',{channel_id:m.channel_id,source_post:m.post_id,
+      source_receipt:decision.receipt,link_source:m.kind==='alert'||(m.kind==='peer'&&decision.action==='urgent'),
+      text:decision.reply})
     if(!/^\d+\.\d+$/.test(post)) throw Error('Unconfirmed post')
     confirm(id,post)
   }

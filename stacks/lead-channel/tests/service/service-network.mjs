@@ -10,6 +10,7 @@ globalThis.WebSocket=class {
     record({socket:true})
     setTimeout(()=>{
       for(const event of [peer,peer,
+        {...peer,ts:'6.1',text:'<@UB> urgent outage'},
         {...peer,ts:'2.1',user:'UR',text:'private canary',channel:'D1',channel_type:'im'},
         {...peer,ts:'3.1',user:'UA',text:'urgent outage',channel:'C2'},
         {...peer,ts:'4.1',user:'UA',text:'merged',channel:'C2'}]){
@@ -35,8 +36,18 @@ globalThis.fetch=async (url,opts)=>{
     {id:'UP',name:'ground-control-lead',is_bot:true},{id:'UA',name:'watcher',is_bot:true}]})
   if(method==='apps.connections.open')return res({url:'mock'})
   if(method==='users.conversations')return res({channels:[{id:'D1',user:'UR'}]})
-  if(method==='conversations.history')return res({messages:new URL(url).searchParams.get('channel')==='C1'?[peer]:[]})
+  if(method==='conversations.history'){
+    const channel=new URL(url).searchParams.get('channel')
+    // Simulate a request missed during an outage. Only history supplies it.
+    if(channel==='D1')return res({messages:[{ts:'5.1',user:'UR',text:'recovered DM'}]})
+    return res({messages:channel==='C1'?[peer]:[]})
+  }
   if(method==='conversations.info')return res({channel:{name:'leads'}})
+  if(method==='chat.getPermalink'){
+    const params=new URL(url).searchParams
+    const channel=params.get('channel')
+    return res({permalink:'https://fixture.slack.com/'+channel+'/'+params.get('message_ts')})
+  }
   if(method==='chat.postMessage'){record({method,args});return res({ts:(++seq)+'.1'})}
   if(method.startsWith('reactions.')){record({method,args});return res({})}
   throw Error('Unexpected API '+method)

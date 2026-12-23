@@ -32,11 +32,13 @@ export function plan(m, action) {
   if(m.kind==='reaction')return {...empty,work:true}
   if(m.kind==='alert'){
     if(action==='ignore'||action==='file')return empty
-    return {...empty,work:true,reply:'@rgrashel Lab infrastructure alert '+m.post_id+' needs attention. I’ve queued it for review.'}
+    return {...empty,work:true,reply:'@rgrashel This lab alert needs attention. I’ve queued it for review.'}
   }
   if(m.kind==='peer'){
     if(!/^[a-z0-9-]+-lead$/.test(m.user))throw Error('Unexpected peer')
     if(action==='file')return {...empty,receipt:'inbox_tray'}
+    if(action==='urgent')return {receipt:'eyes',work:true,
+      reply:'@rgrashel @'+m.user+' This request may need immediate attention. I’ve queued it for lab-lead review.'}
     return {receipt:'eyes',work:true,reply:'FYI: @'+m.user+' I’ve queued your request for lab-lead review. No reply needed.'}
   }
   if(!['mention','all','thread','dm'].includes(m.kind)||m.user!=='rgrashel')throw Error('Unexpected owner')

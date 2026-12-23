@@ -65,8 +65,8 @@ async function api(method, args = {}, token = BOT_TOKEN) {
   }
 }
 // Some read methods only take form/query arguments.
-async function apiGet(method, args = {}) {
-  const r = await fetch(`https://slack.com/api/${method}?${new URLSearchParams(args)}`, { headers: { Authorization: `Bearer ${BOT_TOKEN}` } })
+async function apiGet(method, args = {}, signal) {
+  const r = await fetch(`https://slack.com/api/${method}?${new URLSearchParams(args)}`, { signal, headers: { Authorization: `Bearer ${BOT_TOKEN}` } })
   const d = await r.json().catch(() => ({ ok: false, error: `http ${r.status}` }))
   if (!d.ok) throw new Error(`${method}: ${d.error}`)
   return d
@@ -395,7 +395,7 @@ setInterval(async () => {
   }
 }, 30e3).unref()
 async function permalink(channel, ts) {
-  return (await apiGet('chat.getPermalink', { channel, message_ts: ts }).catch(() => ({}))).permalink || `post ${ts}`
+  return (await apiGet('chat.getPermalink', { channel, message_ts: ts }, scoped ? AbortSignal.timeout(4000) : undefined).catch(() => ({}))).permalink || `post ${ts}`
 }
 const PERMISSION_REPLY_RE = /^\s*(y|yes|n|no)\s+([a-km-z]{5})\s*$/i
 
@@ -436,18 +436,27 @@ async function handle(msg) {
     }
   }
   if (method === 'tools/call') {
-    const { channel_id, text, root_id, source_post, files = [] } = params?.arguments || {}
+    const { channel_id, text, root_id, source_post, source_receipt, link_source, files = [] } = params?.arguments || {}
     if (params?.name !== 'reply' || !channel_id || !text) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'reply needs channel_id and text' }] } })
     try {
-      const r = await post(channel_id, text, root_id)
+      const source = scoped && /^\d+\.\d+$/.test(source_post)
+      const link = source && link_source ? ' ' + await permalink(channel_id, source_post) : ''
+      const r = await post(channel_id, text + link, root_id)
       const nfiles = files.length ? await upload(channel_id, files, root_id) : 0   // files sit with the message, never in a thread of their own
       if (root_id) myThreads.add(root_id)
       // In scoped mode an unrelated outbound message settles nothing.
       const matches = (key, ts) => key.startsWith(channel_id+':') && (!scoped || ts === source_post)
       for (const [key, msg] of unanswered) if (matches(key,msg.ts)) unanswered.delete(key)
+      const answered = new Set()
+      // A recovered reply has a persisted receipt even if the current socket
+      // never saw the original. Alerts and FYIs have no eyes to settle.
+      if (source && source_receipt === 'eyes') answered.add(source_post)
       for (const [key,p] of inflight) {
         if (!matches(key,p) || (!scoped && root_id && key !== channel_id+':'+root_id)) continue
         inflight.delete(key)
+        answered.add(p)
+      }
+      for (const p of answered) {
         react(channel_id, p, 'eyes', true)
         react(channel_id, p, 'white_check_mark')
       }
