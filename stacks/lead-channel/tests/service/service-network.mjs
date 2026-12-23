@@ -1,0 +1,43 @@
+// Loaded only inside the offline fixture. No real API or keys.
+import fs from 'node:fs'
+import assert from 'node:assert/strict'
+assert.equal(process.env.HOME,'/tmp/fixture')
+const record=o=>fs.appendFileSync('/tmp/trace',JSON.stringify(o)+'\n')
+let seq=100
+const peer={type:'message',user:'UP',channel:'C1',ts:'1.1',text:'<@UB> FYI'}
+globalThis.WebSocket=class {
+  constructor(){
+    record({socket:true})
+    setTimeout(()=>{
+      for(const event of [peer,peer,
+        {...peer,ts:'2.1',user:'UR',text:'private canary',channel:'D1',channel_type:'im'},
+        {...peer,ts:'3.1',user:'UA',text:'urgent outage',channel:'C2'},
+        {...peer,ts:'4.1',user:'UA',text:'merged',channel:'C2'}]){
+        this.onmessage({data:JSON.stringify({type:'events_api',payload:{event}})})
+      }
+    },100)
+  }
+  send(){}
+}
+globalThis.fetch=async (url,opts)=>{
+  const method=new URL(url).pathname.split('/').pop()
+  const args=opts.body&&JSON.parse(opts.body)
+  const res=fields=>({ok:true,json:async()=>({ok:true,...fields})})
+  if(method==='completions'){
+    const {text}=JSON.parse(args.messages[1].content)
+    const action=text.includes('FYI')?'file':text==='merged'?'ignore':text.includes('outage')?'urgent':'request'
+    record({action})
+    return res({choices:[{message:{content:JSON.stringify({action})}}]})
+  }
+  if(method==='auth.test')return res({user_id:'UB'})
+  if(method==='users.list')return res({members:[
+    {id:'UB',name:'lab-lead',is_bot:true},{id:'UR',name:'rgrashel'},
+    {id:'UP',name:'ground-control-lead',is_bot:true},{id:'UA',name:'watcher',is_bot:true}]})
+  if(method==='apps.connections.open')return res({url:'mock'})
+  if(method==='users.conversations')return res({channels:[{id:'D1',user:'UR'}]})
+  if(method==='conversations.history')return res({messages:new URL(url).searchParams.get('channel')==='C1'?[peer]:[]})
+  if(method==='conversations.info')return res({channel:{name:'leads'}})
+  if(method==='chat.postMessage'){record({method,args});return res({ts:(++seq)+'.1'})}
+  if(method.startsWith('reactions.')){record({method,args});return res({})}
+  throw Error('Unexpected API '+method)
+}

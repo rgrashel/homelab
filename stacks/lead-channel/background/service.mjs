@@ -18,7 +18,6 @@ for (const dir of [state,spool,state+'/archive'])fs.mkdirSync(dir,{recursive:tru
 const bridge=spawn(home+'/.local/bin/lead-bridge-codex',[lead,'--background'],{stdio:['pipe','pipe','inherit']})
 bridge.on('exit',()=>process.exit(1))
 bridge.stdin.on('error',()=>process.exit(1))
-process.on('SIGTERM',()=>bridge.stdin.end())
 const calls=new Map()
 let sequence=0
 function rpc(method,params={}) {
@@ -43,9 +42,9 @@ const db=inbox(state+'/tasks.sqlite',event=>classify(key,event),slack)
 const hello=await rpc('initialize',{clientInfo:{name:'lead-slack',version:'1'}})
 if(!hello.result)throw Error('Bridge initialization failed')
 bridge.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
-net.createServer(socket=>{
+const server=net.createServer(socket=>{
   socket.on('error',()=>socket.destroy())
-  createInterface({input:socket}).on('line',async line=>{
+  createInterface({input:socket}).on('error',()=>socket.destroy()).on('line',async line=>{
     let id=null
     try{
       const msg=JSON.parse(line)
@@ -58,7 +57,12 @@ net.createServer(socket=>{
       socket.write(JSON.stringify({jsonrpc:'2.0',id,error:{code:-32603,message:'Bridge unavailable, verify delivery before retrying'}})+'\n')
     }
   })
-}).listen(process.env.RUNTIME_DIRECTORY+'/mcp.sock')
+})
+server.listen(process.env.RUNTIME_DIRECTORY+'/mcp.sock')
+process.on('SIGTERM',()=>{
+  server.close()
+  bridge.stdin.end()
+})
 console.log('Ready for Slack MCP clients')
 let retry=1000
 for(;;){

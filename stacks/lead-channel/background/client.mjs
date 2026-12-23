@@ -12,7 +12,7 @@ function request(msg){
     socket.on('connect',()=>socket.write(JSON.stringify(msg)+'\n'))
     socket.on('error',reject)
     socket.on('close',()=>reject(Error('Bridge closed')))
-    createInterface({input:socket}).once('line',line=>{resolve(line);socket.end()})
+    createInterface({input:socket}).on('error',reject).once('line',line=>{resolve(line);socket.end()})
   })
 }
 if(command==='mcp'){
