@@ -26,7 +26,7 @@ services:
 
   hermes:
     container_name: hermes
-    image: nousresearch/hermes-agent@sha256:0e964bd756f03328d591d12e5457259fdc494f014defc800dfe36798f9d392a8   # v1.0.0 (2026-12-08; was v0.23.0 adb78909)
+    image: nousresearch/hermes-agent@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0   # v1.0.8 (published 2026-12-20)
     restart: unless-stopped
     network_mode: service:tailscale
     depends_on: [tailscale]
