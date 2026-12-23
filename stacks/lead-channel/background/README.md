@@ -18,6 +18,8 @@ Run as lab-lead. Check `lead-slack pending` at startup and before finishing. Rea
 
 The service retries inference and reactions. A reply with an unknown outcome stays in verify. Check Slack for the actual post and use `lead-slack confirm ID TIMESTAMP`. If definitely absent, send the reply once through the Slack tool and confirm the new timestamp. No blind retries. A history sweep every minute covers top-level posts in leads, loop-alerts and the owner's existing DM. Reactions and thread replies during disconnects can still be missed.
 
+When `lead-slack done` closes a request that has 👀, the reader replaces it with ✅ without posting text. The register shows `settling` while the receipt is pending. A failed update retries only that reaction. The evidence stays recorded.
+
 ## Release and rollback
 
 Run `bash tests/service.sh`, `node tests/reminders.mjs` and `node --no-warnings tests/background.mjs` in the stack. The optional `tests/reader-live.mjs` reads the dedicated key from stdin and sends only synthetic data to the model. Commit, push and apply lead-channel on Tasmania. The installer enables the service for boot. Verify there is no previous receiver before starting the service. Use `systemctl --user restart lead-slack-lab-lead` after a service update. Check the user journal, one Docker container with label `lead-channel=lab-lead`, the bridge log for socket and history checks, and the register.

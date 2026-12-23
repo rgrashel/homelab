@@ -20,12 +20,14 @@ const put=(kind,user,channel,ts,body)=>{
 }
 const calls=[],read=[]
 let offline=true
+let receiptUnavailable=true
 const connect=()=>inbox(file,async ({text})=>{
   read.push(text)
   if (text==='private canary'&&offline)throw Error('timeout')
   return {action:text==='private canary'?'request':text}
 },async(name,args)=>{
   calls.push({name,...args})
+  if(receiptUnavailable && args.emoji==='white_check_mark')throw Error('unavailable')
   if(['2.1','5.1'].includes(args.source_post))throw Error('crash after send')
   return '100.1'
 })
@@ -84,6 +86,20 @@ assert.equal(calls.find(c=>c.source_post==='5.1').source_pending,true)
 assert.equal(calls.at(-1).source_receipt,'eyes')
 assert.throws(()=>db.complete('C1/2.1',''))
 for(const row of db.pending())assert.equal(db.complete(row.id,'verified fixture'),1)
+// Only the open request with eyes needs a receipt change. A failed change
+// must survive restart without posting, re-reading or losing the evidence.
+assert.deepEqual(await db.drain(),['D1/3.1'])
+assert.equal(db.get('D1/3.1').evidence,'verified fixture')
+assert.equal(db.complete('D1/3.1','duplicate'),0)
+assert.match(hook(),/lead-slack pending/)
+db.close()
+receiptUnavailable=false
+db=connect()
+const offset=calls.length
+assert.deepEqual(await db.drain(),[])
+assert.deepEqual(await db.drain(),[])
+assert.deepEqual(calls.slice(offset),[{name:'react',channel_id:'D1',post_id:'3.1',emoji:'white_check_mark'}])
+assert.equal(read.length,8)
 assert.equal(hook(),'')
 db.close()
 console.log('PASS: deduplication, interrupted send, offline model, no cross-channel replies, reactions, alerts, constant notice and evidence')

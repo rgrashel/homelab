@@ -60,6 +60,12 @@ globalThis.fetch=async (url,opts)=>{
     return res({permalink:'https://fixture.slack.com/'+channel+'/'+params.get('message_ts')})
   }
   if(method==='chat.postMessage'){record({method,args});return res({ts:(++seq)+'.1'})}
-  if(method.startsWith('reactions.')){record({method,args});return res({})}
+  if(method.startsWith('reactions.')){
+    record({method,args})
+    // The previous attempt succeeded at Slack but its response was lost.
+    if(args.timestamp==='13.1'&&args.name==='white_check_mark')return res({ok:false,error:'already_reacted'})
+    if(args.timestamp==='13.1'&&method==='reactions.remove')return res({ok:false,error:'no_reaction'})
+    return res({})
+  }
   throw Error('Unexpected API '+method)
 }

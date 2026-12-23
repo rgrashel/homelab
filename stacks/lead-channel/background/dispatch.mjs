@@ -59,6 +59,12 @@ export function inbox(filename,classify,slack) {
   async function dispatch(e) {
     const m=unpack(e.raw), id=m.id
     const input={channel_id:m.channel_id,post_id:m.post_id}
+    if(e.state==='settling'){
+      // An operator verified completion without a reply. Retry only the
+      // original receipt, even if the service restarts during this call.
+      await slack('react',{...input,emoji:'white_check_mark'})
+      return db.prepare("UPDATE events SET state='processed' WHERE id=? AND state='settling'").run(id)
+    }
     if(e.state==='queued'){
       const choice=await classify({kind:m.kind,user:m.user,text:body(e.raw),tz:m.tz,previous:context(m)})
       const decision={...plan(m,choice),action:choice.action}
@@ -113,14 +119,16 @@ export function inbox(filename,classify,slack) {
     recent:()=>db.prepare("SELECT id,state,work,json_extract(plan,'$.action') AS action FROM events ORDER BY rowid DESC LIMIT 25").all(),
     complete(id,evidence){
       if(!evidence?.trim())throw Error('Evidence required')
-      return db.prepare("UPDATE events SET work='done',evidence=? WHERE id=? AND work='open' AND state='processed'").run(evidence,id).changes
+      return db.prepare(`UPDATE events SET work='done',evidence=?,
+        state=CASE WHEN json_extract(plan,'$.receipt')='eyes' THEN 'settling' ELSE 'processed' END
+        WHERE id=? AND work='open' AND state='processed'`).run(evidence,id).changes
     },
     async drain(){
       if(running)throw Error('Already reading')
       running=true
       try{
         const failed=[]
-        for(const row of db.prepare("SELECT * FROM events WHERE state IN ('queued','read','acknowledged') ORDER BY rowid").all()){
+        for(const row of db.prepare("SELECT * FROM events WHERE state IN ('queued','read','acknowledged','settling') ORDER BY rowid").all()){
           try{await dispatch(row)}catch{failed.push(row.id)}
         }
         return failed

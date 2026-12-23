@@ -27,9 +27,12 @@ for(let i=0;i<2;i++){
     assert.equal(run(['read','C1/13.1']).posted,null)
     assert.equal(run(['read','C1/15.1']).posted,null)
     assert.ok(run(['answer','D1/5.1'],'@rgrashel Verified after the outage.').post)
-    await delay(100)
+    assert.equal(run(['done','C1/13.1','Sender uploaded the files and withdrew the request.']),1)
+    for(let n=0;n<16 && run(['read','C1/13.1']).state!=='processed';n++)await delay(100)
   }
-  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/13.1','C1/15.1','C1/6.1','C2/3.1','D1/2.1'])
+  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/15.1','C1/6.1','C2/3.1','D1/2.1'])
+  assert.equal(run(['read','C1/13.1']).work,'done')
+  assert.equal(run(['read','C1/13.1']).posted,null)
   assert.equal(run(['read','D1/5.1']).work,'done')
   for(const id of ['D1/10.1','D1/11.1','C1/12.1']){
     const item=run(['read',id])
@@ -55,8 +58,8 @@ for(let i=0;i<2;i++){
     .map(e=>e.args.timestamp).sort(),['1.1','14.1'])
   const reacted=(method,name)=>trace.filter(e=>e.method===method&&e.args.name===name)
     .map(e=>[e.args.channel,e.args.timestamp]).sort()
-  const answered=[['C1','12.1'],['D1','10.1'],['D1','11.1'],['D1','5.1']]
-  assert.deepEqual(reacted('reactions.add','eyes'),[...answered,['C1','6.1'],['C1','13.1'],['C1','15.1'],['D1','2.1']].sort())
+  const answered=[['C1','12.1'],['C1','13.1'],['D1','10.1'],['D1','11.1'],['D1','5.1']]
+  assert.deepEqual(reacted('reactions.add','eyes'),[...answered,['C1','6.1'],['C1','15.1'],['D1','2.1']].sort())
   assert.deepEqual(reacted('reactions.add','white_check_mark'),answered)
   assert.deepEqual(reacted('reactions.remove','eyes'),answered)
   assert(!JSON.stringify(trace).includes('private canary'))

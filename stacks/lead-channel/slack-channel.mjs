@@ -358,7 +358,7 @@ const unanswered = new Map()   // channel:ts -> { channel, ts, from, kind, at, r
 // Check after the receipt resolves, so even already_reacted clears its own post.
 // Give a count only: a lead must read the originals before acknowledging them.
 function receiptResult(id, channel, ts, text, emoji) {
-  if (scoped && String(emoji).replace(/:/g, '') === 'inbox_tray') {
+  if (scoped && ['inbox_tray','white_check_mark'].includes(emoji)) {
     inflight.delete(channel+':peer:'+ts)
     inflight.delete(channel+':'+ts)
   }
@@ -424,11 +424,24 @@ async function handle(msg) {
     const { channel_id, post_id, emoji = 'eyes' } = params.arguments || {}
     if (!channel_id || !post_id) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'react needs channel_id and post_id' }] } })
     try {
-      await api('reactions.add', { channel: channel_id, timestamp: post_id, name: String(emoji).replace(/:/g, '') })
-      log(`react ${emoji} ${channel_id} post=${post_id}`)
-      return receiptResult(id, channel_id, post_id, 'reacted', emoji)
+      const name = String(emoji).replace(/:/g, '')
+      const target = { channel: channel_id, timestamp: post_id }
+      let status = 'reacted'
+      try {
+        await api('reactions.add', { ...target, name })
+        log(`react ${name} ${channel_id} post=${post_id}`)
+      } catch (e) {
+        if (!/already_reacted/.test(e.message)) throw e
+        status = 'already reacted'
+      }
+      // A verified close without a public post still resolves the original
+      // eyes. Finish both steps idempotently if we lost the first response.
+      if (scoped && name === 'white_check_mark') {
+        try { await api('reactions.remove', { ...target, name: 'eyes' }) }
+        catch (e) { if (!/no_reaction$/.test(e.message)) throw e }
+      }
+      return receiptResult(id, channel_id, post_id, status, name)
     } catch (e) {
-      if (/already_reacted/.test(e.message)) return receiptResult(id, channel_id, post_id, 'already reacted', emoji)
       return send({ id, result: { isError: true, content: [{ type: 'text', text: `slack error: ${e.message}` }] } })
     }
   }
