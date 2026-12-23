@@ -11,8 +11,13 @@ cd "$(dirname "$0")"
 [ -s secrets/lead-tools.token ] || { echo "gc2-lead-token: secrets/lead-tools.token missing"; exit 1; }
 command -v setfacl >/dev/null || { echo "gc2-lead-token: setfacl missing (apply stacks/host-packages: acl)"; exit 1; }
 D="$HOME/handoff"
-install -d -m 700 "$D"
-install -m 600 secrets/lead-tools.token "$D/gc2-lead-tools.token"
+if ! cmp -s secrets/lead-tools.token "$D/gc2-lead-tools.token"; then
+  install -d -m 700 "$D"
+  install -m 600 secrets/lead-tools.token "$D/gc2-lead-tools.token"
+fi
 setfacl -m u:rick:x "$HOME" "$D"
 setfacl -m u:rick:r "$D/gc2-lead-tools.token"
+# Both managed leads already run under the account with this ACL. No session
+# restart, new grant or credential exported to the managed shell is required.
+sudo -n install -m 0755 gc2-upload /usr/local/bin/gc2-upload
 echo "gc2-lead-token: $D/gc2-lead-tools.token ($(stat -c %s "$D/gc2-lead-tools.token") bytes), rick: $(getfacl -p "$D/gc2-lead-tools.token" 2>/dev/null | grep -c '^user:rick:r')"

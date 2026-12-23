@@ -1,0 +1,23 @@
+#!/bin/bash -p
+# Unprivileged transport for Ground Control's POST /mcp/uploads on rick-dev.
+# Each argument is a local file. Only curl loads the existing lead credential.
+set -euo pipefail
+if (( $# == 0 )); then
+  echo 'Usage: gc2-upload FILE [FILE ...]' >&2
+  exit 2
+fi
+token=~lab-lead/handoff/gc2-lead-tools.token
+[[ -s $token && -r $token ]] || { echo 'Ground Control upload access unavailable' >&2; exit 1; }
+form=()
+for file in "$@"; do
+  [[ -f $file && -r $file && ! $file -ef $token && $file != *[$'\r\n']* ]] ||
+    { echo 'Expected a readable attachment file' >&2; exit 2; }
+  # In a quoted curl form path, commas and semicolons remain in the filename.
+  file=${file//\\/\\\\}
+  file=${file//\"/\\\"}
+  form+=(--form "file=@\"$file\"")
+done
+exec /usr/bin/env -i /usr/bin/curl -q --fail --silent --show-error \
+  --connect-timeout 10 --max-time 90 \
+  --variable "lead@$token" --expand-header 'Authorization: Bearer {{lead:trim}}' \
+  "${form[@]}" https://gc2.lab.shirelto.com/mcp/uploads
