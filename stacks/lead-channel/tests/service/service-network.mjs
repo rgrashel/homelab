@@ -10,6 +10,10 @@ globalThis.WebSocket=class {
     record({socket:true})
     setTimeout(()=>{
       for(const event of [peer,peer,
+        {...peer,ts:'10.1',user:'UR',text:'current time',channel:'D1',channel_type:'im'},
+        {...peer,ts:'11.1',user:'UR',text:'question',channel:'D1',channel_type:'im'},
+        {...peer,ts:'11.1',user:'UR',text:'question',channel:'D1',channel_type:'im'},
+        {...peer,ts:'12.1',text:'<@UB> arithmetic'},
         {...peer,ts:'6.1',text:'<@UB> urgent outage'},
         {...peer,ts:'2.1',user:'UR',text:'private canary',channel:'D1',channel_type:'im'},
         {...peer,ts:'3.1',user:'UA',text:'urgent outage',channel:'C2'},
@@ -25,14 +29,18 @@ globalThis.fetch=async (url,opts)=>{
   const args=opts.body&&JSON.parse(opts.body)
   const res=fields=>({ok:true,json:async()=>({ok:true,...fields})})
   if(method==='completions'){
-    const {text}=JSON.parse(args.messages[1].content)
+    const {text,kind,tz,previous}=JSON.parse(args.messages[1].content)
+    if(kind!=='dm')assert.deepEqual(previous,[])
+    if(text==='current time')assert.equal(tz,'America/Chicago')
     const action=text.includes('FYI')?'file':text==='merged'?'ignore':text.includes('outage')?'urgent':'request'
-    record({action})
-    return res({choices:[{message:{content:JSON.stringify({action})}}]})
+    const choice=text==='current time'?{action:'clock'}:text==='question'?{action:'answer',answer:'A private answer.'}:
+      text.includes('arithmetic')?{action:'answer',answer:'The result is 533.'}:{action}
+    record({action:choice.action})
+    return res({choices:[{message:{content:JSON.stringify(choice)}}]})
   }
   if(method==='auth.test')return res({user_id:'UB'})
   if(method==='users.list')return res({members:[
-    {id:'UB',name:'lab-lead',is_bot:true},{id:'UR',name:'rgrashel'},
+    {id:'UB',name:'lab-lead',is_bot:true},{id:'UR',name:'rgrashel',tz:'America/Chicago'},
     {id:'UP',name:'ground-control-lead',is_bot:true},{id:'UA',name:'watcher',is_bot:true}]})
   if(method==='apps.connections.open')return res({url:'mock'})
   if(method==='users.conversations')return res({channels:[{id:'D1',user:'UR'}]})

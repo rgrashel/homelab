@@ -15,6 +15,7 @@ function unpack(raw) {
   const id=[m.channel_id,m.post_id,...(reaction?[m.user,m.action,m.emoji,m.event_ts]:[])].join('/')
   return {...m,id}
 }
+const body=raw=>raw.slice(raw.indexOf('\n')+1,raw.lastIndexOf('\n'))
 export function inbox(filename,classify,slack) {
   const db=new DatabaseSync(filename)
   db.exec(`PRAGMA synchronous=FULL;
@@ -25,14 +26,32 @@ export function inbox(filename,classify,slack) {
     );`)
 
   const get=id=>db.prepare('SELECT * FROM events WHERE id=?').get(id)
+  const insert=db.prepare('INSERT INTO events(id,raw) VALUES(?,?) ON CONFLICT(id) DO NOTHING')
+  function receive(raw){
+    const m=unpack(raw)
+    insert.run(m.id,raw)
+    return m.id
+  }
+  function context(m){
+    // Only direct Q&A with the same owner in the same DM. A public request
+    // cannot bring DM text, other channels, or operational notes into a reply.
+    if(m.kind!=='dm'||m.user!=='rgrashel'||!m.channel_id.startsWith('D'))return []
+    return db.prepare(`SELECT raw,plan FROM events WHERE id LIKE ? AND state='processed'
+      AND json_extract(plan,'$.action')='answer' AND posted IS NOT NULL
+      ORDER BY rowid DESC LIMIT 3`).all(m.channel_id+'/%').reverse()
+      .filter(e=>{const other=unpack(e.raw);return other.kind==='dm'&&other.user===m.user&&
+        Number(other.post_id)<Number(m.post_id)&&Number(m.post_id)-Number(other.post_id)<1800})
+      .map(e=>({question:body(e.raw).slice(0,800),answer:JSON.parse(e.plan).reply}))
+  }
   function ingest(dir,archive) {
     let bad=0
-    const insert=db.prepare('INSERT INTO events(id,raw) VALUES(?,?) ON CONFLICT(id) DO NOTHING')
     for(const file of fs.readdirSync(dir).filter(f=>f.endsWith('.msg')).sort()){
       const raw=fs.readFileSync(path.join(dir,file),'utf8')
-      let m
-      try { m=unpack(raw) } catch { bad++;continue }
-      insert.run(m.id,raw)
+      try { receive(raw) } catch (err) {
+        if(err.code==='ERR_SQLITE_ERROR')throw err
+        bad++
+        continue
+      }
       if(archive)fs.renameSync(path.join(dir,file),path.join(archive,file))
     }
     return bad
@@ -41,8 +60,8 @@ export function inbox(filename,classify,slack) {
     const m=unpack(e.raw), id=m.id
     const input={channel_id:m.channel_id,post_id:m.post_id}
     if(e.state==='queued'){
-      const action=await classify({kind:m.kind,user:m.user,text:e.raw.slice(e.raw.indexOf('\n')+1,e.raw.lastIndexOf('\n'))})
-      const decision={...plan(m,action),action}
+      const choice=await classify({kind:m.kind,user:m.user,text:body(e.raw),tz:m.tz,previous:context(m)})
+      const decision={...plan(m,choice),action:choice.action}
       db.prepare("UPDATE events SET plan=?, state='read', owner=?,work=? WHERE id=? AND state='queued'")
         .run(JSON.stringify(decision),decision.work?'lab-lead':null,decision.work?'open':null,id)
     }
@@ -57,18 +76,39 @@ export function inbox(filename,classify,slack) {
     if (!claimed.changes) return
     // The receipt was acknowledged before this reply was claimed. A bridge
     // restart or history recovery may leave no matching in-memory entry.
-    const post=await slack('reply',{channel_id:m.channel_id,source_post:m.post_id,
+    await send(m,decision)
+  }
+  async function send(m,decision){
+    const post=await slack('reply',{channel_id:m.channel_id,source_post:m.post_id,source_pending:decision.work,
       source_receipt:decision.receipt,link_source:m.kind==='alert'||(m.kind==='peer'&&decision.action==='urgent'),
       text:decision.reply})
     if(!/^\d+\.\d+$/.test(post)) throw Error('Unconfirmed post')
-    confirm(id,post)
+    if(!confirm(m.id,post))throw Error('Post confirmation failed')
+    return post
+  }
+  async function answer(id,text) {
+    const row=get(id)
+    if(!row||row.state!=='processed'||row.work!=='open'||!text?.trim())throw Error('No open request or empty reply')
+    const m=unpack(row.raw), initial=JSON.parse(row.plan)
+    if(!['dm','mention','thread','all','peer','alert'].includes(m.kind))throw Error('No reply for this event')
+    const decision={...initial,action:'followup',ack:row.posted,work:false,reply:text.trim()}
+    // Atomically take responsibility for the final reply. Keep unknown
+    // outcomes for manual verification instead of sending twice after restart.
+    const claimed=db.prepare(`UPDATE events SET state='verify',plan=?,posted=NULL
+      WHERE id=? AND work='open' AND state='processed'`).run(JSON.stringify(decision),id)
+    if(!claimed.changes)throw Error('Request already claimed')
+    return send(m,decision)
   }
   function confirm(id,post){
     if(!/^\d+\.\d+$/.test(post)) throw Error('Invalid Slack timestamp')
+    if(['answer','followup'].includes(JSON.parse(get(id)?.plan||'{}').action)){
+      return db.prepare("UPDATE events SET state='processed',posted=?,work='done',evidence=? WHERE id=? AND state='verify'")
+        .run(post,'Answered in Slack at '+post,id).changes
+    }
     return db.prepare("UPDATE events SET state='processed', posted=? WHERE id=? AND state='verify'").run(post,id).changes
   }
   let running=false
-  return {ingest, get, confirm, close:()=>db.close(),
+  return {receive, ingest, get, confirm, answer, close:()=>db.close(),
     pending:()=>db.prepare("SELECT id,state,owner,work,json_extract(plan,'$.action') AS action FROM events WHERE state!='processed' OR work='open' ORDER BY rowid").all(),
     recent:()=>db.prepare("SELECT id,state,work,json_extract(plan,'$.action') AS action FROM events ORDER BY rowid DESC LIMIT 25").all(),
     complete(id,evidence){

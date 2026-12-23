@@ -50,6 +50,11 @@ const server=net.createServer(socket=>{
       const msg=JSON.parse(line)
       if(msg.id===undefined)return
       id=msg.id
+      if(msg.method==='lead/answer'){
+        const post=await db.answer(msg.params.id,msg.params.text)
+        socket.write(JSON.stringify({jsonrpc:'2.0',result:{post},id})+'\n')
+        return
+      }
       if(!['initialize','ping','tools/list','tools/call'].includes(msg.method)) throw Error()
       const result=await rpc(msg.method,msg.params)
       socket.write(JSON.stringify({...result,id})+'\n')

@@ -23,7 +23,7 @@ let offline=true
 const connect=()=>inbox(file,async ({text})=>{
   read.push(text)
   if (text==='private canary'&&offline)throw Error('timeout')
-  return text==='private canary'?'request':text
+  return {action:text==='private canary'?'request':text}
 },async(name,args)=>{
   calls.push({name,...args})
   if(args.source_post==='2.1')throw Error('crash after send')
@@ -61,8 +61,56 @@ assert(!hook().includes('private canary'))
 assert.match(hook(),/lead-slack pending/)
 assert.equal(db.complete('C1/2.1','test'),0)
 assert.equal(db.confirm('C1/2.1','105.1'),1)
+assert.equal(db.get('C1/2.1').work,'open')
+await assert.rejects(db.answer('C1/2.1','FYI: @ground-control-lead Final answer.'),/crash after send/)
+assert.equal(db.get('C1/2.1').state,'verify')
+assert.equal(db.get('C1/2.1').work,'open')
+assert.equal(JSON.parse(db.get('C1/2.1').plan).ack,'105.1')
+db.close()
+db=connect()
+assert.deepEqual(await db.drain(),[])
+await assert.rejects(db.answer('C1/2.1','retry'),/No open request/)
+assert.equal(calls.filter(c=>c.source_post==='2.1').length,2)
+assert.equal(db.confirm('C1/2.1','106.1'),1)
+assert.equal(db.get('C1/2.1').work,'done')
+await assert.rejects(db.answer('C1/2.1','duplicate'),/No open request/)
+assert.equal(calls.at(-1).source_pending,false)
+assert.equal(calls.find(c=>c.source_post==='2.1').source_pending,true)
 assert.throws(()=>db.complete('C1/2.1',''))
 for(const row of db.pending())assert.equal(db.complete(row.id,'verified fixture'),1)
 assert.equal(hook(),'')
 db.close()
 console.log('PASS: deduplication, interrupted send, offline model, no cross-channel replies, reactions, alerts, constant notice and evidence')
+
+// Previous direct replies can inform follow-ups in that private conversation only.
+const seen=[],sent=[]
+const history=inbox(':memory:',async event=>{
+  seen.push(event.previous)
+  return {action:'answer',answer:'cleared'}
+},async(name,args)=>{
+  if(name==='reply')sent.push(args)
+  return '100.2'
+})
+for(const [ch,ts] of [['D1',1],['D1',2],['C1',3],['D2',4],['D1',3000]]){
+  const kind=ch==='C1'?'mention':'dm'
+  const raw='<channel source="slack" channel_id="'+ch+'" post_id="'+ts+'.1" user="rgrashel" kind="'+kind+'">\nprivate '+ts+'\n</channel>'
+  history.receive(raw)
+  history.receive(raw)
+  assert.deepEqual(await history.drain(),[])
+}
+assert.deepEqual(seen.map(h=>h.length),[0,1,0,0,0])
+assert.equal(seen[1][0].question,'private 1')
+assert.deepEqual(history.pending(),[])
+assert.equal(sent.length,5)
+history.close()
+console.log('PASS: same-DM follow-up only, no cross-channel context, no duplicate final replies after an ambiguous send')
+
+// The only untrusted model output sent as text is a short plain-language answer.
+const {classify}=await import('../background/reader.mjs')
+for(const answer of ['@here ping','<@X>','https://example.org','\u0000hidden','x'.repeat(801),'','  ']){
+  globalThis.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({action:'answer',answer})}}]})})
+  assert.deepEqual(await classify('fake',{kind:'dm',text:'question'}),{action:'request'})
+}
+globalThis.fetch=async()=>({ok:true,json:async()=>({choices:[{message:{content:'{"action":"answer","answer":"OK"}'}}]})})
+assert.deepEqual(await classify('fake',{kind:'dm',text:'[attached files: x]'}),{action:'request'})
+console.log('PASS: redirects unsafe text and attachments for review')

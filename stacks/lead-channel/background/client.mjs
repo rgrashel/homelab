@@ -19,10 +19,20 @@ if(command==='mcp'){
   for await(const line of createInterface({input:process.stdin})){
     const msg=JSON.parse(line)
     if(msg.id===undefined)continue
+    if(msg.method==='lead/answer'){
+      console.log(JSON.stringify({jsonrpc:'2.0',id:msg.id,error:{code:-32601,message:'Unknown method'}}))
+      continue
+    }
     request(msg).then(r=>console.log(r)).catch(()=>console.log(JSON.stringify({
       jsonrpc:'2.0',id:msg.id,error:{code:-32603,message:'Slack service unavailable. Check delivery before retry.'}
     })))
   }
+}else if(command==='answer'){
+  const text=fs.readFileSync(0,'utf8').trim()
+  if(!id||!text)throw Error('Provide the request ID and reply on stdin')
+  const r=JSON.parse(await request({jsonrpc:'2.0',id:1,method:'lead/answer',params:{id,text}}))
+  if(!r.result?.post)throw Error('No confirmation. Check the original and Slack before retrying.')
+  console.log(JSON.stringify(r.result))
 }else if(command==='call'){
   const a=JSON.parse(fs.readFileSync(0,'utf8'))
   console.log(await request({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:id,arguments:a}}))
@@ -37,7 +47,7 @@ if(command==='mcp'){
     case 'read':result=db.get(id);break
     case 'done':result=db.complete(id,args.join(' '));break
     case 'confirm':result=db.confirm(id,args[0]);break
-    default:throw Error('Use pending, recent, read ID, done ID evidence, confirm ID ts, or call TOOL with JSON on stdin')
+    default:throw Error('Use pending, recent, read ID, answer ID with text on stdin, done ID evidence, confirm ID ts, or call TOOL with JSON on stdin')
   }
   db.close()
   if(!result)process.exitCode=1

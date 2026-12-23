@@ -98,13 +98,14 @@ async function directory() {
       try { return JSON.parse(fs.readFileSync(DIR_CACHE, 'utf8')) } catch { throw e2 }
     }
   }
-  try { fs.writeFileSync(DIR_CACHE, JSON.stringify(users.map(u => ({ id: u.id, name: u.name, real_name: u.real_name, deleted: u.deleted,
+  try { fs.writeFileSync(DIR_CACHE, JSON.stringify(users.map(u => ({ id: u.id, name: u.name, real_name: u.real_name, deleted: u.deleted, tz: u.tz,
         is_bot: u.is_bot, profile: { bot_id: u.profile?.bot_id, real_name: u.profile?.real_name } })))) } catch {}
   return users
 }
 
 // Login waits for Slack in the background (retry up to 15 min); tool calls wait for it.
 let BOT, ALLOWED = new Map(), PEERS = new Map(), ALERTERS = new Map(), BOT_IDS = new Map(), USERNAME = new Map()
+const ownerZones = new Map()
 const loggedIn = (async () => {
   const t0 = Date.now()
   for (let wait = 2000; ; wait = Math.min(wait * 2, 30e3)) {
@@ -116,7 +117,10 @@ const loggedIn = (async () => {
       for (const u of users.filter(u => !u.deleted)) {
         USERNAME.set(u.id, label(u))
         if (u.is_bot && u.profile?.bot_id) BOT_IDS.set(u.profile.bot_id, u.id)
-        if (!u.is_bot && ALLOWED_NAMES.includes(u.name)) ALLOWED.set(u.id, u.name)
+        if (!u.is_bot && ALLOWED_NAMES.includes(u.name)) {
+          ALLOWED.set(u.id, u.name)
+          if (u.tz) ownerZones.set(u.id, u.tz)
+        }
         if (u.is_bot && PEER_NAMES.includes(label(u))) PEERS.set(u.id, label(u))
         if (u.is_bot && ALERT_NAMES.some(n => n === label(u) || n === u.name)) ALERTERS.set(u.id, label(u))
       }
@@ -406,7 +410,7 @@ async function handle(msg) {
       protocolVersion: params?.protocolVersion || '2025-06-18',
       capabilities: { experimental: { 'claude/channel': {}, 'claude/channel/permission': {} }, tools: {} },
       serverInfo: { name: 'slack', version: '0.1.0' },
-      instructions: scoped ? 'Background delivery is active. The service handles Slack receipts and initial replies. Check lead-slack pending for outstanding requests. Do not repeat receipts. ' + INSTRUCTIONS : INSTRUCTIONS,
+      instructions: scoped ? 'Background delivery is active. The service handles receipts and direct answers. Check lead-slack pending. Do not repeat receipts. Pipe a verified final reply to lead-slack answer ID for each open request. ' + INSTRUCTIONS : INSTRUCTIONS,
     } })
   }
   if (method === 'notifications/initialized') { ready = true; while (queued.length) send(queued.shift()); return }
@@ -436,12 +440,13 @@ async function handle(msg) {
     }
   }
   if (method === 'tools/call') {
-    const { channel_id, text, root_id, source_post, source_receipt, link_source, files = [] } = params?.arguments || {}
+    const { channel_id, text, root_id, source_post, source_receipt, source_pending, link_source, files = [] } = params?.arguments || {}
     if (params?.name !== 'reply' || !channel_id || !text) return send({ id, result: { isError: true, content: [{ type: 'text', text: 'reply needs channel_id and text' }] } })
     try {
       const source = scoped && /^\d+\.\d+$/.test(source_post)
       const link = source && link_source ? ' ' + await permalink(channel_id, source_post) : ''
       const r = await post(channel_id, text + link, root_id)
+      if (scoped && !/^\d+\.\d+$/.test(r?.ts)) throw Error('Missing reply timestamp')
       const nfiles = files.length ? await upload(channel_id, files, root_id) : 0   // files sit with the message, never in a thread of their own
       if (root_id) myThreads.add(root_id)
       // In scoped mode an unrelated outbound message settles nothing.
@@ -456,7 +461,9 @@ async function handle(msg) {
         inflight.delete(key)
         answered.add(p)
       }
-      for (const p of answered) {
+      // A holding reply leaves 👀 on its source. The eventual answer carries
+      // the persisted receipt even when this bridge has since restarted.
+      if (!(scoped && source_pending)) for (const p of answered) {
         react(channel_id, p, 'eyes', true)
         react(channel_id, p, 'white_check_mark')
       }
@@ -585,6 +592,7 @@ async function inbound(ev, replay = false) {
   if (ev.files?.length) text += `\n[attached files: ${ev.files.map(f => `${f.id} (${f.name}, ${f.size} bytes)`).join(', ')} — read with the fetch_file tool]`
   if (!text) return
   const meta = { channel_id: ev.channel, channel: await channelName(ev.channel, isDm), post_id: ev.ts, user: fromRick ? ALLOWED.get(uid) : PEERS.get(uid), kind }
+  if (scoped && isDm && ownerZones.has(uid)) meta.tz = ownerZones.get(uid)
   if (root) meta.root_id = root
   if (fromRick && !replay) {
     lastPlace = { channel_id: ev.channel, root_id: root || (isDm ? undefined : ev.ts) }
