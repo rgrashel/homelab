@@ -103,24 +103,31 @@ PY
       }
       install -m 755 files/git-credential-lead-read "$share/git-credential-lead-read"
     fi
-    bg=0
-    if [ "$l" = lab-lead ] && [ "${BACKGROUND_lab_lead:-0}" = 1 ]; then
-      bg=1
-      test -s "secrets/$l.litellm-key"
-      /usr/bin/node --no-warnings -e 'require("node:sqlite")'
+    flag=BACKGROUND_$k; bg=${!flag:-0}; reader_node=""
+    if [ "$bg" = 1 ]; then
+      # Use host-installed Node at the exact path reviewed for this hook.
+      case "$l" in
+        lab-lead) reader_node=/usr/bin/node ;;
+        shirelto-lead) reader_node=/usr/local/bin/node ;;
+        *) echo "No reviewed Slack reader for $l"; exit 1 ;;
+      esac
+      test -s "secrets/$l.litellm-key" || { echo "Missing reader key for $l"; exit 1; }
+      "$reader_node" --no-warnings -e 'require("node:sqlite")'
       install -d -m 700 "$share/background" "$HOME/.config/systemd/user"
       install -m 600 "secrets/$l.litellm-key" "$conf/$l.litellm-key"
       install -m 644 background/*.mjs "$share/background/"
-      install -m 644 lead-slack-lab-lead.service "$HOME/.config/systemd/user/"
-      install -m 755 bin/lead-slack "$HOME/.local/bin/"
+      sed -e "s|@LEAD@|$l|g" -e "s|@NODE@|$reader_node|g" lead-slack.service.in > "$HOME/.config/systemd/user/lead-slack-$l.service"
+      sed "s|@NODE@|$reader_node|g" bin/lead-slack > "$HOME/.local/bin/lead-slack.tmp"
+      chmod 755 "$HOME/.local/bin/lead-slack.tmp"
+      mv "$HOME/.local/bin/lead-slack.tmp" "$HOME/.local/bin/lead-slack"
     fi
     install -m 755 files/lead-bridge-codex "$HOME/.local/bin/lead-bridge-codex"
     install -m 644 files/codex-inbox.mjs "$share/codex-inbox.mjs"
     install -m 644 files/codex-session.mjs "$share/codex-session.mjs"
     install -d -m 700 "$HOME/.codex"
-    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" "${!org:-}" "$bg" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
+    ( umask 077; python3 - "$l" "${!cm:-}" "$HOME" "$share" "$files" "$nodebin" "secrets/$l.mcp-key" "$searx" "files/codex-instructions/$l.md" "${!org:-}" "$bg" "$reader_node" > "$HOME/.codex/$l.config.toml.tmp" ) <<'PY'
 import json, os, sys
-lead, model, home, share, files, nodebin, mcpkey, searx, instr, org, bg = sys.argv[1:]
+lead, model, home, share, files, nodebin, mcpkey, searx, instr, org, bg, reader_node = sys.argv[1:]
 q = json.dumps
 print(f"# Managed by homelab stacks/lead-channel: Codex as {lead} with the Slack bridge. Start: codex -p {lead} (in {os.path.dirname(files)}).")
 if model: print(f"model = {q(model)}")
@@ -150,22 +157,35 @@ if org:
                GIT_CONFIG_KEY_1="credential.https://github.com.useHttpPath", GIT_CONFIG_VALUE_1="true",
                GIT_CONFIG_KEY_2="credential.https://github.com.helper", GIT_CONFIG_VALUE_2=helper)
     print('\n[shell_environment_policy]\nexclude = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"]')
+if bg == "1":
+    env["LEAD_SLACK_PROFILE"] = lead
 if env:
     print("\n[shell_environment_policy.set]")
     for key, value in env.items(): print(f"{key} = {q(value)}")
 
 if bg == "1":
+    # Codex hooks/list reports the hash for each reviewed command. An
+    # unexpected path or command must not silently acquire hook trust.
+    prefix = "" if lead == "lab-lead" else f"LEAD_SLACK_PROFILE={lead} "
+    hook = f"{prefix}{reader_node} --no-warnings {share}/background/pending.mjs"
+    trust = {
+        "/usr/bin/node --no-warnings /home/lab-lead/.local/share/lead-channel/background/pending.mjs":
+            "sha256:5623df6c48bbac02e75ea5788b0c2bcaaa51050fb794d116a1e6ea5c9a520ff4",
+        "LEAD_SLACK_PROFILE=shirelto-lead /usr/local/bin/node --no-warnings /home/rick/.local/share/lead-channel/background/pending.mjs":
+            "sha256:c4363922fa63293dd1458241dfb67183c760033843b2b468f1f142b65a556371",
+    }
     print(f"""
 [[hooks.UserPromptSubmit]]
 [[hooks.UserPromptSubmit.hooks]]
 type = "command"
-command = "/usr/bin/node --no-warnings /home/lab-lead/.local/share/lead-channel/background/pending.mjs"
+command = {q(hook)}
 timeout = 3
 [hooks.state."{home}/.codex/{lead}.config.toml:user_prompt_submit:0:0"]
-trusted_hash = "sha256:5623df6c48bbac02e75ea5788b0c2bcaaa51050fb794d116a1e6ea5c9a520ff4"
+trusted_hash = {q(trust[hook])}
 [mcp_servers.slack]
 command = {q(home + '/.local/bin/lead-slack')}
 args = ["mcp"]
+env = {{ LEAD_SLACK_PROFILE = {q(lead)} }}
 startup_timeout_sec = 60
 default_tools_approval_mode = "approve"
 """)
@@ -293,14 +313,15 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
     echo "lead-session@$l: enabled ($(systemctl --user is-active "lead-session@$l.service" || true)), folder ${!d}"
   fi
 done
-if [[ " $LEADS " == *" lab-lead "* ]]; then
-  if [ "${BACKGROUND_lab_lead:-0}" = 1 ]; then
-    systemctl --user enable lead-slack-lab-lead.service
-    echo "Lead Slack service enabled. Start or restart after verifying exclusive bridge ownership."
-  elif systemctl --user is-enabled -q lead-slack-lab-lead.service 2>/dev/null; then
-    systemctl --user disable --now lead-slack-lab-lead.service
+for l in $LEADS; do
+  flag=BACKGROUND_${l//-/_}
+  if [ "${!flag:-0}" = 1 ]; then
+    systemctl --user enable "lead-slack-$l.service"
+    echo "Slack service enabled for $l. Start or restart after verifying exclusive bridge ownership."
+  elif systemctl --user is-enabled -q "lead-slack-$l.service" 2>/dev/null; then
+    systemctl --user disable --now "lead-slack-$l.service"
   fi
-fi
+done
 # tasmania's older lab-lead.service is replaced by lead-session@lab-lead: off at boot from now on (not stopped here,
 # it holds the running session; it ends at the next restart).
 if [ -f "$HOME/.config/systemd/user/lab-lead.service" ] && systemctl --user is-enabled -q lab-lead.service 2>/dev/null; then

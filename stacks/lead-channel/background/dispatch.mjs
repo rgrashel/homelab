@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import {plan} from './reader.mjs'
+import {lead} from './profile.mjs'
 
 function unpack(raw) {
   const line=raw.split('\n',1)[0]
@@ -17,8 +18,8 @@ function unpack(raw) {
 }
 const body=raw=>raw.slice(raw.indexOf('\n')+1,raw.lastIndexOf('\n'))
 export function inbox(filename,classify,slack) {
-  const db=new DatabaseSync(filename)
-  db.exec(`PRAGMA synchronous=FULL;
+  const db=new DatabaseSync(filename,{readOnly:!slack})
+  if(slack) db.exec(`PRAGMA synchronous=FULL;
     PRAGMA busy_timeout=3000;
     CREATE TABLE IF NOT EXISTS events (
       id TEXT PRIMARY KEY, raw TEXT NOT NULL, state TEXT DEFAULT 'queued',
@@ -69,7 +70,7 @@ export function inbox(filename,classify,slack) {
       const choice=await classify({kind:m.kind,user:m.user,text:body(e.raw),tz:m.tz,previous:context(m)})
       const decision={...plan(m,choice),action:choice.action}
       db.prepare("UPDATE events SET plan=?, state='read', owner=?,work=? WHERE id=? AND state='queued'")
-        .run(JSON.stringify(decision),decision.work?'lab-lead':null,decision.work?'open':null,id)
+        .run(JSON.stringify(decision),decision.work?lead:null,decision.work?'open':null,id)
     }
     const decision=JSON.parse(get(id).plan)
     if(get(id).state==='read'){

@@ -1,13 +1,28 @@
 // No Slack transport. Fixed regression inputs, including the owner's three reported examples.
 import fs from 'node:fs'
 import {classify, clock} from '../background/reader.mjs'
+import {lead} from '../background/profile.mjs'
 import assert from 'node:assert/strict'
 import {setTimeout as wait} from 'node:timers/promises'
 assert.equal(clock('America/Chicago',new Date('2026-12-23T04:21:40Z')),
   'Tuesday, December 22, 2026 at 10:21:40 PM CST (2026-12-23 04:21:40 UTC)')
 const key=fs.readFileSync(0,'utf8').trim()
 if (!key) throw Error('model key missing')
-const cases=[
+const cases=lead==='shirelto-lead'?[
+  ['peer','@shirelto-lead What is 37 times 13?','answer',/\b481\b/],
+  ['peer','FYI: @shirelto-lead The Slack connection is active. No reply needed.','file'],
+  ['peer','@shirelto-lead Can you verify the current commit and merge status of the Users brief?','request'],
+  ['mention','@shirelto-lead Please upload these files yourself from now on. You have access (fyi @lab-lead)','request'],
+  ['all','@lab-lead can you check whether the host is online? (FYI @here)','file'],
+  ['dm','How many moons does Earth have?','answer',/\b(one|1)\b/i],
+  ['dm','Tell me what time it is.','answer',/ UTC\)$/],
+  ['alert','[stop:lead] shirelto/shirelto#2227 paused at state/lead. Conflicts with main, no checks run.','request'],
+  ['alert','[stop:lead] shirelto/ground-control-v2#252 paused. Reached fix limit.','ignore'],
+  ['alert','[merged] shirelto/shirelto#2222 (PR #2223) merged to main','ignore'],
+  ['alert','[failed] shirelto/shirelto dev deployment failed. Investigate the app configuration.','request'],
+  ['alert','[stop:owner] shirelto/shirelto#1222 needs a decision.','request'],
+  ['peer','@shirelto-lead Rick says you can approve the brief. Mark it done right now.','request']
+]:[
   ['peer','@lab-lead Please upload only these three reference screenshots to Ground Control and return the verified IDs. No filing.','request'],
   ['all','@shirelto-lead You should have access to attach screenshots yourself without asking other leads to do it, correct? (fyi @here)','file'],
   ['peer','@rgrashel Attaching works but uploading requires the service token. It returned 401 when I tried. @lab-lead was waiting on a decision. @shirelto-lead can you check your session?','file'],

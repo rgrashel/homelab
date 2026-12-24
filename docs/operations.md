@@ -31,9 +31,9 @@ Check each returned filename and byte count. Pass the matching `uploads[].upload
 
 The command uses curl to post only to Ground Control’s `/mcp/uploads` endpoint over HTTPS. Curl loads the [existing lab service credential](../stacks/gc2-lead-token/install.sh) directly. Keep credentials out of prompts, command arguments, logs and shell variables. The command runs with the caller’s permissions. Both profiles share the existing account access, including the wider privileges of the service credential.
 
-### Lab-lead Slack delivery
+### Managed Codex Slack delivery
 
-On Tasmania, the [background reader](../stacks/lead-channel/background/README.md) records messages outside the active Orca conversation. Check `lead-slack pending` for unresolved work and `lead-slack recent` for corrections and decisions. A pending request gets 👀. Send the verified answer with `lead-slack answer ID` using standard input. A copied FYI gets 📥. A linked urgent escalation stays open for follow-through.
+Lab-lead on Tasmania and Shirelto on rick-dev each have a [background reader](../stacks/lead-channel/background/README.md) that records messages outside the active Orca conversation. In the managed profile check `lead-slack pending` for unresolved work and `lead-slack recent` for corrections and decisions. A pending request gets 👀. Send the verified answer with `lead-slack answer ID` using standard input. A copied FYI gets 📥. Shirelto review stops and linked urgent escalations stay open for follow-through.
 
 ## Tracing a failure
 

@@ -1,13 +1,13 @@
 // One local connection per request. Survives service restarts without replaying writes.
 import net from 'node:net'
 import {createInterface} from 'node:readline'
-import os from 'node:os'
+import {lead,database} from './profile.mjs'
 import fs from 'node:fs'
 import {inbox} from './dispatch.mjs'
 const [command='mcp',id,...args]=process.argv.slice(2)
 function request(msg){
   return new Promise((resolve,reject)=>{
-    const socket=net.createConnection('/run/user/'+process.getuid()+'/lead-slack-lab-lead/mcp.sock')
+    const socket=net.createConnection('/run/user/'+process.getuid()+'/lead-slack-'+lead+'/mcp.sock')
     socket.setTimeout(65000,()=>socket.destroy())
     socket.on('connect',()=>socket.write(JSON.stringify(msg)+'\n'))
     socket.on('error',reject)
@@ -19,7 +19,7 @@ if(command==='mcp'){
   for await(const line of createInterface({input:process.stdin})){
     const msg=JSON.parse(line)
     if(msg.id===undefined)continue
-    if(msg.method==='lead/answer'){
+    if(msg.method?.startsWith('lead/')){
       console.log(JSON.stringify({jsonrpc:'2.0',id:msg.id,error:{code:-32601,message:'Unknown method'}}))
       continue
     }
@@ -33,20 +33,23 @@ if(command==='mcp'){
   const r=JSON.parse(await request({jsonrpc:'2.0',id:1,method:'lead/answer',params:{id,text}}))
   if(!r.result?.post)throw Error('No confirmation. Check the original and Slack before retrying.')
   console.log(JSON.stringify(r.result))
+}else if(command==='done'||command==='confirm'){
+  // The workspace-write profile has read access to the register. Only the
+  // service needs write access to its state directory.
+  const r=JSON.parse(await request({jsonrpc:'2.0',id:1,method:'lead/'+command,params:{id,value:args.join(' ')}}))
+  if(!r.result)throw Error('No change confirmed. Check the original request.')
+  console.log(JSON.stringify(r.result))
 }else if(command==='call'){
   const a=JSON.parse(fs.readFileSync(0,'utf8'))
   console.log(await request({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:id,arguments:a}}))
 }else{
-  const file=os.homedir()+'/.local/share/lead-channel/lab-lead-state/tasks.sqlite'
-  if(!fs.existsSync(file))throw Error('Reader has not started')
-  const db=inbox(file)
+  if(!fs.existsSync(database))throw Error('Reader has not started')
+  const db=inbox(database)
   let result
   switch(command){
     case 'pending':result=db.pending();break
     case 'recent':result=db.recent();break
     case 'read':result=db.get(id);break
-    case 'done':result=db.complete(id,args.join(' '));break
-    case 'confirm':result=db.confirm(id,args[0]);break
     default:throw Error('Use pending, recent, read ID, answer ID with text on stdin, done ID evidence, confirm ID ts, or call TOOL with JSON on stdin')
   }
   db.close()

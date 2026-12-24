@@ -1,0 +1,19 @@
+[Unit]
+Description=@LEAD@ Slack reader and outbound MCP
+Before=lead-session@@LEAD@.service
+After=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+EnvironmentFile=%h/.config/lead-channel/session/@LEAD@.env
+Environment=LEAD_SLACK_PROFILE=@LEAD@
+RuntimeDirectory=lead-slack-@LEAD@
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/flock -n -F %t/lead-slack-@LEAD@.lock @NODE@ --no-warnings %h/.local/share/lead-channel/background/service.mjs
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+[Install]
+WantedBy=default.target

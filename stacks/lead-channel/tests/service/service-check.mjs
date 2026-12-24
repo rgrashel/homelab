@@ -12,9 +12,22 @@ for(let i=0;i<2;i++){
   const tools=run(['mcp'],'{"id":101,"method":"tools/list"}\n')
   assert.equal(tools.id,101)
   assert.deepEqual(tools.result.tools.map(t=>t.name),['reply','react','fetch_file'])
-  assert.equal(run(['recent']).length,12)
+  const lead=process.env.LEAD_NAME
+  const instructions=run(['mcp'],'{"id":102,"method":"initialize","params":{}}\n').result.instructions
+  assert.ok(instructions.includes('You are '+lead+' on The Outback.'))
+  assert.ok(instructions.includes('lead-slack answer ID')&&!instructions.includes('FIRST call'))
+  const ownsStop=lead==='shirelto-lead'
+  const additional=ownsStop?['C2/16.1','C2/18.1']:[]
+  assert.equal(run(['recent']).length,15)
+  assert.equal(run(['read','C2/16.1']).owner,ownsStop?lead:null)
+  assert.equal(run(['read','C2/16.1']).posted,null)
+  assert.equal(run(['read','C2/17.1']).work,null)
+  assert.equal(run(['read','C2/18.1']).owner,ownsStop?lead:null)
+  assert.equal(run(['read','C2/18.1']).posted,null)
+  assert.ok(run(['pending']).every(e=>e.owner===lead))
+  assert.ok(fs.existsSync(process.env.HOME+'/.local/share/lead-channel/'+lead+'-state/tasks.sqlite'))
   if(!i){
-    assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/13.1','C1/15.1','C1/6.1','C2/3.1','D1/2.1','D1/5.1'])
+    assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/13.1','C1/15.1','C1/6.1',...additional,'C2/3.1','D1/2.1','D1/5.1'])
     const before=fs.readFileSync('/tmp/trace','utf8').trim().split('\n').map(JSON.parse)
     for(const id of ['6.1','2.1','5.1','13.1','15.1']){
       const calls=before.filter(e=>e.args?.timestamp===id)
@@ -30,7 +43,7 @@ for(let i=0;i<2;i++){
     assert.equal(run(['done','C1/13.1','Sender uploaded the files and withdrew the request.']),1)
     for(let n=0;n<16 && run(['read','C1/13.1']).state!=='processed';n++)await delay(100)
   }
-  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/15.1','C1/6.1','C2/3.1','D1/2.1'])
+  assert.deepEqual(run(['pending']).map(e=>e.id).sort(),['C1/15.1','C1/6.1',...additional,'C2/3.1','D1/2.1'])
   assert.equal(run(['read','C1/13.1']).work,'done')
   assert.equal(run(['read','C1/13.1']).posted,null)
   assert.equal(run(['read','D1/5.1']).work,'done')
@@ -41,7 +54,7 @@ for(let i=0;i<2;i++){
   }
   const trace=fs.readFileSync('/tmp/trace','utf8').trim().split('\n').map(JSON.parse)
   assert.equal(trace.filter(e=>e.socket).length,i+1)
-  assert.equal(trace.filter(e=>e.action).length,12)
+  assert.equal(trace.filter(e=>e.action).length,13)
   const posts=trace.filter(e=>e.method==='chat.postMessage').map(e=>e.args)
   assert.deepEqual(posts.map(p=>p.channel).sort(),['C1','C1','C2','D1','D1','D1'])
   assert.equal(posts.filter(p=>p.channel==='D1'&&p.markdown_text==='<@UR> A private answer.').length,1)

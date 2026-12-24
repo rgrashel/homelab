@@ -1,8 +1,7 @@
 // Trusted UserPromptSubmit context is constant. No Slack-supplied content.
-import os from 'node:os'
+import {database as file} from './profile.mjs'
 import fs from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
-const file=os.homedir()+'/.local/share/lead-channel/lab-lead-state/tasks.sqlite'
 let notice=false
 try {
   if(fs.existsSync(file)){

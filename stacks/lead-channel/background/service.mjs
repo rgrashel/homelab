@@ -7,10 +7,10 @@ import {createInterface} from 'node:readline'
 import {setTimeout as delay} from 'node:timers/promises'
 import {classify} from './reader.mjs'
 import {inbox} from './dispatch.mjs'
+import {lead,state,database} from './profile.mjs'
 
 process.umask(0o077)
-const lead='lab-lead', home=os.homedir()
-const state=home+'/.local/share/lead-channel/'+lead+'-state'
+const home=os.homedir()
 const spool=home+'/.local/state/lead-channel/'+lead+'-inbox'
 const key=fs.readFileSync(home+'/.config/lead-channel/'+lead+'.litellm-key','utf8').trim()
 if (!key || !process.env.RUNTIME_DIRECTORY) throw Error('Missing reader configuration')
@@ -38,7 +38,7 @@ async function slack(name,args){
   if(!result||result.isError)throw Error('Bridge action failed')
   return name==='reply'?result.content[0].text.match(/post (\d+\.\d+)/)?.[1]:'ok'
 }
-const db=inbox(state+'/tasks.sqlite',event=>classify(key,event),slack)
+const db=inbox(database,event=>classify(key,event),slack)
 const hello=await rpc('initialize',{clientInfo:{name:'lead-slack',version:'1'}})
 if(!hello.result)throw Error('Bridge initialization failed')
 bridge.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
@@ -53,6 +53,12 @@ const server=net.createServer(socket=>{
       if(msg.method==='lead/answer'){
         const post=await db.answer(msg.params.id,msg.params.text)
         socket.write(JSON.stringify({jsonrpc:'2.0',result:{post},id})+'\n')
+        return
+      }
+      if(msg.method==='lead/done'||msg.method==='lead/confirm'){
+        const change=msg.method==='lead/done'?db.complete:db.confirm
+        const result=change(msg.params.id,msg.params.value)
+        socket.write(JSON.stringify({jsonrpc:'2.0',result,id})+'\n')
         return
       }
       if(!['initialize','ping','tools/list','tools/call'].includes(msg.method)) throw Error()

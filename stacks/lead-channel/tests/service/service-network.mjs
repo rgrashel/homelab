@@ -20,7 +20,10 @@ globalThis.WebSocket=class {
         {...peer,ts:'6.1',text:'<@UB> urgent outage'},
         {...peer,ts:'2.1',user:'UR',text:'private canary',channel:'D1',channel_type:'im'},
         {...peer,ts:'3.1',user:'UA',text:'urgent outage',channel:'C2'},
-        {...peer,ts:'4.1',user:'UA',text:'merged',channel:'C2'}]){
+        {...peer,ts:'4.1',user:'UA',text:'merged',channel:'C2'},
+        {...peer,ts:'16.1',user:'UA',text:'[stop:lead] shirelto/shirelto#2227 paused. Merge conflict.',channel:'C2'},
+        {...peer,ts:'17.1',user:'UA',text:'[stop:lead] shirelto/ground-control-v2#252 paused.',channel:'C2'},
+        {...peer,ts:'18.1',user:'UA',text:'[failed] shirelto/shirelto dev deployment failed. FYI',channel:'C2'}]){
         this.onmessage({data:JSON.stringify({type:'events_api',payload:{event}})})
       }
     },100)
@@ -32,6 +35,7 @@ globalThis.fetch=async (url,opts)=>{
   const args=opts.body&&JSON.parse(opts.body)
   const res=fields=>({ok:true,json:async()=>({ok:true,...fields})})
   if(method==='completions'){
+    assert.ok(args.messages[0].content.includes('You are '+process.env.LEAD_NAME+'.'))
     const {text,kind,tz,previous}=JSON.parse(args.messages[1].content)
     if(kind!=='dm')assert.deepEqual(previous,[])
     if(text==='current time')assert.equal(tz,'America/Chicago')
@@ -43,7 +47,7 @@ globalThis.fetch=async (url,opts)=>{
   }
   if(method==='auth.test')return res({user_id:'UB'})
   if(method==='users.list')return res({members:[
-    {id:'UB',name:'lab-lead',is_bot:true},{id:'UR',name:'rgrashel',tz:'America/Chicago'},
+    {id:'UB',name:process.env.LEAD_NAME,is_bot:true},{id:'UR',name:'rgrashel',tz:'America/Chicago'},
     {id:'UP',name:'ground-control-lead',is_bot:true},{id:'UA',name:'watcher',is_bot:true}]})
   if(method==='apps.connections.open')return res({url:'mock'})
   if(method==='users.conversations')return res({channels:[{id:'D1',user:'UR'}]})
