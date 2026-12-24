@@ -78,10 +78,11 @@ TICK = 0.05       # s between fade steps
 # Native QX layout from OpenLinkHub's overview.js, 34 LEDs, subDevice=false.
 # Both outer rings carry the ribbon. The two smaller rings turn back slowly.
 RINGS = ((0, 12), (12, 12), (24, 6), (30, 4))
-SCARLET, HOLLY = (240, 2, 5), (0, 174, 32)
-IVORY, GOLD = (255, 178, 93), (230, 99, 12)
-RIBBON = ((0, SCARLET), (.19, SCARLET), (.25, IVORY), (.32, HOLLY),
-          (.68, HOLLY), (.75, GOLD), (.81, SCARLET), (1, SCARLET))
+SCARLET, HOLLY = (255, 0, 3), (0, 248, 8)
+IVORY, CANDLE = (255, 216, 164), (255, 177, 85)
+RIBBON = ((0, SCARLET), (.18, SCARLET), (.25, IVORY), (.32, HOLLY),
+          (.68, HOLLY), (.75, CANDLE), (.82, SCARLET), (1, SCARLET))
+CHRISTMAS_TICK = .04   # 25 frames per second
 
 
 def ribbon(position, light):
@@ -96,14 +97,14 @@ def ribbon(position, light):
 def christmas_frame(seconds, fan):
     # Offset the three fans by a third of a turn. The middle one runs in reverse.
     direction = -1 if fan % 2 else 1
-    phase = seconds / 14 + .05 * math.sin(math.tau * seconds / 28)
-    glow = .86 + .14 * math.cos(math.tau * (seconds / 9 - fan / 3))
+    phase = seconds / 9 + .04 * math.sin(math.tau * seconds / 18)
+    glow = .95 + .05 * math.cos(math.tau * (seconds / 7 - fan / 3))
     pixels = {}
     for start, n in RINGS:
         inner = n < 12
         rotation = fan / 3 + direction * phase * (-.5 if inner else 1)
         for i in range(n):
-            r, g, b = ribbon(i / n - rotation, glow * (.75 if inner else 1))
+            r, g, b = ribbon(i / n - rotation, glow * (.94 if inner else 1))
             pixels[str(start + i)] = dict(red=r, green=g, blue=b, brightness=1)
     return pixels
 
@@ -128,7 +129,7 @@ def christmas():
                 for index, ch in enumerate(channels):
                     call("POST", "/color/setLedData",
                          dict(ch, colorZones=christmas_frame(seconds, index), save=False))
-                time.sleep(max(0, TICK - (time.monotonic() - start)))
+                time.sleep(max(0, CHRISTMAS_TICK - (time.monotonic() - start)))
         except Exception as e:
             print("Christmas lighting:", type(e).__name__, file=sys.stderr, flush=True)
             time.sleep(10)
