@@ -7,6 +7,15 @@
 # (the app's own data, kept across upgrades).
 set -euo pipefail
 cd "$(dirname "$0")"
+if [ "${1:-}" = --lights-only ]; then
+  # The enabled user unit reads power-lights.py directly from this stack.
+  cmp -s power-lights.user.service "$HOME/.config/systemd/user/power-lights.service"
+  systemctl --user is-enabled -q power-lights.service
+  ! systemctl is-active -q power-lights.service || { echo "system lighting is also running"; exit 1; }
+  systemctl --user restart power-lights.service
+  systemctl --user is-active power-lights.service
+  exit 0
+fi
 # Without root (lab-lead, the usual applier since 2026-12-13) only the parts that go through the hub's local API are
 # applied: the fan curve and lighting (fans.sh) and power-lights.py as a lab-lead user unit (greenland and australia
 # alike; Rick 2026-12-14 for australia: "set the way greenland is, exactly the same way"). The system power-lights unit of

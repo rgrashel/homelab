@@ -108,6 +108,11 @@ apply_remote() {
   fi
   # Per-machine settings: env/<host>.env becomes the stack's .env on that machine (compose reads it for ${VARS}).
   if [ -f "$dir/env/$h.env" ]; then $SSH "$h" "cp .homelab/stacks/$stack/env/$h.env .homelab/stacks/$stack/.env"; fi
+  # An RGB-only change must never reinstall the controller or reapply a fan curve.
+  if [ "$stack" = openlinkhub ] && [ "${OPENLINKHUB_LIGHTS_ONLY:-0}" = 1 ]; then
+    $SSH "$h" "cd .homelab/stacks/$stack && ./install.sh --lights-only"
+    return
+  fi
   if [ ! -f "$dir/compose.yaml" ]; then $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h ./install.sh"; return; fi
   local build=""; if grep -q "^    build:" "$dir/compose.yaml"; then build="HOMELAB_HOST=$h docker compose build --quiet && "; fi
   $SSH "$h" "cd .homelab/stacks/$stack && HOMELAB_HOST=$h docker compose config -q && ${build}HOMELAB_HOST=$h docker compose up -d --remove-orphans"

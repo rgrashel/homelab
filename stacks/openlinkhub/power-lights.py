@@ -12,10 +12,11 @@
 # every step (Rick 2026-12-14: "quick flashing to the next gradient color"; the "led" path tested smooth: "THAT WORKS").
 # A colour is written when it changes and again every 5 s; after any error the hub is looked up again (OpenLinkHub
 # restarts) and the "led" profile set again.
-import json, subprocess, sys, time, urllib.request
+import json, math, subprocess, sys, time, urllib.request
 
 API = "http://127.0.0.1:27003/api"
 BLUE, PURPLE, RED = (0, 80, 255), (160, 0, 255), (255, 0, 0)
+LIGHTING_MODE = "christmas"   # "power" restores the original GPU fade
 
 
 def call(method, path, body=None):
@@ -74,6 +75,64 @@ REFRESH = 5.0     # s: the colour is written again this often even when unchange
 
 TICK = 0.05       # s between fade steps
 
+# Native QX layout from OpenLinkHub's overview.js, 34 LEDs, subDevice=false.
+# Both outer rings carry the ribbon. The two smaller rings turn back slowly.
+RINGS = ((0, 12), (12, 12), (24, 6), (30, 4))
+SCARLET, HOLLY = (240, 2, 5), (0, 174, 32)
+IVORY, GOLD = (255, 178, 93), (230, 99, 12)
+RIBBON = ((0, SCARLET), (.19, SCARLET), (.25, IVORY), (.32, HOLLY),
+          (.68, HOLLY), (.75, GOLD), (.81, SCARLET), (1, SCARLET))
+
+
+def ribbon(position, light):
+    x = position % 1
+    for (lo, a), (hi, b) in zip(RIBBON, RIBBON[1:]):
+        if x <= hi:
+            t = (x - lo) / (hi - lo)
+            t = t * t * (3 - 2 * t)
+            return tuple(round(light * (v + (w - v) * t)) for v, w in zip(a, b))
+
+
+def christmas_frame(seconds, fan):
+    # Offset the three fans by a third of a turn. The middle one runs in reverse.
+    direction = -1 if fan % 2 else 1
+    phase = seconds / 14 + .05 * math.sin(math.tau * seconds / 28)
+    glow = .86 + .14 * math.cos(math.tau * (seconds / 9 - fan / 3))
+    pixels = {}
+    for start, n in RINGS:
+        inner = n < 12
+        rotation = fan / 3 + direction * phase * (-.5 if inner else 1)
+        for i in range(n):
+            r, g, b = ribbon(i / n - rotation, glow * (.75 if inner else 1))
+            pixels[str(start + i)] = dict(red=r, green=g, blue=b, brightness=1)
+    return pixels
+
+
+def christmas():
+    while True:
+        try:
+            devices = call("GET", "/devices/")["devices"]
+            hub = next(k for k, d in devices.items() if d["Product"] == "iCUE LINK System Hub")
+            fans = sorted(int(c) for c, f in devices[hub]["GetDevice"]["devices"].items()
+                          if f.get("name") == "iCUE LINK QX RGB" and f.get("rgb") == "led")
+            if not fans:
+                raise RuntimeError("No QX fans on the per-LED profile")
+            channels = [dict(deviceId=hub, channelId=c, subDeviceId=0) for c in fans]
+            if any(len(call("POST", "/color/getLedData", ch)["data"]) != 34 for ch in channels):
+                raise RuntimeError("Unexpected QX layout")
+            print("Christmas lighting on QX channels", fans, flush=True)
+            while True:
+                start = time.monotonic()
+                # Same phase on both hosts, independent of restart time.
+                seconds = time.time() % 252
+                for index, ch in enumerate(channels):
+                    call("POST", "/color/setLedData",
+                         dict(ch, colorZones=christmas_frame(seconds, index), save=False))
+                time.sleep(max(0, TICK - (time.monotonic() - start)))
+        except Exception as e:
+            print("Christmas lighting:", type(e).__name__, file=sys.stderr, flush=True)
+            time.sleep(10)
+
 
 def main():
     hub = leds = None
@@ -111,4 +170,9 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if LIGHTING_MODE == "christmas":
+        christmas()
+    elif LIGHTING_MODE == "power":
+        main()
+    else:
+        raise ValueError("Unknown lighting mode")
