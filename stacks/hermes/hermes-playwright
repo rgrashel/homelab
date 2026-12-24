@@ -1,0 +1,11 @@
+#!/bin/sh
+# The stdio client supplies HERMES_HOME for the active profile, including
+# profiles in the shared gateway. Keep screenshots and downloads with it.
+set -eu
+umask 077
+out="${HERMES_HOME:?}/playwright-mcp"
+mkdir -p "$out"
+cd "$out"
+export PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+exec /usr/local/bin/node /opt/playwright-mcp/cli.js --headless --browser chromium --no-sandbox \
+  --isolated --viewport-size 1280,900 --output-dir "$out"

@@ -37,6 +37,23 @@ services:
     # Webapp on :9119 instead (webapp.* in post-apply.sh; Rick 2026-12-09 "Yes please"); Caddy still proxies to :9119.
     volumes:
       - hermes-data:/opt/data
+      # The same pinned Microsoft bundle as rick-dev. Mount its two directories
+      # read-only. Hermes launches each MCP client locally over stdio.
+      - type: image
+        source: &playwright mcr.microsoft.com/playwright/mcp@sha256:690763cbb437ee7233f538a953bb5390bf03791eb5c965b471e59d17a6132fcb
+        target: /opt/playwright-mcp
+        image:
+          subpath: app
+        read_only: true
+      - type: image
+        source: *playwright
+        target: /ms-playwright
+        image:
+          subpath: ms-playwright
+        read_only: true
+      - ./managed.yaml:/etc/hermes/config.yaml:ro
+      - ./hermes-playwright:/usr/local/bin/hermes-playwright:ro
+    shm_size: 1g
     mem_limit: 3g
 
 volumes:

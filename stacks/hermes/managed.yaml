@@ -1,0 +1,6 @@
+# Hermes merges this setting into every existing and new profile.
+# Only connect on demand after the first tool discovery.
+mcp_servers:
+  playwright:
+    command: /usr/local/bin/hermes-playwright
+    lazy: true
