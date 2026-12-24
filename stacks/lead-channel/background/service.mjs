@@ -8,6 +8,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 import {classify} from './reader.mjs'
 import {inbox} from './dispatch.mjs'
 import {lead,state,database} from './profile.mjs'
+import {startWorker,statusRequest} from './status-worker.mjs'
 
 process.umask(0o077)
 const home=os.homedir()
@@ -38,7 +39,9 @@ async function slack(name,args){
   if(!result||result.isError)throw Error('Bridge action failed')
   return name==='reply'?result.content[0].text.match(/post (\d+\.\d+)/)?.[1]:'ok'
 }
-const db=inbox(database,event=>classify(key,event),slack)
+const db=inbox(database,event=>classify(key,event),slack,process.env.LEAD_RUN_WORKER==='1'?statusRequest:null)
+const checkWork=startWorker(db)
+let nextCheck=0
 const hello=await rpc('initialize',{clientInfo:{name:'lead-slack',version:'1'}})
 if(!hello.result)throw Error('Bridge initialization failed')
 bridge.stdin.write('{"jsonrpc":"2.0","method":"notifications/initialized"}\n')
@@ -79,6 +82,10 @@ let retry=1000
 for(;;){
   const bad=db.ingest(spool,state+'/archive')
   const failed=await db.drain()
+  if(checkWork&&Date.now()>=nextCheck){
+    nextCheck=Date.now()+5000
+    void checkWork()
+  }
   if(bad||failed.length){
     console.error('Malformed events:',bad,'deliveries needing review:',failed.length)
     retry=Math.min(30000,retry*2)

@@ -29,6 +29,11 @@ PYAPP
   printf 'SLACK_BOT_TOKEN=%s\nSLACK_APP_TOKEN=%s\n' "$(x slack_bot_$k)" "$(x slack_app_$k)" > "secrets/$l.env"
   # GitHub through LiteLLM's MCP gateway (pilot 2026-11-11): the lead's own LiteLLM key, granted only the github server.
   if m=$(x litellm_mcp_key_$k 2>/dev/null); then printf '%s' "$m" > "secrets/$l.mcp-key"; else rm -f "secrets/$l.mcp-key"; fi
+  worker=RUN_WORKER_$k
+  if [ "${!worker:-0}" = 1 ]; then
+    [ "$l" = lab-lead ] && [ "$HOMELAB_HOST" = tasmania ] || exit 1
+    x "litellm_worker_key_$k" > "secrets/$l.worker-key"
+  fi
   # A lead on the DeepSeek Harness also has its own model key (DeepSeek through LiteLLM).
   if m=$(x litellm_key_$k 2>/dev/null); then printf '%s' "$m" > "secrets/$l.litellm-key"; else rm -f "secrets/$l.litellm-key"; fi
 done

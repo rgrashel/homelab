@@ -116,6 +116,14 @@ PY
       install -d -m 700 "$share/background" "$HOME/.config/systemd/user"
       install -m 600 "secrets/$l.litellm-key" "$conf/$l.litellm-key"
       install -m 644 background/*.mjs "$share/background/"
+      worker=RUN_WORKER_$k
+      if [ "${!worker:-0}" = 1 ]; then
+        [ "$l" = lab-lead ] && [ "${HOMELAB_HOST:-}" = tasmania ] && [ "${!e:-}" = codex ] && test -s "secrets/$l.worker-key" || {
+          echo "Invalid run status worker configuration"; exit 1
+        }
+        install -m 600 "secrets/$l.worker-key" "$conf/$l.worker-key"
+        install -m 644 background/worker.toml "$share/background/"
+      fi
       sed -e "s|@LEAD@|$l|g" -e "s|@NODE@|$reader_node|g" lead-slack.service.in > "$HOME/.config/systemd/user/lead-slack-$l.service"
       sed "s|@NODE@|$reader_node|g" bin/lead-slack > "$HOME/.local/bin/lead-slack.tmp"
       chmod 755 "$HOME/.local/bin/lead-slack.tmp"
@@ -247,6 +255,10 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   [ -n "${!d:-}" ] || { echo "no $d in .env"; exit 1; }
   engine=${!e:-claude}
   printf 'LEAD_DIR=%s\nLEAD_ARGS=%s\nLEAD_ENGINE=%s\nNODE_BIN=%s\nPATH=%s:%s/.local/bin:/usr/local/bin:/usr/bin:/bin\n' "${!d}" "${!a:-}" "$engine" "$(dirname "$claude")/node" "$(dirname "$claude")" "$HOME" > "$conf/session/$l.env"
+  worker=RUN_WORKER_$k
+  if [ "${!worker:-0}" = 1 ]; then
+    printf 'LEAD_RUN_WORKER=1\nLEAD_WORKER_IMAGE=%s\nLEAD_WORKER_USER=%s\n' "$IMG" "$CONTAINER_USER" >> "$conf/session/$l.env"
+  fi
   # Host-wide: the session (and its tmux server) inherit it from the unit. Only where the host's .env sets it.
   [ -n "${DOCKER_HOST:-}" ] && printf 'DOCKER_HOST=%s\n' "$DOCKER_HOST" >> "$conf/session/$l.env"
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"

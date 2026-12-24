@@ -1,0 +1,24 @@
+# Isolated home inside the status worker. Its sole provider is the reader's private pipe.
+model = "deepseek-v4.1-flash"
+model_provider = "reader"
+sandbox_mode = "read-only"
+approval_policy = "never"
+web_search = "disabled"
+check_for_update_on_startup = false
+[features]
+shell_tool = false
+[agents]
+enabled = false
+[analytics]
+enabled = false
+[feedback]
+enabled = false
+[model_providers.reader]
+name = "reader"
+base_url = "http://127.0.0.1:8792/v1"
+wire_api = "responses"
+requires_openai_auth = false
+request_max_retries = 0
+stream_max_retries = 0
+[projects."/tmp/work"]
+trust_level = "trusted"

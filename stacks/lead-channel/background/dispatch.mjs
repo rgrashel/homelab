@@ -17,7 +17,8 @@ function unpack(raw) {
   return {...m,id}
 }
 const body=raw=>raw.slice(raw.indexOf('\n')+1,raw.lastIndexOf('\n'))
-export function inbox(filename,classify,slack) {
+export function source(raw){return {...unpack(raw),text:body(raw)}}
+export function inbox(filename,classify,slack,statusRequest) {
   const db=new DatabaseSync(filename,{readOnly:!slack})
   if(slack) db.exec(`PRAGMA synchronous=FULL;
     PRAGMA busy_timeout=3000;
@@ -67,8 +68,11 @@ export function inbox(filename,classify,slack) {
       return db.prepare("UPDATE events SET state='processed' WHERE id=? AND state='settling'").run(id)
     }
     if(e.state==='queued'){
-      const choice=await classify({kind:m.kind,user:m.user,text:body(e.raw),tz:m.tz,previous:context(m)})
+      const text=body(e.raw)
+      const run=statusRequest?.(m,text)
+      const choice=run?{action:'request'}:await classify({kind:m.kind,user:m.user,text,tz:m.tz,previous:context(m)})
       const decision={...plan(m,choice),action:choice.action}
+      if(run)decision.run=run
       db.prepare("UPDATE events SET plan=?, state='read', owner=?,work=? WHERE id=? AND state='queued'")
         .run(JSON.stringify(decision),decision.work?lead:null,decision.work?'open':null,id)
     }
@@ -118,6 +122,14 @@ export function inbox(filename,classify,slack) {
   return {receive, ingest, get, confirm, answer, close:()=>db.close(),
     pending:()=>db.prepare("SELECT id,state,owner,work,json_extract(plan,'$.action') AS action FROM events WHERE state!='processed' OR work='open' ORDER BY rowid").all(),
     recent:()=>db.prepare("SELECT id,state,work,json_extract(plan,'$.action') AS action FROM events ORDER BY rowid DESC LIMIT 25").all(),
+    // Only the singleton reader can reserve work. A crash leaves an open
+    // request, with a bounded retry budget. A Slack send has its own claim.
+    reserveStatus(id,attempts,now){
+      return db.prepare(`UPDATE events SET plan=json_set(plan,'$.attempts',?,'$.retryAt',?)
+        WHERE id=? AND state='processed' AND work='open' AND owner=?
+        AND json_extract(plan,'$.action')='request' AND json_extract(plan,'$.run') IS NOT NULL
+        AND coalesce(json_extract(plan,'$.attempts'),0)=?`).run(attempts+1,now+60000,id,lead,attempts).changes
+    },
     complete(id,evidence){
       if(!evidence?.trim())throw Error('Evidence required')
       return db.prepare(`UPDATE events SET work='done',evidence=?,
