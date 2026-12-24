@@ -16,7 +16,7 @@ import json, math, subprocess, sys, time, urllib.request
 
 API = "http://127.0.0.1:27003/api"
 BLUE, PURPLE, RED = (0, 80, 255), (160, 0, 255), (255, 0, 0)
-LIGHTING_MODE = "christmas"   # "power" restores the original GPU fade
+LIGHTING_MODE = "tree"   # "christmas" for rotating rings, "power" for the GPU fade
 
 
 def call(method, path, body=None):
@@ -109,7 +109,29 @@ def christmas_frame(seconds, fan):
     return pixels
 
 
-def christmas():
+def tree_frame(seconds, fan):
+    # Fixed bulbs on three blinking strings. Opposite bulbs blink half a
+    # cycle apart so each fan stays bright, even when two strings coincide.
+    outer = (SCARLET, HOLLY, (255, 125, 0), SCARLET, (0, 52, 255), HOLLY)
+    inner = (IVORY, SCARLET, HOLLY, IVORY, SCARLET, HOLLY)
+    pixels = {}
+    for start, n in RINGS:
+        for i in range(n):
+            bulb = i // 2 if n == 12 else i
+            strand = bulb % 3
+            period = (2.8, 3.5, 4.0)[strand]
+            offset = (0, .31, .13)[strand] + .23 * fan + (.25 if n < 12 else 0)
+            phase = (seconds / period + offset + .5 * (bulb // 3)) % 1
+            # A short dark blink with 120 ms edges like a filament bulb.
+            distance = min(phase, 1 - phase) * period
+            level = min(1, max(0, (distance - .28) / .12))
+            colors = outer if n == 12 else inner
+            r, g, b = (round(c * level) for c in colors[(bulb + 2 * fan) % 6])
+            pixels[str(start + i)] = dict(red=r, green=g, blue=b, brightness=1)
+    return pixels
+
+
+def christmas(frame):
     while True:
         try:
             devices = call("GET", "/devices/")["devices"]
@@ -121,14 +143,14 @@ def christmas():
             channels = [dict(deviceId=hub, channelId=c, subDeviceId=0) for c in fans]
             if any(len(call("POST", "/color/getLedData", ch)["data"]) != 34 for ch in channels):
                 raise RuntimeError("Unexpected QX layout")
-            print("Christmas lighting on QX channels", fans, flush=True)
+            print("Christmas lighting", LIGHTING_MODE, "on QX channels", fans, flush=True)
             while True:
                 start = time.monotonic()
-                # Same phase on both hosts, independent of restart time.
+                # All blink and rotation periods divide 252 s on both hosts.
                 seconds = time.time() % 252
                 for index, ch in enumerate(channels):
                     call("POST", "/color/setLedData",
-                         dict(ch, colorZones=christmas_frame(seconds, index), save=False))
+                         dict(ch, colorZones=frame(seconds, index), save=False))
                 time.sleep(max(0, CHRISTMAS_TICK - (time.monotonic() - start)))
         except Exception as e:
             print("Christmas lighting:", type(e).__name__, file=sys.stderr, flush=True)
@@ -171,8 +193,10 @@ def main():
 
 
 if __name__ == "__main__":
-    if LIGHTING_MODE == "christmas":
-        christmas()
+    if LIGHTING_MODE == "tree":
+        christmas(tree_frame)
+    elif LIGHTING_MODE == "christmas":
+        christmas(christmas_frame)
     elif LIGHTING_MODE == "power":
         main()
     else:
