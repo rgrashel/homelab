@@ -34,6 +34,7 @@ An empty `HOSTS` file means **Parked**. A folder without a manifest is **Support
 | [inventory](../stacks/inventory/compose.yaml) | australia, greenland, tasmania | Publish hardware facts via node exporter’s textfile collector. |
 | [searxng](../stacks/searxng/compose.yaml) | tasmania | Serve private search to browsers and agents. |
 | [hermes](../stacks/hermes/compose.yaml) | tasmania | Host Rick’s personal assistant and chat dashboard. |
+| [rick-dev-hermes](../stacks/rick-dev-hermes/install.sh) | rick-dev | Give the existing [Hermes Webapp](https://rick-dev.tail6fa71e.ts.net:9120/) private HTTPS through Tailscale Serve and require Hermes sign-in. |
 
 ## Data protection
 
