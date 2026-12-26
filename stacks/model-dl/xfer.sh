@@ -8,6 +8,11 @@ job=$1
 src=/srv/backup/model-dl/$job; dst=/mnt/modelxfer/$job
 mountpoint -q /mnt/modelxfer || { echo "model-xfer: FAILED drive not mounted"; exit 1; }
 ! systemctl is-active -q "homelab-model-dl@$job.service" || { echo "model-xfer: FAILED download still running"; exit 1; }
+# USB jobs stream from the Hub inside the transfer unit's mount lifetime.
+here=$(dirname "$(realpath "$0")")
+if [[ -f $here/jobs/usb/$job.env ]]; then
+  exec /bin/bash "$here/dl.sh" "$job" --usb
+fi
 last=$(sudo -n journalctl -u "homelab-model-dl@$job.service" -o cat --no-pager | grep '^model-dl: \(OK\|FAILED\)' | tail -1 || true)
 [[ $last == "model-dl: OK "* ]] || { echo "model-xfer: FAILED download not verified (last: ${last:-none})"; exit 1; }
 echo "model-xfer: drive holds:"; du -sh /mnt/modelxfer/* 2>/dev/null | sed 's/^/  /' || true

@@ -15,11 +15,26 @@ australia does the same onto `/srv/vm-images/model-dl/<job>/model` (`env/austral
 
 Restarting the unit resumes partial files (curl -C -).
 
+## Direct USB downloads on Tasmania
+
+Jobs in `jobs/usb/` run under the transfer unit. Use the job name without the directory or extension.
+For example, as lab-lead on Tasmania after applying this stack, run
+
+    sudo systemctl start --no-block homelab-model-xfer@ling-3.3-flash-dc830a5.service
+
+The unit mounts `modelxfer` and streams from the pinned Hub revision to
+`/mnt/modelxfer/<job>/model`. Rerunning the same unit resumes unfinished `.part` files on USB.
+It saves the publisher's `sha256.txt` entries from Hub metadata for the receiving server.
+The drive is flushed and unmounted without reading back the weights. Confirm successful exit
+and unmount before unplugging. The receiving server checks its local copy after import.
+
+## Copy a locally verified download
+
 To see what the drive holds (read-only): `sudo systemctl start homelab-model-xfer-list.service` then its journal.
 
 Then copy it to the transfer drive (label `modelxfer`; the unit mounts it at /mnt/modelxfer and unmounts it when done, so
-the drive can be unplugged once the unit is inactive). It checks every LFS file again, read back from the drive, and never
-deletes anything there: without room it lists the drive and fails.
+the drive can be unplugged once the unit is inactive). The copy leaves verification to the
+receiving host. Without room it lists the drive and fails.
 
     sudo systemctl start --no-block homelab-model-xfer@ds41-flash-1214.service
     sudo journalctl -u homelab-model-xfer@ds41-flash-1214.service -o cat  # last line: OK or FAILED
