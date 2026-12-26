@@ -9,6 +9,7 @@ import {classify} from './reader.mjs'
 import {inbox} from './dispatch.mjs'
 import {lead,state,database} from './profile.mjs'
 import {startWorker,statusRequest} from './status-worker.mjs'
+import {startReminder} from './reminder.mjs'
 
 process.umask(0o077)
 const home=os.homedir()
@@ -41,6 +42,7 @@ async function slack(name,args){
 }
 const db=inbox(database,event=>classify(key,event),slack,process.env.LEAD_RUN_WORKER==='1'?statusRequest:null)
 const checkWork=startWorker(db)
+const remind=startReminder(db)
 let nextCheck=0
 const hello=await rpc('initialize',{clientInfo:{name:'lead-slack',version:'1'}})
 if(!hello.result)throw Error('Bridge initialization failed')
@@ -82,9 +84,10 @@ let retry=1000
 for(;;){
   const bad=db.ingest(spool,state+'/archive')
   const failed=await db.drain()
-  if(checkWork&&Date.now()>=nextCheck){
+  if((checkWork||remind)&&Date.now()>=nextCheck){
     nextCheck=Date.now()+5000
-    void checkWork()
+    void checkWork?.()
+    void remind?.()
   }
   if(bad||failed.length){
     console.error('Malformed events:',bad,'deliveries needing review:',failed.length)

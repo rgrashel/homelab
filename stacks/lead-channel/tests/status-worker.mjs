@@ -25,7 +25,8 @@ const agent={kind:'terminal',agent:'codex',worktreeId:'W',paneKey:'T:L',state:'d
 assert.equal(idlePane(terminal,[agent],'/work'),true)
 for(const edit of [{state:'working'},{state:'waiting'},{state:undefined},{paneKey:'other'},
   {agent:'claude'},{worktreeId:'other'}])assert.equal(idlePane(terminal,[{...agent,...edit}],'/work'),false)
-for(const edit of [{connected:false},{worktreePath:'/other'},{orphaned:true}])
+for(const edit of [{connected:false},{worktreePath:'/other'},{orphaned:true},
+  {writable:false},{agentWait:{type:'question'}},{agentIdentity:'claude'}])
   assert.equal(idlePane({...terminal,...edit},[agent],'/work'),false)
 assert.equal(idlePane(terminal,[agent,agent],'/work'),false)
 assert.equal(idlePane(terminal,[],'/work'),false)

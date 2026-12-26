@@ -1,11 +1,11 @@
 # Background Slack for managed Codex leads
 
-Each enabled profile has a systemd user service that owns its Slack Socket Mode connection. Orca can close or change views. The profile uses a private Unix socket for outgoing Slack MCP calls. The reader never calls Codex queue. Ground Control keeps its existing foreground bridge.
+Each enabled profile has a systemd user service that owns its Slack Socket Mode connection. Orca can close or change views. The profile uses a private Unix socket for outgoing Slack MCP calls. Ground Control keeps its existing foreground bridge.
 
 | Profile | Host | Unit | Setting |
 | --- | --- | --- | --- |
-| lab-lead | tasmania | `lead-slack-lab-lead.service` | `BACKGROUND_lab_lead=1` |
-| shirelto-lead | rick-dev | `lead-slack-shirelto-lead.service` | `BACKGROUND_shirelto_lead=1` |
+| lab-lead | tasmania | `lead-slack-lab-lead.service` | `BACKGROUND_lab_lead=1`, `WAKE_IDLE_lab_lead=1` |
+| shirelto-lead | rick-dev | `lead-slack-shirelto-lead.service` | `BACKGROUND_shirelto_lead=1`, `WAKE_IDLE_shirelto_lead=1` |
 
 The installer pins the approved hook command, sets `LEAD_SLACK_PROFILE` for the service and managed clients, and uses each lead’s own chat-only key. For an administrative check outside the managed session select the correct profile, for example `LEAD_SLACK_PROFILE=shirelto-lead lead-slack pending` in the account that runs the service. The two rick-dev leads share a Linux account. A profile selects a bot and its state, without creating a new account boundary.
 
@@ -17,7 +17,15 @@ The local DeepSeek reader uses a dedicated LiteLLM key. It can answer self-conta
 
 Requests needing work receive 👀 and stay open for the responsible lead. The reader sends no holding post. FYIs and copies of questions for another lead get 📥. Broadcasts can assign work, but the reader never answers a broadcast automatically. A verified answer replaces 👀 with ✅ after Slack confirms delivery. Shirelto application stops stay open for shirelto-lead. Urgent incidents mention Rick with a source link or timestamp.
 
-The reader cannot execute infrastructure changes or start a turn in the operator's Orca conversation. The next operator prompt can receive a fixed reminder through a profile hook. Raw Slack content never enters the hook. Read the original and check for later corrections or a resolution before acting.
+## Waking an idle lead
+
+With the profile's `WAKE_IDLE` flag enabled, the reader checks every five seconds for open requests and urgent work. It waits for the registered Orca pane in the configured workspace to be connected, unambiguous and `done`. It checks the managed Codex process and open rollout against the profile's existing `CODEX_SESSION` UUID. A busy or waiting lead, a disconnected terminal, a stale handle or a missing thread leaves work pending.
+
+One `codex queue` call targets that UUID without resuming a session or typing into the terminal. Orca shows one fixed line per batch, “Slack inbox · Check `lead-slack pending` and handle open requests in Slack.” The lead's resulting turn and tools can be visible. The prompt contains no sender, post, channel, or Slack text. The lead reads the original as untrusted data, checks for later corrections or resolution and applies the usual authorization rules. The reminder grants no permission. Self-contained answers, FYIs, routine alerts and ongoing run lookups stay in the background. A run lookup still open a minute after its third attempt becomes eligible.
+
+Reservation happens after the idle checks, in one SQLite update. Each eligible task's plan keeps a `wake` timestamp across reader restarts. The task stays open until the lead verifies and closes it. A rejected queue command retries after a minute. On a timeout, signal or crash after reservation, inspect the inbox and the session before any manual action. Automatic replay could wake the same conversation twice. The existing prompt hook still reminds the lead about outstanding work. Check the service journal for `Idle inbox reminder` and `lead-slack pending` for unresolved items.
+
+To disable waking while keeping background Slack, set the profile's `WAKE_IDLE` flag to 0, commit, push, apply on that host and restart only its Slack service. Run `node --no-warnings tests/idle-reminder.mjs` with `LEAD_SLACK_PROFILE` set to each managed Codex lead when testing changes.
 
 ## Run status on Tasmania
 

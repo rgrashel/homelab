@@ -28,6 +28,13 @@ export function inbox(filename,classify,slack,statusRequest) {
     );`)
 
   const get=id=>db.prepare('SELECT * FROM events WHERE id=?').get(id)
+  // Reserve one reminder for all still-open work. A receipt or reminder never
+  // completes an event. Leave ordinary run lookups with the dedicated worker.
+  const needsLead = `state='processed' AND owner=? AND work='open'
+    AND json_extract(plan,'$.action') IN ('request','urgent')
+    AND json_extract(plan,'$.wake') IS NULL
+    AND (json_extract(plan,'$.run') IS NULL OR
+      (json_extract(plan,'$.attempts')>=3 AND json_extract(plan,'$.retryAt')<=?))`
   const insert=db.prepare('INSERT INTO events(id,raw) VALUES(?,?) ON CONFLICT(id) DO NOTHING')
   function receive(raw){
     const m=unpack(raw)
@@ -122,6 +129,11 @@ export function inbox(filename,classify,slack,statusRequest) {
   return {receive, ingest, get, confirm, answer, close:()=>db.close(),
     pending:()=>db.prepare("SELECT id,state,owner,work,json_extract(plan,'$.action') AS action FROM events WHERE state!='processed' OR work='open' ORDER BY rowid").all(),
     recent:()=>db.prepare("SELECT id,state,work,json_extract(plan,'$.action') AS action FROM events ORDER BY rowid DESC LIMIT 25").all(),
+    needsLead:now=>!!db.prepare('SELECT 1 FROM events WHERE '+needsLead+' LIMIT 1').get(lead,now),
+    claimWake:now=>db.prepare("UPDATE events SET plan=json_set(plan,'$.wake',?) WHERE "+needsLead)
+      .run(now,lead,now).changes,
+    releaseWake:now=>db.prepare("UPDATE events SET plan=json_remove(plan,'$.wake') WHERE owner=? AND work='open' AND json_extract(plan,'$.wake')=?")
+      .run(lead,now).changes,
     // Only the singleton reader can reserve work. A crash leaves an open
     // request, with a bounded retry budget. A Slack send has its own claim.
     reserveStatus(id,attempts,now){

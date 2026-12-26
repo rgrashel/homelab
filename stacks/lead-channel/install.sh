@@ -264,6 +264,11 @@ for l in $LEADS; do k=${l//-/_}; d=DIR_$k a=ARGS_$k e=ENGINE_$k
   [ -n "${DISABLE_AUTOUPDATER:-}" ] && printf 'DISABLE_AUTOUPDATER=%s\n' "$DISABLE_AUTOUPDATER" >> "$conf/session/$l.env"
   # UI_<lead>=orca in .env: the session runs in an Orca terminal (bin/lead-session-orca) instead of tmux (Rick 2026-12-16).
   u=UI_$k; printf 'LEAD_UI=%s\n' "${!u:-tmux}" >> "$conf/session/$l.env"
+  wake=WAKE_IDLE_$k bg=BACKGROUND_$k cs=CODEX_SESSION_$k
+  if [ "${!wake:-0}" = 1 ]; then
+    [[ "${!bg:-0}" = 1 && "$engine" = codex && "${!u:-}" = orca && -n "${!cs:-}" ]] || exit 1
+    printf 'LEAD_WAKE_THREAD=%s\n' "${!cs}" >> "$conf/session/$l.env"
+  fi
   # BIN_<lead>=<dir> in .env: a lead that runs as rick (Rick 2026-12-17) gets its own tools first on PATH, inside its
   # session only: the gh wrapper as ground-control-app (stack lead-as-rick) and git's GitHub logins through it, without
   # touching rick's own gh login or ~/.gitconfig. lead-session sources this file.

@@ -24,6 +24,7 @@ export function statusRequest(m,text){
 
 export function idlePane(terminal,agents,dir){
   if(!dir||!terminal?.connected||terminal.orphaned!==false||terminal.worktreePath!==dir||
+     terminal.agentWait||terminal.writable===false||terminal.agentIdentity&&terminal.agentIdentity!=='codex'||
      !terminal.worktreeId||!terminal.tabId||!terminal.leafId)return false
   const matching=agents.filter(a=>a.kind==='terminal'&&a.agent==='codex'&&a.worktreeId===terminal.worktreeId)
   return matching.length===1&&matching[0].paneKey===terminal.tabId+':'+terminal.leafId&&matching[0].state==='done'
